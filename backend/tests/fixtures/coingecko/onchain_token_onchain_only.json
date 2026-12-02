@@ -1,0 +1,47 @@
+{
+ "data": {
+  "id": "solana_F48FcVZSX7yj17mN8ig4GQKY6gM4QK3gzRgxTrTegam4",
+  "type": "token",
+  "attributes": {
+   "address": "F48FcVZSX7yj17mN8ig4GQKY6gM4QK3gzRgxTrTegam4",
+   "name": "Warren Currency",
+   "symbol": "Warren",
+   "decimals": 6,
+   "image_url": "https://assets.geckoterminal.com/eaulyvtuz6at9fxw16ivwqh5nihi",
+   "coingecko_coin_id": null,
+   "total_supply": "21000000000000.0",
+   "normalized_total_supply": "21000000.0",
+   "price_usd": "0.05934966177",
+   "fdv_usd": "1246342.89721141",
+   "total_reserve_in_usd": "81148.2700640688538938916944",
+   "volume_usd": {
+    "h24": "11649743.522475"
+   },
+   "market_cap_usd": null,
+   "launchpad_details": {
+    "graduation_percentage": 100.0,
+    "completed": true,
+    "completed_at": "2026-12-01T23:17:44.000Z",
+    "migrated_destination_pool_address": "3xwCGDWimy9xYBiWBbjwfhsSMsVbVdGMFeapBBbve391"
+   }
+  },
+  "relationships": {
+   "top_pools": {
+    "data": [
+     {
+      "id": "solana_3xwCGDWimy9xYBiWBbjwfhsSMsVbVdGMFeapBBbve391",
+      "type": "pool"
+     },
+     {
+      "id": "solana_HkPnLFyrPhFWyC1XTuaEEPMY7n4gDtu4zKDNsZc3Gjv7",
+      "type": "pool"
+     },
+     {
+      "id": "solana_7TgQvvB3TA84qJajmfQepSr8SAaBHtvgXnGc53hhsoQh",
+      "type": "pool"
+     }
+    ]
+   }
+  }
+ }
+}

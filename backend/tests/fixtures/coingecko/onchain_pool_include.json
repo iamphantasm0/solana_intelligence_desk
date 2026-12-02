@@ -1,0 +1,136 @@
+{
+ "data": {
+  "id": "solana_uuWsyu7hG5dxzjtMNeh9U3SCsh2uDLEnprh59DQxwmm",
+  "type": "pool",
+  "attributes": {
+   "base_token_price_usd": "361.386238320937800637597868644078646813630406",
+   "base_token_price_native_currency": "5.0098945417199",
+   "quote_token_price_usd": "72.135473063000109217573178993",
+   "quote_token_price_native_currency": "1.0",
+   "base_token_price_quote_token": "5.0098945417",
+   "quote_token_price_base_token": "0.199605",
+   "address": "uuWsyu7hG5dxzjtMNeh9U3SCsh2uDLEnprh59DQxwmm",
+   "name": "MONERO / SOL",
+   "pool_name": "MONERO / SOL",
+   "pool_fee_percentage": null,
+   "pool_created_at": "2026-12-01T20:41:13Z",
+   "fdv_usd": "2349130167.93073",
+   "market_cap_usd": null,
+   "price_change_percentage": {
+    "m5": "0",
+    "m15": "0",
+    "m30": "-0.039",
+    "h1": "-0.116",
+    "h6": "-0.051",
+    "h24": "-1.871"
+   },
+   "transactions": {
+    "m5": {
+     "buys": 0,
+     "sells": 0,
+     "buyers": 0,
+     "sellers": 0,
+     "unique_traders": 0
+    },
+    "m15": {
+     "buys": 0,
+     "sells": 0,
+     "buyers": 0,
+     "sellers": 0,
+     "unique_traders": 0
+    },
+    "m30": {
+     "buys": 1,
+     "sells": 2,
+     "buyers": 1,
+     "sellers": 1,
+     "unique_traders": 2
+    },
+    "h1": {
+     "buys": 3,
+     "sells": 5,
+     "buyers": 2,
+     "sellers": 2,
+     "unique_traders": 3
+    },
+    "h6": {
+     "buys": 13,
+     "sells": 14,
+     "buyers": 7,
+     "sellers": 7,
+     "unique_traders": 9
+    },
+    "h24": {
+     "buys": 165,
+     "sells": 44,
+     "buyers": 132,
+     "sellers": 13,
+     "unique_traders": 138
+    }
+   },
+   "volume_usd": {
+    "m5": "0.0",
+    "m15": "0.0",
+    "m30": "76.2209289777",
+    "h1": "195282.490649296",
+    "h6": "311625.903645496",
+    "h24": "2211732.26039532"
+   },
+   "reserve_in_usd": "2314214295.432",
+   "locked_liquidity_percentage": "0.0"
+  },
+  "relationships": {
+   "base_token": {
+    "data": {
+     "id": "solana_ENN6skdFnsBefgFARCK7AhncBezy6RxHkduqkEGCJnKv",
+     "type": "token"
+    }
+   },
+   "quote_token": {
+    "data": {
+     "id": "solana_So11111111111111111111111111111111111111112",
+     "type": "token"
+    }
+   },
+   "dex": {
+    "data": {
+     "id": "raydium-clmm",
+     "type": "dex"
+    }
+   }
+  }
+ },
+ "included": [
+  {
+   "id": "solana_ENN6skdFnsBefgFARCK7AhncBezy6RxHkduqkEGCJnKv",
+   "type": "token",
+   "attributes": {
+    "address": "ENN6skdFnsBefgFARCK7AhncBezy6RxHkduqkEGCJnKv",
+    "name": "XMR",
+    "symbol": "MONERO",
+    "decimals": 6,
+    "image_url": "https://assets.geckoterminal.com/rbsalie4o6r4jfxqxtjds74rctd3",
+    "coingecko_coin_id": null
+   }
+  },
+  {
+   "id": "solana_So11111111111111111111111111111111111111112",
+   "type": "token",
+   "attributes": {
+    "address": "So11111111111111111111111111111111111111112",
+    "name": "Wrapped SOL",
+    "symbol": "SOL",
+    "decimals": 9,
+    "image_url": "https://coin-images.coingecko.com/coins/images/21629/large/solana.jpg?1696520989",
+    "coingecko_coin_id": "wrapped-solana"
+   }
+  },
+  {
+   "id": "raydium-clmm",
+   "type": "dex",
+   "attributes": {
+    "name": "Raydium (CLMM)"
+   }
+  }
+ ]
+}

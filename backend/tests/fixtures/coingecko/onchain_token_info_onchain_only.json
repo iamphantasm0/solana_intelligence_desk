@@ -1,0 +1,60 @@
+{
+ "data": {
+  "id": "solana_F48FcVZSX7yj17mN8ig4GQKY6gM4QK3gzRgxTrTegam4",
+  "type": "token",
+  "attributes": {
+   "address": "F48FcVZSX7yj17mN8ig4GQKY6gM4QK3gzRgxTrTegam4",
+   "name": "Warren Currency",
+   "symbol": "Warren",
+   "decimals": 6,
+   "image_url": "https://assets.geckoterminal.com/eaulyvtuz6at9fxw16ivwqh5nihi",
+   "image": {
+    "thumb": "https://assets.geckoterminal.com/thcwnqn79j2xlf42q5bd27ua982t",
+    "small": "https://assets.geckoterminal.com/4r6iymnt1zdvkakt58s7lqyj55pu",
+    "large": "https://assets.geckoterminal.com/eaulyvtuz6at9fxw16ivwqh5nihi"
+   },
+   "banner_image_url": null,
+   "coingecko_coin_id": null,
+   "websites": [],
+   "discord_url": null,
+   "farcaster_url": null,
+   "zora_url": null,
+   "telegram_handle": null,
+   "twitter_handle": "Palunians/status/2127903430593183904",
+   "description": "Warren Currency - Launched on Bonk.fun",
+   "gt_score": 71.68831168831169,
+   "gt_score_details": {
+    "pool": 48.571,
+    "transaction": 100.0,
+    "creation": 0.0,
+    "info": 40.0,
+    "holders": 86.25
+   },
+   "gt_verified": false,
+   "categories": [],
+   "gt_category_ids": [],
+   "holders": {
+    "count": 7856,
+    "distribution_percentage": {
+     "top_10": "20.3388",
+     "11_20": "7.3371",
+     "21_40": "9.9377",
+     "rest": "62.3864"
+    },
+    "last_updated": "2026-12-02T18:04:38Z"
+   },
+   "mint_authority": null,
+   "freeze_authority": null,
+   "is_honeypot": "unknown",
+   "is_nsfw": false,
+   "developer_address": null,
+   "developer_holding_percentage": null,
+   "launchpad_details": {
+    "graduation_percentage": 100.0,
+    "completed": true,
+    "completed_at": "2026-12-01T23:17:44.000Z",
+    "migrated_destination_pool_address": "3xwCGDWimy9xYBiWBbjwfhsSMsVbVdGMFeapBBbve391"
+   }
+  }
+ }
+}
