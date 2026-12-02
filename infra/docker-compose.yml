@@ -42,6 +42,25 @@ services:
       redis:
         condition: service_healthy
 
+  worker:
+    <<: *restart
+    build:
+      context: ../backend
+    image: sid-api:${IMAGE_TAG:-dev}
+    mem_limit: 384m
+    command: ["arq", "app.worker.settings.WorkerSettings"]
+    env_file: ${SID_ENV_FILE:-/opt/sid/.env}
+    environment:
+      REDIS_URL: redis://redis:6379/0
+    # The api image's HEALTHCHECK probes the HTTP server, which the worker does not run.
+    healthcheck:
+      disable: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
   migrate:
     build:
       context: ../backend

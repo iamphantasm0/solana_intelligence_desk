@@ -1,0 +1,238 @@
+"""Normalised domain models and the pure functions that build them from raw CoinGecko JSON.
+
+Every numeric field is nullable: CoinGecko sends nulls, numeric strings (some with 100+
+digits), "0" and occasionally garbage. Nothing here raises on bad numbers and nothing emits
+NaN or Infinity.
+"""
+
+import math
+from collections.abc import Mapping
+from datetime import datetime
+from typing import Any, Literal
+
+import base58
+from pydantic import BaseModel
+
+SOLANA_ADDRESS_MIN_LEN = 32
+SOLANA_ADDRESS_MAX_LEN = 44
+
+
+def to_float(v: Any) -> float | None:
+    """Parse a CoinGecko numeric (number, numeric string or null). Bad input gives None."""
+    if v is None or isinstance(v, bool):
+        return None
+    if isinstance(v, str):
+        v = v.strip()
+        if not v:
+            return None
+    try:
+        f = float(v)
+    except (ValueError, TypeError, OverflowError):
+        return None
+    return f if math.isfinite(f) else None
+
+
+def to_int(v: Any) -> int | None:
+    f = to_float(v)
+    return None if f is None else int(f)
+
+
+def is_solana_address(s: str) -> bool:
+    """True for a base58 string that decodes to exactly 32 bytes (length 32-44)."""
+    if not isinstance(s, str) or not SOLANA_ADDRESS_MIN_LEN <= len(s) <= SOLANA_ADDRESS_MAX_LEN:
+        return False
+    try:
+        return len(base58.b58decode(s)) == 32
+    except ValueError:
+        return False
+
+
+class Metric(BaseModel):
+    value: float | None = None
+    reason: str | None = None
+    source: str | None = None
+
+
+class MarketQuote(BaseModel):
+    coingecko_id: str
+    price_usd: float | None = None
+    market_cap_usd: float | None = None
+    volume_24h_usd: float | None = None
+    change_24h_pct: float | None = None
+    change_7d_pct: float | None = None
+    market_cap_rank: int | None = None
+    image_url: str | None = None
+
+
+class TopPool(BaseModel):
+    address: str
+    name: str | None = None
+    dex: str | None = None
+    reserve_usd: float | None = None
+    volume_24h_usd: float | None = None
+    buys_24h: int | None = None
+    sells_24h: int | None = None
+
+
+class OnchainStats(BaseModel):
+    price_usd: float | None = None
+    volume_24h_usd: float | None = None
+    liquidity_usd: float | None = None
+    top_pool: TopPool | None = None
+
+
+class TokenRow(BaseModel):
+    mint: str
+    coingecko_id: str | None = None
+    symbol: str
+    name: str
+    image_url: str | None = None
+    market: MarketQuote | None = None
+    onchain: OnchainStats | None = None
+    market_as_of: datetime | None = None
+    onchain_as_of: datetime | None = None
+
+
+class PoolRow(BaseModel):
+    address: str
+    name: str | None = None
+    dex: str | None = None
+    base_mint: str | None = None
+    quote_mint: str | None = None
+    price_usd: float | None = None
+    reserve_usd: float | None = None
+    volume_24h_usd: float | None = None
+    buys_24h: int | None = None
+    sells_24h: int | None = None
+    created_at: datetime | None = None
+
+
+class Series(BaseModel):
+    prices: list[tuple[int, float]]
+    volumes: list[tuple[int, float]]
+    market_caps: list[tuple[int, float]] | None = None
+    source: Literal["coingecko_market_chart", "onchain_pool_ohlcv"]
+
+
+class Page[T](BaseModel):
+    items: list[T]
+    page: int
+    per_page: int
+    total: int
+
+
+class TokenDetail(BaseModel):
+    """Placeholder, finished in Task 1.4."""
+
+    meta: dict[str, Any]
+    market: MarketQuote | None = None
+    onchain: OnchainStats | None = None
+    indicators: dict[str, Metric] = {}
+    links: dict[str, str | None] = {}
+    as_of: datetime | None = None
+    stale: bool = False
+
+
+# -- normalisers -----------------------------------------------------------------------------
+
+
+def normalise_market_row(raw: Mapping[str, Any]) -> MarketQuote:
+    return MarketQuote(
+        coingecko_id=str(raw["id"]),
+        price_usd=to_float(raw.get("current_price")),
+        market_cap_usd=to_float(raw.get("market_cap")),
+        volume_24h_usd=to_float(raw.get("total_volume")),
+        change_24h_pct=to_float(
+            raw.get(
+                "price_change_percentage_24h_in_currency", raw.get("price_change_percentage_24h")
+            )
+        ),
+        change_7d_pct=to_float(raw.get("price_change_percentage_7d_in_currency")),
+        market_cap_rank=to_int(raw.get("market_cap_rank")),
+        image_url=raw.get("image") or None,
+    )
+
+
+def _id_tail(jsonapi_id: Any) -> str | None:
+    """'solana_<address>' -> '<address>'."""
+    if not isinstance(jsonapi_id, str):
+        return None
+    return jsonapi_id.split("_", 1)[1] if "_" in jsonapi_id else jsonapi_id
+
+
+def _rel_id(obj: Mapping[str, Any], rel: str) -> str | None:
+    data = ((obj.get("relationships") or {}).get(rel) or {}).get("data")
+    return data.get("id") if isinstance(data, Mapping) else None
+
+
+def _parse_dt(v: Any) -> datetime | None:
+    if not isinstance(v, str):
+        return None
+    try:
+        return datetime.fromisoformat(v.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
+def normalise_pool(raw: Mapping[str, Any]) -> PoolRow:
+    """Normalise one JSON:API pool object (``{id, attributes, relationships}``)."""
+    a = raw.get("attributes") or {}
+    h24 = (a.get("transactions") or {}).get("h24") or {}
+    return PoolRow(
+        address=str(a.get("address") or _id_tail(raw.get("id")) or ""),
+        name=a.get("name"),
+        dex=_rel_id(raw, "dex"),
+        base_mint=_id_tail(_rel_id(raw, "base_token")),
+        quote_mint=_id_tail(_rel_id(raw, "quote_token")),
+        price_usd=to_float(a.get("base_token_price_usd")),
+        reserve_usd=to_float(a.get("reserve_in_usd")),
+        volume_24h_usd=to_float((a.get("volume_usd") or {}).get("h24")),
+        buys_24h=to_int(h24.get("buys")),
+        sells_24h=to_int(h24.get("sells")),
+        created_at=_parse_dt(a.get("pool_created_at")),
+    )
+
+
+def _top_pool(pool: PoolRow) -> TopPool:
+    return TopPool(
+        address=pool.address,
+        name=pool.name,
+        dex=pool.dex,
+        reserve_usd=pool.reserve_usd,
+        volume_24h_usd=pool.volume_24h_usd,
+        buys_24h=pool.buys_24h,
+        sells_24h=pool.sells_24h,
+    )
+
+
+def normalise_onchain_token(raw: Mapping[str, Any], pools: Mapping[str, PoolRow]) -> OnchainStats:
+    a = raw.get("attributes") or {}
+    top_id = None
+    top = ((raw.get("relationships") or {}).get("top_pools") or {}).get("data")
+    if isinstance(top, list) and top and isinstance(top[0], Mapping):
+        top_id = top[0].get("id")
+    pool = pools.get(top_id) if top_id else None
+    return OnchainStats(
+        price_usd=to_float(a.get("price_usd")),
+        volume_24h_usd=to_float((a.get("volume_usd") or {}).get("h24")),
+        liquidity_usd=to_float(a.get("total_reserve_in_usd")),
+        top_pool=_top_pool(pool) if pool else None,
+    )
+
+
+def normalise_multi(raw: Mapping[str, Any]) -> dict[str, OnchainStats]:
+    """tokens/multi?include=top_pools -> {mint: OnchainStats}.
+
+    Each token's first ``relationships.top_pools`` entry is joined to ``included[]``. Addresses
+    the upstream omitted are simply absent from the result.
+    """
+    pools: dict[str, PoolRow] = {}
+    for inc in raw.get("included") or []:
+        if isinstance(inc, Mapping) and inc.get("type") == "pool" and inc.get("id"):
+            pools[inc["id"]] = normalise_pool(inc)
+    out: dict[str, OnchainStats] = {}
+    for tok in raw.get("data") or []:
+        addr = (tok.get("attributes") or {}).get("address") or _id_tail(tok.get("id"))
+        if addr:
+            out[str(addr)] = normalise_onchain_token(tok, pools)
+    return out

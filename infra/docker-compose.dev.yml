@@ -29,6 +29,14 @@ services:
       REDIS_URL: redis://redis:6379/0
       ENV: dev
 
+  worker:
+    env_file: !override
+      - ../backend/.env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://sid:sid@postgres:5432/sid
+      REDIS_URL: redis://redis:6379/0
+      ENV: dev
+
   migrate:
     env_file: !override
       - ../backend/.env

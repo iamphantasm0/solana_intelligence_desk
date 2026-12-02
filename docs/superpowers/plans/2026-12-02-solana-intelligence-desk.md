@@ -345,7 +345,7 @@ Goal: frontend and API live behind Caddy with CI/CD. **Nothing else.** Infra pol
 - `resolve_mint(mint) -> Token|None`.
 - [ ] Tests:
   - `test_normalise_handles_null_and_string_numbers`
-  - `test_core_set_is_exactly_100_with_sol`
+  - `test_core_set_is_at_most_100_with_sol`
   - `test_sol_replaces_rank_100_when_absent`
   - `test_watch_set_capped_at_50`
   - `test_scheduled_universe_never_exceeds_150`
