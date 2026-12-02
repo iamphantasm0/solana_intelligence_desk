@@ -4,7 +4,8 @@
 # Files executed or parsed inside Linux containers / the VPS must stay LF
 *.sh text eol=lf
 Dockerfile text eol=lf
-Caddyfile text eol=lf
+Caddyfile* text eol=lf
+*.env text eol=lf
 *.yml text eol=lf
 *.yaml text eol=lf
 .env.example text eol=lf
