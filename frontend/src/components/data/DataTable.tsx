@@ -41,7 +41,7 @@ export function DataTable<T>({
   className,
 }: Props<T>) {
   return (
-    <div className={cn("overflow-x-auto", className)}>
+    <div className={cn("relative overflow-x-auto", className)}>
       <table className="w-full border-separate border-spacing-0 text-[13px]">
         {caption && <caption className="sr-only">{caption}</caption>}
         <thead>

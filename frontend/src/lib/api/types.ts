@@ -33,8 +33,8 @@ export type Page<T> = {
 
 /** Generic nullable section envelope. */
 export type Section<T> = {
-  data: T | null;
-  reason: UnavailableReason | null;
-  as_of: string | null;
+  data?: T | null;
+  reason?: UnavailableReason | null;
+  as_of?: string | null;
   stale: boolean;
 };
