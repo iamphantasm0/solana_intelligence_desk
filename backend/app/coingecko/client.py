@@ -1,0 +1,279 @@
+"""CoinGecko Pro client. Returns raw parsed JSON; normalisation lives elsewhere."""
+
+import asyncio
+import random
+import time
+from collections.abc import Awaitable, Callable, Sequence
+from datetime import UTC, datetime
+from typing import Any, Literal
+
+import httpx
+import structlog
+from fastapi import Request
+from redis.asyncio import Redis
+
+from app.coingecko.cache import Cached, cached_fetch
+from app.coingecko.errors import UpstreamBadRequest, UpstreamUnavailable
+from app.coingecko.ratelimit import BudgetGuard, Priority, RateLimiter, UpstreamBudgetExceeded
+from app.config import Settings, get_settings
+from app.redis import get_redis
+
+log = structlog.get_logger(__name__)
+
+MULTI_MAX_ADDRESSES = 50
+MARKETS_IDS_MAX = 50
+MAX_RETRIES = 3
+BACKOFF_S = (1.0, 2.0, 4.0)
+MAX_429_SLEEP_S = 60.0
+TIMEOUT_S = 10.0
+NETWORK = "/onchain/networks/solana"
+_RESET_FORMAT = "%Y-%m-%d %H:%M:%S %z"
+
+
+def _utcnow() -> datetime:
+    return datetime.now(UTC)
+
+
+class CoinGeckoClient:
+    def __init__(
+        self,
+        http: httpx.AsyncClient,
+        settings: Settings,
+        limiter: RateLimiter,
+        budget: BudgetGuard,
+        redis: Redis,
+        *,
+        clock: Callable[[], datetime] = _utcnow,
+        sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+    ) -> None:
+        self._http = http
+        self._base = settings.CG_BASE_URL.rstrip("/")
+        self._key = settings.COINGECKO_API_KEY
+        self._limiter = limiter
+        self._budget = budget
+        self._redis = redis
+        self._clock = clock
+        self._sleep = sleep
+
+    def __repr__(self) -> str:
+        return "CoinGeckoClient()"
+
+    # -- transport ---------------------------------------------------------------------------
+
+    def _backoff(self, attempt: int) -> float:
+        return BACKOFF_S[min(attempt, len(BACKOFF_S) - 1)] * (1 + random.random() * 0.25)
+
+    def _reset_delay(self, resp: httpx.Response) -> float | None:
+        raw = resp.headers.get("x-ratelimit-reset")
+        if not raw:
+            return None
+        try:
+            reset = datetime.strptime(raw.strip(), _RESET_FORMAT)
+        except ValueError:
+            return None
+        delay = (reset - self._clock()).total_seconds()
+        return min(max(delay, 1.0), MAX_429_SLEEP_S)
+
+    async def _get(
+        self, name: str, path: str, params: dict[str, Any] | None, priority: Priority
+    ) -> Any:
+        url = f"{self._base}{path}"
+        headers = {"x-cg-pro-api-key": self._key.get_secret_value(), "accept": "application/json"}
+        for attempt in range(MAX_RETRIES + 1):
+            if not await self._budget.allow(priority):
+                log.warning("cg_budget_refused", endpoint=name, priority=priority)
+                raise UpstreamBudgetExceeded(f"budget exhausted for {priority}")
+            await self._limiter.acquire()
+            started = time.monotonic()
+            delay: float | None = None
+            try:
+                resp = await self._http.get(url, params=params, headers=headers, timeout=TIMEOUT_S)
+            except httpx.TransportError:
+                await self._budget.record(priority)
+                log.warning(
+                    "cg_request",
+                    endpoint=name,
+                    status=None,
+                    elapsed_ms=round((time.monotonic() - started) * 1000),
+                )
+                delay = self._backoff(attempt)
+            else:
+                await self._budget.record(priority)
+                log.info(
+                    "cg_request",
+                    endpoint=name,
+                    status=resp.status_code,
+                    elapsed_ms=round((time.monotonic() - started) * 1000),
+                )
+                if resp.status_code < 400:
+                    return resp.json()
+                if resp.status_code == 429:
+                    delay = self._reset_delay(resp)
+                    if delay is None:
+                        delay = self._backoff(attempt)
+                elif resp.status_code >= 500:
+                    delay = self._backoff(attempt)
+                else:
+                    raise UpstreamBadRequest(name, resp.status_code)
+            if attempt == MAX_RETRIES:
+                break
+            await self._sleep(delay)
+        raise UpstreamUnavailable(name)
+
+    async def _cached(
+        self,
+        policy: str,
+        path: str,
+        params: dict[str, Any] | None,
+        priority: Priority,
+    ) -> Cached[Any]:
+        key_params = {"path": path, **(params or {})}
+        return await cached_fetch(
+            self._redis,
+            policy,
+            key_params,
+            lambda: self._get(policy, path, params, priority),
+            clock=self._clock,
+        )
+
+    # -- registry / markets ------------------------------------------------------------------
+
+    async def coins_list(self, priority: Priority = "interactive") -> Cached[Any]:
+        return await self._cached(
+            "coins_list", "/coins/list", {"include_platform": "true"}, priority
+        )
+
+    async def coins_markets_category(
+        self,
+        category: str = "solana-ecosystem",
+        per_page: int = 100,
+        priority: Priority = "interactive",
+    ) -> Cached[Any]:
+        params = {
+            "vs_currency": "usd",
+            "category": category,
+            "per_page": per_page,
+            "price_change_percentage": "24h,7d",
+        }
+        return await self._cached("coins_markets_category", "/coins/markets", params, priority)
+
+    async def coins_markets_ids(
+        self, ids: Sequence[str], priority: Priority = "interactive"
+    ) -> Cached[Any]:
+        if len(ids) > MARKETS_IDS_MAX:
+            raise ValueError(f"at most {MARKETS_IDS_MAX} ids per call")
+        params = {"vs_currency": "usd", "ids": ",".join(ids)}
+        return await self._cached("coins_markets_ids", "/coins/markets", params, priority)
+
+    async def onchain_tokens_multi(
+        self,
+        addresses: Sequence[str],
+        *,
+        watch: bool = False,
+        priority: Priority = "interactive",
+    ) -> Cached[Any]:
+        if len(addresses) > MULTI_MAX_ADDRESSES:
+            raise ValueError(f"at most {MULTI_MAX_ADDRESSES} addresses per call")
+        path = f"{NETWORK}/tokens/multi/{','.join(addresses)}"
+        name = "onchain_tokens_multi_watch" if watch else "onchain_tokens_multi"
+        return await self._cached(name, path, {"include": "top_pools"}, priority)
+
+    async def market_chart(
+        self,
+        coin_id: str,
+        days: Literal[1, 7, 30, 90, 365],
+        priority: Priority = "interactive",
+    ) -> Cached[Any]:
+        name = "market_chart_1d" if days == 1 else "market_chart_long"
+        params = {"vs_currency": "usd", "days": days}
+        return await self._cached(name, f"/coins/{coin_id}/market_chart", params, priority)
+
+    async def market_chart_daily_baseline(
+        self, coin_id: str, priority: Priority = "interactive"
+    ) -> Cached[Any]:
+        params = {"vs_currency": "usd", "days": 8, "interval": "daily"}
+        return await self._cached(
+            "market_chart_daily_baseline", f"/coins/{coin_id}/market_chart", params, priority
+        )
+
+    async def coin_detail(self, coin_id: str, priority: Priority = "interactive") -> Cached[Any]:
+        params = {
+            "localization": "false",
+            "tickers": "false",
+            "community_data": "false",
+            "developer_data": "false",
+        }
+        return await self._cached("coin_detail", f"/coins/{coin_id}", params, priority)
+
+    # -- on-chain ----------------------------------------------------------------------------
+
+    async def trending_pools(self, priority: Priority = "interactive") -> Cached[Any]:
+        return await self._cached("trending_pools", f"{NETWORK}/trending_pools", None, priority)
+
+    async def onchain_token(self, mint: str, priority: Priority = "interactive") -> Cached[Any]:
+        return await self._cached("onchain_token", f"{NETWORK}/tokens/{mint}", None, priority)
+
+    async def onchain_token_info(
+        self, mint: str, priority: Priority = "interactive"
+    ) -> Cached[Any]:
+        return await self._cached(
+            "onchain_token_info", f"{NETWORK}/tokens/{mint}/info", None, priority
+        )
+
+    async def onchain_token_pools(
+        self, mint: str, priority: Priority = "interactive"
+    ) -> Cached[Any]:
+        return await self._cached(
+            "onchain_token_pools", f"{NETWORK}/tokens/{mint}/pools", None, priority
+        )
+
+    async def onchain_pool(self, addr: str, priority: Priority = "interactive") -> Cached[Any]:
+        return await self._cached("onchain_pool", f"{NETWORK}/pools/{addr}", None, priority)
+
+    async def pool_ohlcv_hour(self, addr: str, priority: Priority = "interactive") -> Cached[Any]:
+        params = {"aggregate": 1, "limit": 100, "currency": "usd"}
+        return await self._cached(
+            "pool_ohlcv_hour", f"{NETWORK}/pools/{addr}/ohlcv/hour", params, priority
+        )
+
+    async def pool_ohlcv_day(self, addr: str, priority: Priority = "interactive") -> Cached[Any]:
+        return await self._cached(
+            "pool_ohlcv_day", f"{NETWORK}/pools/{addr}/ohlcv/day", {"currency": "usd"}, priority
+        )
+
+    async def onchain_token_trades(
+        self, mint: str, priority: Priority = "interactive"
+    ) -> Cached[Any]:
+        return await self._cached(
+            "onchain_token_trades", f"{NETWORK}/tokens/{mint}/trades", None, priority
+        )
+
+    # -- search / health ---------------------------------------------------------------------
+
+    async def search(self, query: str, priority: Priority = "interactive") -> Cached[Any]:
+        return await self._cached("search", "/search", {"query": query}, priority)
+
+    async def onchain_search_pools(
+        self, query: str, priority: Priority = "interactive"
+    ) -> Cached[Any]:
+        params = {"query": query, "network": "solana"}
+        return await self._cached("onchain_search_pools", "/onchain/search/pools", params, priority)
+
+    async def ping(self, priority: Priority = "interactive") -> bool:
+        """Uncached liveness probe; never raises on upstream failure."""
+        try:
+            await self._get("ping", "/ping", None, priority)
+        except (UpstreamUnavailable, UpstreamBudgetExceeded, UpstreamBadRequest):
+            return False
+        return True
+
+
+def build_client(settings: Settings, redis: Redis, http: httpx.AsyncClient) -> CoinGeckoClient:
+    limiter = RateLimiter(redis, settings.CG_RATE_LIMIT_PER_MIN)
+    budget = BudgetGuard(redis, settings.CG_MONTHLY_BUDGET, settings.CG_SCHEDULED_MONTHLY_CAP)
+    return CoinGeckoClient(http, settings, limiter, budget, redis)
+
+
+async def get_coingecko(request: Request) -> CoinGeckoClient:
+    """FastAPI dependency: client over the app-wide httpx.AsyncClient (set in lifespan)."""
+    return build_client(get_settings(), await get_redis(), request.app.state.http)

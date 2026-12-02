@@ -1,6 +1,7 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
+import httpx
 from fastapi import FastAPI
 
 from app.api.v1 import health
@@ -9,8 +10,12 @@ from app.redis import close_redis
 
 
 @asynccontextmanager
-async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-    yield
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    app.state.http = httpx.AsyncClient(timeout=10.0)
+    try:
+        yield
+    finally:
+        await app.state.http.aclose()
     await close_redis()
     await dispose_engine()
 
