@@ -4,6 +4,7 @@ import type { Section, TokenRow } from "@/lib/api/types";
 import { MoversList } from "./MoversList";
 
 const row = (mint: string, symbol: string): TokenRow => ({
+  indicators: {},
   mint,
   symbol,
   name: `${symbol} coin`,

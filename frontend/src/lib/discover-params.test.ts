@@ -20,6 +20,11 @@ describe("parseDiscoverParams", () => {
     expect(parseDiscoverParams({ page: "abc" }).page).toBe(1);
     expect(parseDiscoverParams({ page: "3.5" }).page).toBe(1);
   });
+  it("accepts the indicator sorts", () => {
+    expect(parseDiscoverParams({ sort: "volume_vs_median" }).sort).toBe("volume_vs_median");
+    expect(parseDiscoverParams({ sort: "dex_vol_liq" }).sort).toBe("dex_vol_liq");
+    expect(discoverHref({ sort: "dex_vol_liq", order: "desc", page: 1, per_page: 50 })).toBe("/discover?sort=dex_vol_liq");
+  });
   it("takes the first of repeated params", () => {
     expect(parseDiscoverParams({ sort: ["volume_24h", "x"] }).sort).toBe("volume_24h");
   });

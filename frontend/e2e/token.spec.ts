@@ -28,5 +28,8 @@ test("onchain-only token renders with notice", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Warren");
   await expect(page.getByTestId("token-notices")).toContainText("Market-cap data not available from CoinGecko");
   await expect(page.getByTestId("chart-source")).toContainText("On-chain: top DEX pool OHLCV");
-  await expect(page.getByText("Indicators coming soon")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Indicators" })).toBeVisible();
+  await expect(page.getByText("On-chain volume, top DEX pool")).toBeVisible();
+  await expect(page.getByText("Not enough history yet (needs 3+ days)")).toBeVisible();
+  await expect(page.locator('a[href="/methodology#volume_vs_median"]')).toBeVisible();
 });

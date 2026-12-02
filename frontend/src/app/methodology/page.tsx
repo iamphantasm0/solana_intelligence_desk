@@ -38,7 +38,7 @@ const INDICATORS: Indicator[] = [
       },
     ],
     note:
-      "CoinGecko daily volumes are the values CoinGecko reports for each UTC day. On-chain volume is far below the aggregate (for example JUP at $3.5M on-chain against $42.7M aggregate), which is why values are not compared across sources.",
+      "On-chain volume is far below the aggregate (for example JUP at $3.5M on-chain against $42.7M aggregate), which is why values are never compared across sources. See the daily volume rules below for how each day is counted.",
   },
   {
     id: "dex_volume_to_liquidity",
@@ -87,6 +87,21 @@ export default function MethodologyPage() {
               </a>
             </li>
           ))}
+          <li>
+            <a href="#daily-volumes" className="hover:text-fg">
+              How daily volumes are counted
+            </a>
+          </li>
+          <li>
+            <a href="#thresholds" className="hover:text-fg">
+              Thresholds
+            </a>
+          </li>
+          <li>
+            <a href="#sol" className="hover:text-fg">
+              The SOL base asset
+            </a>
+          </li>
           <li>
             <a href="#sources" className="hover:text-fg">
               Data sources and freshness
@@ -146,13 +161,61 @@ export default function MethodologyPage() {
           </section>
         ))}
 
-        <section className="space-y-3 border-t border-line pt-8">
+        <section id="daily-volumes" className="scroll-mt-20 space-y-3 border-t border-line pt-8">
+          <h2 className="text-2xl">How daily volumes are counted</h2>
+          <p className="leading-relaxed text-muted">
+            The median uses complete UTC days only, and each token uses one source for
+            both sides of the comparison (the single-source rule).
+          </p>
+          <ul className="list-disc space-y-1.5 pl-5 text-[13px] text-muted">
+            <li>
+              <strong className="text-fg">CoinGecko tokens.</strong> Daily history is read
+              from CoinGecko&apos;s 8-day daily chart. Its points sit at 00:00 UTC, plus a
+              final live point which is dropped. A point at 00:00 on day D is the rolling
+              24-hour volume ending then, so it is counted as day D minus 1. The last 7
+              complete days are kept.
+            </li>
+            <li>
+              <strong className="text-fg">On-chain-only tokens.</strong> Daily candles come
+              from the pinned top pool, newest first. The first candle is the current
+              partial day and is dropped. A candle&apos;s timestamp is its day start. If the
+              top pool changes, the history restarts and the value shows a dash until
+              enough new days exist.
+            </li>
+            <li>
+              <strong className="text-fg">Freshness.</strong> History is rebuilt daily at
+              00:30 UTC. If the newest day is more than 2 days old the value shows a dash
+              rather than an out-of-date comparison.
+            </li>
+          </ul>
+        </section>
+
+        <section id="thresholds" className="scroll-mt-20 space-y-3 border-t border-line pt-8">
+          <h2 className="text-2xl">Thresholds</h2>
+          <ul className="list-disc space-y-1.5 pl-5 text-[13px] text-muted">
+            <li>
+              <strong className="text-fg">Unusual volume:</strong> volume vs median of{" "}
+              <code className="text-fg">1.0</code> or more (at least double the median) and
+              24-hour volume of at least <code className="text-fg">$100,000</code>.
+            </li>
+            <li>
+              <strong className="text-fg">Gainers and losers:</strong> on-chain liquidity of
+              at least <code className="text-fg">$50,000</code>.
+            </li>
+            <li>
+              <strong className="text-fg">Minimum history:</strong> 3 complete days.
+            </li>
+          </ul>
+        </section>
+
+        <section id="sol" className="scroll-mt-20 space-y-3 border-t border-line pt-8">
           <h2 className="text-2xl">The SOL base asset</h2>
           <p className="leading-relaxed text-muted">
             On-chain indicators are not computed for SOL or wrapped SOL (mint{" "}
             <code className="text-fg">So11…1112</code>). SOL is the quote side of most
-            pools, and its on-chain top pool and reserves are polluted by spam pools. The
-            discovery floor for gainers and losers is liquidity of at least $50,000.
+            pools, and its on-chain top pool and reserves are polluted by spam pools.
+            The three on-chain indicators show &ldquo;not meaningful&rdquo; for it, while its
+            volume vs median is still computed from the CoinGecko aggregate.
           </p>
         </section>
 

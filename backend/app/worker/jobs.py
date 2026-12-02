@@ -18,6 +18,7 @@ from app.coingecko import (
 )
 from app.config import Settings
 from app.models import Token
+from app.services.baselines import baselines_empty, refresh_baselines
 from app.services.registry import refresh_token_registry, refresh_watch_set
 from app.services.tracked import (
     SetName,
@@ -105,3 +106,17 @@ async def refresh_watch_rows(ctx: dict[str, Any]) -> None:
 
 async def tokens_table_empty(session: AsyncSession) -> bool:
     return (await session.execute(select(func.count()).select_from(Token))).scalar_one() == 0
+
+
+async def refresh_volume_baselines(ctx: dict[str, Any]) -> None:
+    """Daily baselines for core + watch tokens (about one call per token)."""
+
+    async def work() -> None:
+        async with ctx["sessionmaker"]() as session:
+            await refresh_baselines(session, ctx["client"], ctx["redis"])
+
+    await _guarded(ctx, "refresh_volume_baselines", work)
+
+
+async def volume_baselines_empty(session: AsyncSession) -> bool:
+    return await baselines_empty(session)

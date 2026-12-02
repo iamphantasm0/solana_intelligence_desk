@@ -104,7 +104,7 @@ export default async function TokenPage({ params }: PageProps<"/token/[mint]">) 
               <LiquiditySection detail={detail} promise={poolsPromise} />
             </Suspense>
           </SectionBoundary>
-          <IndicatorsPanel />
+          <IndicatorsPanel indicators={detail.indicators} />
         </div>
       </div>
       <SectionBoundary title="Pools">

@@ -4,8 +4,11 @@ import {
   formatCompact,
   formatNumber,
   formatPct,
+  formatRatio,
   formatRelativeTime,
+  formatShare,
   formatUsd,
+  formatVsMedian,
   shortAddress,
 } from "./format";
 
@@ -42,6 +45,16 @@ describe("format", () => {
     expect(formatPct(12.34)).toBe("12.34%");
     expect(formatPct(-3.2, { sign: true })).toBe("-3.20%");
     expect(formatPct(0, { sign: true })).toBe("0.00%");
+  });
+
+  it("formats indicator values", () => {
+    expect(formatVsMedian(2)).toBe("+200% vs 7-day median");
+    expect(formatVsMedian(-0.3)).toBe("-30% vs 7-day median");
+    expect(formatVsMedian(0)).toBe("0% vs 7-day median");
+    expect(formatVsMedian(null)).toBe("—");
+    expect(formatRatio(1.2345)).toBe("1.23");
+    expect(formatRatio(undefined)).toBe("—");
+    expect(formatShare(0.625)).toBe("62.5%");
   });
 
   it("formats time and addresses", () => {

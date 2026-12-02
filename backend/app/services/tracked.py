@@ -199,6 +199,18 @@ async def _read_part(
         return None
 
 
+async def read_top_pools(redis: Redis, set_name: SetName) -> dict[str, str]:
+    """{mint: top pool address} from the stored on-chain part (no freshness check: the
+    baseline job only pins a pool, it does not display values)."""
+    read = await _read_part(redis, set_name, "onchain")
+    out: dict[str, str] = {}
+    for mint, stats in (read[1] if read else {}).items():
+        pool = (stats or {}).get("top_pool") or {}
+        if isinstance(pool.get("address"), str) and pool["address"]:
+            out[mint] = pool["address"]
+    return out
+
+
 async def tracked_age(redis: Redis, set_name: SetName) -> dict[str, datetime | None]:
     """``built_at`` of each stored part (None when never built or evicted)."""
     out: dict[str, datetime | None] = {}

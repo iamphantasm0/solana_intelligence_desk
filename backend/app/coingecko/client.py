@@ -212,11 +212,15 @@ class CoinGeckoClient:
         return await self._cached(name, f"/coins/{coin_id}/market_chart", params, priority)
 
     async def market_chart_daily_baseline(
-        self, coin_id: str, priority: Priority = "interactive"
+        self, coin_id: str, priority: Priority = "interactive", *, force: bool = False
     ) -> Cached[Any]:
         params = {"vs_currency": "usd", "days": 8, "interval": "daily"}
         return await self._cached(
-            "market_chart_daily_baseline", f"/coins/{coin_id}/market_chart", params, priority
+            "market_chart_daily_baseline",
+            f"/coins/{coin_id}/market_chart",
+            params,
+            priority,
+            force,
         )
 
     async def coin_detail(self, coin_id: str, priority: Priority = "interactive") -> Cached[Any]:
@@ -260,9 +264,15 @@ class CoinGeckoClient:
             "pool_ohlcv_hour", f"{NETWORK}/pools/{addr}/ohlcv/hour", params, priority
         )
 
-    async def pool_ohlcv_day(self, addr: str, priority: Priority = "interactive") -> Cached[Any]:
+    async def pool_ohlcv_day(
+        self, addr: str, priority: Priority = "interactive", *, force: bool = False
+    ) -> Cached[Any]:
         return await self._cached(
-            "pool_ohlcv_day", f"{NETWORK}/pools/{addr}/ohlcv/day", {"currency": "usd"}, priority
+            "pool_ohlcv_day",
+            f"{NETWORK}/pools/{addr}/ohlcv/day",
+            {"currency": "usd"},
+            priority,
+            force,
         )
 
     async def onchain_token_trades(

@@ -8,6 +8,7 @@ import structlog
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.analytics.metrics import is_unusual
 from app.coingecko import (
     POLICIES,
     CoinGeckoClient,
@@ -24,6 +25,7 @@ from app.domain.schemas import (
     TokenRow,
     normalise_pool,
 )
+from app.services.indicators import attach_indicators, row_volume
 from app.services.registry import WSOL_MINT
 from app.services.tracked import (
     MARKET_POLICY,
@@ -38,6 +40,7 @@ log = structlog.get_logger(__name__)
 
 MIN_LIQUIDITY_USD = 50_000.0
 MOVERS = 5
+UNUSUAL_LIMIT = 10
 TRENDING_LIMIT = 10
 
 
@@ -99,6 +102,23 @@ def _movers(rows: list[TokenRow]) -> tuple[list[TokenRow], list[TokenRow]]:
     return gainers[:MOVERS], losers[:MOVERS]
 
 
+def _unusual(rows: list[TokenRow]) -> list[TokenRow]:
+    """Tracked rows flagged unusual (value >= 1.0 and volume >= $100k), biggest first."""
+
+    def value(r: TokenRow) -> float:
+        m = r.indicators.get("volume_vs_median")
+        assert m is not None and m.value is not None
+        return m.value
+
+    flagged = [
+        r
+        for r in rows
+        if (m := r.indicators.get("volume_vs_median")) is not None
+        and is_unusual(m.value, row_volume(r))
+    ]
+    return sorted(flagged, key=value, reverse=True)[:UNUSUAL_LIMIT]
+
+
 async def _trending(client: CoinGeckoClient) -> PoolsSection:
     try:
         cached = await client.trending_pools()
@@ -116,6 +136,7 @@ async def build_overview(
     now = now or datetime.now(UTC)
     tokens = await load_tokens(session, "core")
     rows = await read_tracked(redis, "core", tokens, now)
+    await attach_indicators(session, rows, now)
     age = await tracked_age(redis, "core")
     market_at, onchain_at = age["market"], age["onchain"]
     market_ok = _usable(market_at, MARKET_POLICY["core"], now)
@@ -133,12 +154,14 @@ async def build_overview(
     ecosystem: EcosystemSection
     gainers: TokensSection
     losers: TokensSection
+    unusual: TokensSection
     if not market_ok:
         # Too old to serve as values: say so, with the last update time.
         sol = _unavailable(TokenSection, market_at)
         ecosystem = _unavailable(EcosystemSection, market_at)
         gainers = _unavailable(TokensSection, market_at)
         losers = _unavailable(TokensSection, market_at)
+        unusual = _unavailable(TokensSection, market_at)
     else:
         sol_row = next((r for r in rows if r.mint == WSOL_MINT), None)
         sol = (
@@ -147,6 +170,8 @@ async def build_overview(
             else _unavailable(TokenSection, market_at)
         )
         ecosystem = EcosystemSection(data=_ecosystem(rows), as_of=market_at, stale=market_stale)
+        # An empty list is a real answer ("nothing unusual"), not an unavailable section.
+        unusual = TokensSection(data=_unusual(rows), as_of=market_at, stale=market_stale)
         if onchain_ok and onchain_at is not None:
             up, down = _movers(rows)
             as_of = min(market_at, onchain_at) if market_at else onchain_at
@@ -157,7 +182,6 @@ async def build_overview(
             gainers = _unavailable(TokensSection, onchain_at)
             losers = _unavailable(TokensSection, onchain_at)
 
-    unusual = TokensSection(data=None, reason="indicators_pending")
     trending = await _trending(client)
 
     sections = (sol, ecosystem, gainers, losers, unusual, trending)

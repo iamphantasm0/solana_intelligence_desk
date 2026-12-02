@@ -105,6 +105,8 @@ class TokenRow(BaseModel):
     onchain: OnchainStats | None = None
     market_as_of: datetime | None = None
     onchain_as_of: datetime | None = None
+    # Tracked rows only: volume_vs_median and dex_volume_to_liquidity.
+    indicators: dict[str, Metric] = {}
 
 
 class PoolRow(BaseModel):

@@ -1,7 +1,7 @@
 import os
 from collections.abc import AsyncIterator, Sequence
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 import base58
@@ -11,6 +11,7 @@ import pytest
 import respx
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient, Response
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.limits import UPSTREAM_MISS, RateLimit, rate_limited, read_rate_limit
@@ -18,9 +19,10 @@ from app.coingecko import CoinGeckoClient, get_coingecko
 from app.db import get_session
 from app.domain.schemas import MarketQuote, OnchainStats
 from app.main import create_app
-from app.models import Token, TokenTracking
+from app.models import BaselineSource, Token, TokenTracking, VolumeBaseline
 from app.redis import get_redis
 from app.services import tracked
+from app.services.baselines import refresh_baselines
 from tests.conftest import load_fixture
 from tests.support import BASE, WSOL, make_client, market_row, mint
 
@@ -169,12 +171,8 @@ async def test_overview_shape(env: Env) -> None:
     assert eco["total_volume_24h_usd"] == pytest.approx(5e9 + 3e6 + 2e6 + 9e6 + 1e6 + 4e6)
     assert (eco["advancers"], eco["decliners"]) == (4, 2)
     assert eco["median_change_24h_pct"] == pytest.approx(6.0)
-    assert body["unusual_volume"] == {
-        "data": None,
-        "reason": "indicators_pending",
-        "as_of": None,
-        "stale": False,
-    }
+    assert body["unusual_volume"]["data"] == []  # no baselines yet: an answer, not unavailable
+    assert body["unusual_volume"]["reason"] is None
     assert len(body["trending_pools"]["data"]) == 5
     assert body["trending_pools"]["reason"] is None
     assert body["stale"] is False and body["as_of"] is not None
@@ -298,7 +296,7 @@ async def test_pagination_bounds(env: Env) -> None:
             {"per_page": 10000},
             {"page": 0},
             {"per_page": 0},
-            {"sort": "volume_vs_median"},
+            {"sort": "bogus"},
             {"order": "sideways"},
         ):
             r = await env.http.get("/api/v1/tokens", params=q)
@@ -326,6 +324,14 @@ async def test_token_detail_listed(env: Env, jup_token: Token) -> None:
         router.get(f"{OC}/tokens/{JUP}").mock(
             return_value=Response(200, json=load_fixture("onchain_token_jup"))
         )
+        router.get(f"{OC}/tokens/{JUP}/pools").mock(
+            return_value=Response(200, json=load_fixture("onchain_token_pools_sol"))
+        )
+        router.get(f"{BASE}/coins/{JUP_ID}/market_chart").mock(
+            return_value=Response(
+                200, json=load_fixture("market_chart_jupiter-exchange-solana_8d_daily")
+            )
+        )
         r = await env.http.get(f"/api/v1/tokens/{JUP}")
     assert r.status_code == 200, r.text
     assert r.headers["cache-control"] == "public, max-age=30"
@@ -338,7 +344,12 @@ async def test_token_detail_listed(env: Env, jup_token: Token) -> None:
     assert b["meta"]["categories"][0] == "Decentralized Exchange (DEX)"
     assert b["market"]["price_usd"] == 0.2385
     assert b["onchain"]["liquidity_usd"] == pytest.approx(3514488.5666849)
-    assert b["indicators"] == {}
+    assert set(b["indicators"]) == {
+        "volume_vs_median",
+        "dex_volume_to_liquidity",
+        "top_pool_share",
+        "buy_sell_ratio",
+    }
     assert b["notices"] == []
     links = b["links"]
     assert links["explorer_solscan"] == f"https://solscan.io/token/{JUP}"
@@ -354,6 +365,12 @@ async def test_token_detail_onchain_only(env: Env) -> None:
     with respx.mock(assert_all_called=False) as router:
         route = router.get(f"{OC}/tokens/{WARREN}").mock(
             return_value=Response(200, json=load_fixture("onchain_token_onchain_only"))
+        )
+        router.get(f"{OC}/tokens/{WARREN}/pools").mock(
+            return_value=Response(200, json=load_fixture("onchain_token_pools_onchain_only"))
+        )
+        router.get(f"{OC}/pools/{WARREN_POOL}/ohlcv/day").mock(
+            return_value=Response(200, json=many_candles(86400, 30))
         )
         r = await env.http.get(f"/api/v1/tokens/{WARREN}")
         coin_calls = [c for c in router.calls if "/coins/" in c.request.url.path]
@@ -378,9 +395,14 @@ async def test_token_detail_degrades_per_part(env: Env, jup_token: Token) -> Non
         router.get(f"{OC}/tokens/{JUP}").mock(
             return_value=Response(200, json=load_fixture("onchain_token_jup"))
         )
+        router.get(f"{OC}/tokens/{JUP}/pools").mock(return_value=Response(500, text="boom"))
+        router.get(f"{BASE}/coins/{JUP_ID}/market_chart").mock(
+            return_value=Response(500, text="boom")
+        )
         r = await env.http.get(f"/api/v1/tokens/{JUP}")
     assert r.status_code == 200
     b = r.json()
+    assert b["indicators"]["top_pool_share"]["reason"] == "data_unavailable"
     assert b["market"] is None and b["onchain"] is not None
     assert "Market-cap data not available from CoinGecko" in b["notices"]
     assert b["meta"]["symbol"] == "JUP"  # falls back to registry metadata
@@ -594,3 +616,390 @@ async def test_upstream_error_body_never_leaked(env: Env) -> None:
     assert (net.status_code, net.json()) == (503, {"error": "upstream_unavailable"})
     for resp in (bad, down, net):
         assert "SECRET" not in resp.text and "test-key" not in resp.text
+
+
+# -- Phase 3: baselines and indicators --------------------------------------------------------
+
+
+def utcnow() -> datetime:
+    return datetime.now(UTC)
+
+
+def recent_chart(vol: float, now: datetime) -> dict[str, Any]:
+    """market_chart?days=8&interval=daily: 8 midnight points ending today 00:00 plus a live one."""
+    mid = datetime(now.year, now.month, now.day, tzinfo=UTC)
+    pts = [[int((mid - timedelta(days=i)).timestamp() * 1000), vol] for i in range(7, -1, -1)]
+    return {"total_volumes": [*pts, [int(now.timestamp() * 1000), 123456789.0]]}
+
+
+def recent_ohlcv(volumes: Sequence[float], now: datetime) -> dict[str, Any]:
+    """Pool ohlcv/day: newest first, index 0 = today's partial day, then yesterday back."""
+    mid = datetime(now.year, now.month, now.day, tzinfo=UTC)
+    lst = [
+        [int((mid - timedelta(days=i)).timestamp()), 1.0, 2.0, 0.5, 1.5, v]
+        for i, v in enumerate(volumes)
+    ]
+    return {"data": {"attributes": {"ohlcv_list": lst}}}
+
+
+async def seed_baseline(
+    env: Env,
+    mint_: str,
+    volumes: Sequence[float],
+    *,
+    source: BaselineSource = BaselineSource.coingecko_aggregate,
+    pool: str | None = None,
+    newest: date | None = None,
+) -> None:
+    newest = newest or (utcnow().date() - timedelta(days=1))
+    for i, v in enumerate(reversed(volumes)):
+        env.session.add(
+            VolumeBaseline(
+                mint=mint_,
+                source=source,
+                day=newest - timedelta(days=i),
+                volume_usd=v,
+                pool_address=pool,
+            )
+        )
+    await env.session.flush()
+
+
+async def baseline_rows(env: Env, mint_: str) -> list[VolumeBaseline]:
+    stmt = select(VolumeBaseline).where(VolumeBaseline.mint == mint_).order_by(VolumeBaseline.day)
+    return list((await env.session.execute(stmt)).scalars())
+
+
+async def add_tracked(
+    env: Env, mint_: str, symbol: str, *, listed: bool, tracking: TokenTracking, rank: int = 5
+) -> None:
+    env.session.add(
+        Token(
+            mint=mint_,
+            coingecko_id=f"id-{symbol.lower()}" if listed else None,
+            symbol=symbol,
+            name=symbol,
+            tracking=tracking,
+            market_cap_rank=rank,
+        )
+    )
+    await env.session.flush()
+
+
+async def seed_top_pool(env: Env, mint_: str, pool: str) -> None:
+    stats = {"liquidity_usd": 1e6, "top_pool": {"address": pool, "volume_24h_usd": 5e6}}
+    await tracked._write(env.redis, "core", "onchain", utcnow(), {mint_: stats})
+
+
+async def run_refresh(env: Env, now: datetime) -> dict[str, int]:
+    return await refresh_baselines(env.session, env.cg, env.redis, now)
+
+
+async def snapshot(env: Env, *mints: str) -> list[tuple[str, str, date, float]]:
+    out: list[tuple[str, str, date, float]] = []
+    for m in mints:
+        out += [(r.mint, r.source.value, r.day, r.volume_usd) for r in await baseline_rows(env, m)]
+    return out
+
+
+async def test_baseline_upsert_idempotent(env: Env) -> None:
+    now = utcnow()
+    await add_tracked(env, mint(1), "AAA", listed=True, tracking=TokenTracking.core)
+    await add_tracked(env, mint(2), "BBB", listed=False, tracking=TokenTracking.core)
+    await seed_top_pool(env, mint(2), "poolB")
+    with respx.mock(assert_all_called=False) as router:
+        router.get(f"{BASE}/coins/id-aaa/market_chart").mock(
+            return_value=Response(200, json=recent_chart(100.0, now))
+        )
+        router.get(f"{OC}/pools/poolB/ohlcv/day").mock(
+            return_value=Response(200, json=recent_ohlcv([9.0, *[50.0] * 7], now))
+        )
+        first = await run_refresh(env, now)
+        snap = await snapshot(env, mint(1), mint(2))
+        second = await run_refresh(env, now)
+        snap2 = await snapshot(env, mint(1), mint(2))
+    assert first == second == {"listed": 1, "unlisted": 1, "skipped": 0, "failed": 0}
+    assert snap == snap2 and len(snap) == 14  # 7 complete days per source, no duplicates
+
+
+async def test_baseline_keeps_only_last_eight_days(env: Env) -> None:
+    now = utcnow()
+    await add_tracked(env, mint(1), "AAA", listed=True, tracking=TokenTracking.core)
+    await seed_baseline(env, mint(1), [1.0] * 12, newest=now.date() - timedelta(days=3))
+    with respx.mock(assert_all_called=False) as router:
+        router.get(f"{BASE}/coins/id-aaa/market_chart").mock(
+            return_value=Response(200, json=recent_chart(100.0, now))
+        )
+        await run_refresh(env, now)
+    days = [r.day for r in await baseline_rows(env, mint(1))]
+    assert len(days) == 8 and max(days) == now.date() - timedelta(days=1)
+
+
+async def test_baseline_excludes_partial_today(env: Env) -> None:
+    now = utcnow()
+    today = now.date()
+    await add_tracked(env, mint(1), "AAA", listed=True, tracking=TokenTracking.core)
+    await add_tracked(env, mint(2), "BBB", listed=False, tracking=TokenTracking.core)
+    await seed_top_pool(env, mint(2), "poolB")
+    with respx.mock(assert_all_called=False) as router:
+        router.get(f"{BASE}/coins/id-aaa/market_chart").mock(
+            return_value=Response(200, json=recent_chart(100.0, now))
+        )
+        router.get(f"{OC}/pools/poolB/ohlcv/day").mock(
+            return_value=Response(200, json=recent_ohlcv([777.0, *[50.0] * 7], now))
+        )
+        await run_refresh(env, now)
+    for m in (mint(1), mint(2)):
+        days = [r.day for r in await baseline_rows(env, m)]
+        assert today not in days and max(days) == today - timedelta(days=1)
+    assert all(r.volume_usd != 123456789.0 for r in await baseline_rows(env, mint(1)))
+    assert all(r.volume_usd != 777.0 for r in await baseline_rows(env, mint(2)))
+
+
+async def test_listed_and_unlisted_sources_never_mixed(env: Env) -> None:
+    now = utcnow()
+    await add_tracked(env, mint(1), "AAA", listed=True, tracking=TokenTracking.core)
+    await add_tracked(env, mint(2), "BBB", listed=False, tracking=TokenTracking.core)
+    await seed_top_pool(env, mint(2), "poolB")
+    with respx.mock(assert_all_called=False) as router:
+        listed_route = router.get(f"{BASE}/coins/id-aaa/market_chart").mock(
+            return_value=Response(200, json=recent_chart(100.0, now))
+        )
+        pool_route = router.get(f"{OC}/pools/poolB/ohlcv/day").mock(
+            return_value=Response(200, json=recent_ohlcv([1.0, *[50.0] * 7], now))
+        )
+        await run_refresh(env, now)
+    assert (listed_route.call_count, pool_route.call_count) == (1, 1)
+    agg = BaselineSource.coingecko_aggregate
+    assert {r.source for r in await baseline_rows(env, mint(1))} == {agg}
+    assert {r.source for r in await baseline_rows(env, mint(2))} == {
+        BaselineSource.onchain_top_pool
+    }
+    assert {r.pool_address for r in await baseline_rows(env, mint(2))} == {"poolB"}
+
+
+async def test_unlisted_token_ignores_aggregate_baseline(env: Env) -> None:
+    """A foreign-source baseline on an unlisted token is never used for the comparison."""
+    await add_tracked(env, mint(1), "AAA", listed=False, tracking=TokenTracking.core)
+    await seed_top_pool(env, mint(1), "poolX")
+    await seed_baseline(env, mint(1), [1.0] * 7, source=BaselineSource.coingecko_aggregate)
+    body = (await env.http.get("/api/v1/tokens")).json()
+    vm = body["items"][0]["indicators"]["volume_vs_median"]
+    assert vm["value"] is None and vm["reason"] == "insufficient_history"
+    assert vm["source"] == "onchain_top_pool"
+
+
+async def test_unlisted_baseline_resets_when_top_pool_changes(env: Env) -> None:
+    now = utcnow()
+    await add_tracked(env, mint(2), "BBB", listed=False, tracking=TokenTracking.core)
+    await seed_top_pool(env, mint(2), "poolA")
+    with respx.mock(assert_all_called=False) as router:
+        router.get(f"{OC}/pools/poolA/ohlcv/day").mock(
+            return_value=Response(200, json=recent_ohlcv([1.0, *[50.0] * 7], now))
+        )
+        router.get(f"{OC}/pools/poolB/ohlcv/day").mock(
+            return_value=Response(200, json=recent_ohlcv([1.0, 70.0, 70.0, 70.0], now))
+        )
+        await run_refresh(env, now)
+        rows = await baseline_rows(env, mint(2))
+        assert len(rows) == 7 and {r.pool_address for r in rows} == {"poolA"}
+        await seed_top_pool(env, mint(2), "poolB")
+        await run_refresh(env, now)
+    rows = await baseline_rows(env, mint(2))
+    # reset: pool A's history is gone, only pool B's 3 complete days remain
+    assert [(r.pool_address, r.volume_usd) for r in rows] == [("poolB", 70.0)] * 3
+
+
+async def test_baseline_job_skips_failures_and_base_asset(env: Env) -> None:
+    now = utcnow()
+    await add_tracked(env, mint(1), "AAA", listed=True, tracking=TokenTracking.core)
+    await add_tracked(env, mint(2), "BBB", listed=True, tracking=TokenTracking.core, rank=6)
+    await add_tracked(env, WSOL, "SOL", listed=False, tracking=TokenTracking.core, rank=1)
+    await env.session.commit()  # the job rolls back a failed token, so persist the setup first
+    with respx.mock(assert_all_called=False) as router:
+        router.get(f"{BASE}/coins/id-aaa/market_chart").mock(return_value=Response(500, text="x"))
+        router.get(f"{BASE}/coins/id-bbb/market_chart").mock(
+            return_value=Response(200, json=recent_chart(100.0, now))
+        )
+        counts = await run_refresh(env, now)
+        onchain_calls = [c for c in router.calls if "/onchain/" in c.request.url.path]
+    assert counts == {"listed": 1, "unlisted": 0, "skipped": 1, "failed": 1}
+    assert onchain_calls == []  # no on-chain path for SOL/wSOL
+    assert await baseline_rows(env, mint(1)) == [] and len(await baseline_rows(env, mint(2))) == 7
+
+
+async def test_sol_onchain_indicators_not_meaningful(env: Env) -> None:
+    await add_tracked(env, WSOL, "SOL", listed=True, tracking=TokenTracking.core, rank=1)
+    await seed_baseline(env, WSOL, [1e9] * 7)
+    row = market_row("id-sol", 1)
+    row["total_volume"] = 3e9
+    with respx.mock(assert_all_called=False) as router:
+        router.get(f"{BASE}/coins/id-sol").mock(
+            return_value=Response(200, json=load_fixture("coins_id_solana"))
+        )
+        router.get(f"{BASE}/coins/markets").mock(return_value=Response(200, json=[row]))
+        router.get(f"{OC}/tokens/{WSOL}").mock(
+            return_value=Response(200, json=load_fixture("onchain_token_sol_top_pools"))
+        )
+        pools = router.get(f"{OC}/tokens/{WSOL}/pools").mock(
+            return_value=Response(200, json=load_fixture("onchain_token_pools_sol"))
+        )
+        r = await env.http.get(f"/api/v1/tokens/{WSOL}")
+    assert r.status_code == 200, r.text
+    ind = r.json()["indicators"]
+    assert pools.call_count == 0  # polluted base-asset pools are never fetched
+    for key in ("dex_volume_to_liquidity", "top_pool_share", "buy_sell_ratio"):
+        assert ind[key]["value"] is None
+        assert ind[key]["reason"] == "not_meaningful_for_base_asset"
+    vm = ind["volume_vs_median"]  # still computed, from the CoinGecko aggregate
+    assert vm["source"] == "coingecko_aggregate" and vm["value"] == pytest.approx(2.0)
+
+
+async def test_token_indicators_present_with_reasons(env: Env) -> None:
+    """On-chain-only, untracked: on-demand baseline from the pinned pool, never the aggregate."""
+    now = utcnow()
+    with respx.mock(assert_all_called=False) as router:
+        router.get(f"{OC}/tokens/{WARREN}").mock(
+            return_value=Response(200, json=load_fixture("onchain_token_onchain_only"))
+        )
+        router.get(f"{OC}/tokens/{WARREN}/pools").mock(
+            return_value=Response(200, json=load_fixture("onchain_token_pools_onchain_only"))
+        )
+        router.get(f"{OC}/pools/{WARREN_POOL}/ohlcv/day").mock(
+            return_value=Response(200, json=recent_ohlcv([5.0, *[1_000_000.0] * 7], now))
+        )
+        r = await env.http.get(f"/api/v1/tokens/{WARREN}")
+    assert r.status_code == 200, r.text
+    ind = r.json()["indicators"]
+    assert set(ind) == {
+        "volume_vs_median",
+        "dex_volume_to_liquidity",
+        "top_pool_share",
+        "buy_sell_ratio",
+    }
+    vm = ind["volume_vs_median"]
+    assert vm["source"] == "onchain_top_pool"
+    assert vm["value"] == pytest.approx(8_077_329.99053711 / 1_000_000.0 - 1)  # the pinned pool's
+    dex = ind["dex_volume_to_liquidity"]
+    assert dex["value"] == pytest.approx(11_649_743.52 / 81_148.27, rel=1e-3)
+    assert dex["source"] == "onchain"
+    assert 0 < ind["top_pool_share"]["value"] < 1
+    assert ind["buy_sell_ratio"]["value"] == pytest.approx(
+        (67157 + 8076 + 6426 + 3006 + 3152) / (48864 + 5908 + 5115 + 2635 + 2913)
+    )
+
+
+async def test_token_indicators_reasons_for_missing_inputs(env: Env) -> None:
+    now = utcnow()
+    one_pool = load_fixture("onchain_token_pools_onchain_only")
+    one_pool["data"] = one_pool["data"][:1]
+    one_pool["data"][0]["attributes"]["transactions"]["h24"]["sells"] = 0
+    with respx.mock(assert_all_called=False) as router:
+        router.get(f"{OC}/tokens/{WARREN}").mock(
+            return_value=Response(200, json=load_fixture("onchain_token_onchain_only"))
+        )
+        router.get(f"{OC}/tokens/{WARREN}/pools").mock(return_value=Response(200, json=one_pool))
+        router.get(f"{OC}/pools/{WARREN_POOL}/ohlcv/day").mock(
+            return_value=Response(200, json=recent_ohlcv([5.0, 1.0, 2.0], now))
+        )
+        r = await env.http.get(f"/api/v1/tokens/{WARREN}")
+    ind = r.json()["indicators"]
+    assert ind["volume_vs_median"]["reason"] == "insufficient_history"  # 2 complete days
+    assert ind["volume_vs_median"]["value"] is None
+    assert ind["top_pool_share"]["value"] == 1.0
+    assert ind["buy_sell_ratio"]["reason"] == "no_sells"
+    assert ind["dex_volume_to_liquidity"]["value"] is not None
+
+
+async def test_tracked_token_reads_stored_baseline_and_flags_pool_change(env: Env) -> None:
+    await add_tracked(env, WARREN, "WARREN", listed=False, tracking=TokenTracking.watch)
+    await seed_baseline(
+        env, WARREN, [1_000_000.0] * 7, source=BaselineSource.onchain_top_pool, pool="oldPool"
+    )
+    with respx.mock(assert_all_called=False) as router:
+        router.get(f"{OC}/tokens/{WARREN}").mock(
+            return_value=Response(200, json=load_fixture("onchain_token_onchain_only"))
+        )
+        router.get(f"{OC}/tokens/{WARREN}/pools").mock(
+            return_value=Response(200, json=load_fixture("onchain_token_pools_onchain_only"))
+        )
+        ohlcv = router.get(f"{OC}/pools/{WARREN_POOL}/ohlcv/day")
+        r = await env.http.get(f"/api/v1/tokens/{WARREN}")
+    vm = r.json()["indicators"]["volume_vs_median"]
+    assert (vm["value"], vm["reason"]) == (None, "top_pool_changed")
+    assert ohlcv.call_count == 0  # tracked tokens never fetch baselines on demand
+
+
+async def seed_unusual(env: Env) -> None:
+    specs = [
+        Spec(WSOL, "SOL", 1, vol=5e9),  # median 5e9: ratio 0
+        Spec(mint(1), "AAA", 2, vol=3e6),  # median 1e6: +2.0 -> flagged
+        Spec(mint(2), "BBB", 3, vol=2e6),  # median 1e6: +1.0 -> flagged (boundary)
+        Spec(mint(3), "CCC", 4, vol=None),  # no volume
+        Spec(mint(4), "DDD", 5, vol=50_000.0),  # +4.0 but under the $100k floor
+        Spec(mint(5), "EEE", 6, vol=1.5e6),  # +0.5
+        Spec(mint(6), "FFF", 7, vol=9e6),  # no baseline at all
+        Spec(mint(7), "GGG", 8, vol=9e6),  # +8.0: biggest
+    ]
+    await seed_core(env, specs)
+    baselines = {
+        WSOL: 5e9,
+        mint(1): 1e6,
+        mint(2): 1e6,
+        mint(3): 1e6,
+        mint(4): 10_000.0,
+        mint(5): 1e6,
+        mint(7): 1e6,
+    }
+    for m, v in baselines.items():
+        await seed_baseline(env, m, [v] * 7)
+
+
+async def test_overview_unusual_volume_flagged_only(env: Env) -> None:
+    await seed_unusual(env)
+    with respx.mock(assert_all_called=False) as router:
+        mock_trending(router)
+        body = (await env.http.get("/api/v1/overview")).json()
+    section = body["unusual_volume"]
+    assert [t["symbol"] for t in section["data"]] == ["GGG", "AAA", "BBB"]  # value descending
+    assert section["data"][0]["indicators"]["volume_vs_median"]["value"] == pytest.approx(8.0)
+    assert section["reason"] is None and section["as_of"] is not None
+
+
+async def test_overview_unusual_volume_capped_at_ten(env: Env) -> None:
+    specs = [Spec(mint(i), f"T{i:02d}", i + 1, vol=5e6) for i in range(1, 13)]
+    await seed_core(env, specs)
+    for i, s in enumerate(specs):
+        await seed_baseline(env, s.mint, [5e6 / (2 + i)] * 7)  # strictly decreasing multiples
+    with respx.mock(assert_all_called=False) as router:
+        mock_trending(router)
+        body = (await env.http.get("/api/v1/overview")).json()
+    got = [t["symbol"] for t in body["unusual_volume"]["data"]]
+    assert got == [f"T{i:02d}" for i in range(12, 2, -1)]  # top 10, biggest multiple first
+
+
+async def test_discovery_sort_by_volume_vs_median(env: Env) -> None:
+    await seed_unusual(env)
+    desc = (await env.http.get("/api/v1/tokens", params={"sort": "volume_vs_median"})).json()
+    syms = [t["symbol"] for t in desc["items"]]
+    assert syms[:6] == ["GGG", "DDD", "AAA", "BBB", "EEE", "SOL"]
+    assert syms[6:] == ["CCC", "FFF"]  # nulls last, in rank order
+    asc = (
+        await env.http.get("/api/v1/tokens", params={"sort": "volume_vs_median", "order": "asc"})
+    ).json()
+    assert [t["symbol"] for t in asc["items"]] == [
+        "SOL", "EEE", "BBB", "AAA", "DDD", "GGG", "CCC", "FFF",
+    ]  # fmt: skip
+    assert set(desc["items"][0]["indicators"]) == {"volume_vs_median", "dex_volume_to_liquidity"}
+
+
+async def test_discovery_sort_by_dex_vol_liq(env: Env) -> None:
+    specs = [
+        Spec(mint(1), "AAA", 1, liq=100.0),  # 5/100
+        Spec(mint(2), "BBB", 2, liq=10.0),  # 5/10
+        Spec(mint(3), "CCC", 3, liq=None),  # no on-chain row
+    ]
+    await seed_core(env, specs)
+    body = (await env.http.get("/api/v1/tokens", params={"sort": "dex_vol_liq"})).json()
+    assert [t["symbol"] for t in body["items"]] == ["BBB", "AAA", "CCC"]
+    assert body["items"][0]["indicators"]["dex_volume_to_liquidity"]["value"] == pytest.approx(0.5)

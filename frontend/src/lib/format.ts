@@ -72,6 +72,24 @@ export function formatPct(n: Maybe, opts: { sign?: boolean; digits?: number } = 
   return opts.sign && Number(Math.abs(n).toFixed(digits)) !== 0 ? `+${body}` : body;
 }
 
+/** volume_vs_median value (2.0 means double the median): "+200% vs 7-day median". */
+export function formatVsMedian(n: Maybe): string {
+  if (!isValid(n)) return DASH;
+  const pct = Math.round(n * 100);
+  const sign = pct > 0 ? "+" : pct < 0 ? "-" : "";
+  return `${sign}${Math.abs(pct).toLocaleString("en-US")}% vs 7-day median`;
+}
+
+/** Plain ratio to two decimals ("1.25"). */
+export function formatRatio(n: Maybe): string {
+  return isValid(n) ? n.toFixed(2) : DASH;
+}
+
+/** A 0..1 share as a percentage ("62.5%"). */
+export function formatShare(n: Maybe): string {
+  return isValid(n) ? formatPct(n * 100, { digits: 1 }) : DASH;
+}
+
 export function formatRelativeTime(iso: string | null | undefined, now: number = Date.now()): string {
   if (!iso) return DASH;
   const t = Date.parse(iso);

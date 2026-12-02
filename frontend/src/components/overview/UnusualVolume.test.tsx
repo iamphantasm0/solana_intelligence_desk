@@ -11,9 +11,37 @@ describe("UnusualVolume", () => {
     expect(screen.queryByRole("list")).toBeNull();
   });
 
+  it("renders the multiple vs median and 24h volume, linking to the token", () => {
+    const s: Section<TokenRow[]> = {
+      data: [
+        {
+          mint: "MintA",
+          symbol: "AAA",
+          name: "A coin",
+          market: { coingecko_id: "a", volume_24h_usd: 3_000_000 },
+          indicators: { volume_vs_median: { value: 2, source: "coingecko_aggregate" } },
+        },
+      ],
+      reason: null,
+      as_of: null,
+      stale: false,
+    };
+    render(<UnusualVolume section={s} />);
+    expect(screen.getByText("+200% vs 7-day median")).toBeInTheDocument();
+    expect(screen.getByText(/\$3\.00M 24h/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /AAA/ })).toHaveAttribute("href", "/token/MintA");
+  });
+
+  it("says so when nothing is unusual", () => {
+    const s: Section<TokenRow[]> = { data: [], reason: null, as_of: null, stale: false };
+    render(<UnusualVolume section={s} />);
+    expect(screen.getByText("No unusual volume right now")).toBeInTheDocument();
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
   it("renders a list when data is present", () => {
     const s: Section<TokenRow[]> = {
-      data: [{ mint: "MintA", symbol: "AAA", name: "A coin" }],
+      data: [{ mint: "MintA", symbol: "AAA", name: "A coin", indicators: {} }],
       reason: null,
       as_of: null,
       stale: false,

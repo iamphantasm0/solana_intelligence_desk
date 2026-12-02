@@ -10,7 +10,7 @@ import { CoinGeckoAttribution } from "@/components/attribution/CoinGeckoAttribut
 import { apiServer } from "@/lib/api/server";
 import type { Page, TokenRow } from "@/lib/api/types";
 import { apiQuery, discoverHref, parseDiscoverParams, type DiscoverSort } from "@/lib/discover-params";
-import { formatUsd } from "@/lib/format";
+import { formatRatio, formatUsd, formatVsMedian } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Discover Solana tokens" };
 
@@ -85,6 +85,32 @@ export default async function DiscoverPage({ searchParams }: PageProps<"/discove
       cell: (t) => <MetricValue value={t.onchain?.liquidity_usd} format={formatUsd} reason="data_unavailable" />,
     },
     {
+      key: "volume_vs_median",
+      header: "Volume vs median",
+      numeric: true,
+      sortKey: "volume_vs_median",
+      cell: (t) => (
+        <MetricValue
+          value={t.indicators?.volume_vs_median?.value}
+          format={formatVsMedian}
+          reason={t.indicators?.volume_vs_median?.reason ?? "data_unavailable"}
+        />
+      ),
+    },
+    {
+      key: "dex_vol_liq",
+      header: "DEX vol / liquidity",
+      numeric: true,
+      sortKey: "dex_vol_liq",
+      cell: (t) => (
+        <MetricValue
+          value={t.indicators?.dex_volume_to_liquidity?.value}
+          format={formatRatio}
+          reason={t.indicators?.dex_volume_to_liquidity?.reason ?? "data_unavailable"}
+        />
+      ),
+    },
+    {
       key: "link",
       header: <span className="sr-only">Details</span>,
       className: "w-16",
@@ -102,7 +128,7 @@ export default async function DiscoverPage({ searchParams }: PageProps<"/discove
         <div>
           <h1 className="text-3xl leading-tight">Discover Solana tokens</h1>
           <p className="max-w-[68ch] text-muted">
-            Browse tracked tokens and sort by market cap, volume or 24h change. Looking for a
+            Browse tracked tokens and sort by market cap, volume, 24h change, volume against the 7-day median or DEX volume to liquidity. Looking for a
             specific token or pool? Search lives in the header.
           </p>
         </div>

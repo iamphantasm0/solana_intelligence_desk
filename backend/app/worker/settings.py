@@ -35,6 +35,8 @@ async def on_startup(ctx: dict[str, Any]) -> None:
         settings.CG_SCHEDULED_MONTHLY_CAP,
         settings.CG_INTERACTIVE_HOURLY_CAP,
     )
+    if ctx.get("skip_startup_jobs"):  # run_job executes exactly the jobs it was asked for
+        return
     try:
         async with ctx["sessionmaker"]() as session:
             empty = await jobs.tokens_table_empty(session)
@@ -43,6 +45,14 @@ async def on_startup(ctx: dict[str, Any]) -> None:
             await jobs.registry_job(ctx)
     except Exception as exc:  # never crash-loop the worker over the startup run
         log.error("startup_registry_failed", error=type(exc).__name__)
+    try:
+        async with ctx["sessionmaker"]() as session:
+            no_baselines = await jobs.volume_baselines_empty(session)
+        if no_baselines:
+            log.info("baselines_empty_on_startup")
+            await jobs.refresh_volume_baselines(ctx)
+    except Exception as exc:  # fail-soft like the registry
+        log.error("startup_baselines_failed", error=type(exc).__name__)
 
 
 async def on_shutdown(ctx: dict[str, Any]) -> None:
@@ -69,6 +79,13 @@ class WorkerSettings:
             unique=True,
         ),
         cron(jobs.refresh_watch_rows, name="refresh_watch_rows", minute={7, 37}, unique=True),
+        cron(
+            jobs.refresh_volume_baselines,
+            name="refresh_volume_baselines",
+            hour={0},
+            minute={30},
+            unique=True,
+        ),
     ]
     on_startup = on_startup
     on_shutdown = on_shutdown

@@ -31,7 +31,7 @@ echo "==> migrate"
 
 echo "==> seed from the stub"
 "${COMPOSE[@]}" run --rm -T api python -m app.worker.run_job \
-  refresh_token_registry refresh_core_market refresh_core_onchain
+  refresh_token_registry refresh_core_market refresh_core_onchain refresh_volume_baselines
 
 echo "==> playwright"
 cd frontend

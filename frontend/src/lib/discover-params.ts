@@ -1,4 +1,4 @@
-export const SORTS = ["market_cap", "volume_24h", "change_24h"] as const;
+export const SORTS = ["market_cap", "volume_24h", "change_24h", "volume_vs_median", "dex_vol_liq"] as const;
 export const ORDERS = ["asc", "desc"] as const;
 
 export type DiscoverSort = (typeof SORTS)[number];

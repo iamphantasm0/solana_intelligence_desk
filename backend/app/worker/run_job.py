@@ -5,8 +5,8 @@ what the api/worker image can run because scripts/ is not copied into it):
     python -m app.worker.run_job refresh_token_registry refresh_core_market refresh_core_onchain
 
 Job names: refresh_token_registry, refresh_watch_set, refresh_core_market,
-refresh_core_onchain, refresh_watch_rows. Jobs are scheduled-priority: they count against the
-scheduled monthly cap and make real CoinGecko calls.
+refresh_core_onchain, refresh_watch_rows, refresh_volume_baselines. Jobs are
+scheduled-priority: they count against the scheduled monthly cap and make real CoinGecko calls.
 """
 
 from __future__ import annotations
@@ -20,6 +20,7 @@ JOBS = {
     "refresh_core_market": "refresh_core_market",
     "refresh_core_onchain": "refresh_core_onchain",
     "refresh_watch_rows": "refresh_watch_rows",
+    "refresh_volume_baselines": "refresh_volume_baselines",
 }
 
 
@@ -27,7 +28,7 @@ async def run(names: list[str]) -> None:
     from app.worker import jobs
     from app.worker.settings import on_shutdown, on_startup
 
-    ctx: dict[str, object] = {}
+    ctx: dict[str, object] = {"skip_startup_jobs": True}
     await on_startup(ctx)
     try:
         for name in names:

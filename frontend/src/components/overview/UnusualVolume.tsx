@@ -2,7 +2,7 @@ import Link from "next/link";
 import { AsOfBadge } from "@/components/data/AsOfBadge";
 import { TokenIcon } from "@/components/data/TokenIcon";
 import { Unavailable } from "@/components/data/Unavailable";
-import { formatUsd } from "@/lib/format";
+import { formatUsd, formatVsMedian } from "@/lib/format";
 import type { Section, TokenRow } from "@/lib/api/types";
 import { Panel } from "./Panel";
 
@@ -12,7 +12,7 @@ export function UnusualVolume({ section }: { section: Section<TokenRow[]> }) {
     <Panel
       title="Unusual volume"
       aside={section.as_of ? <AsOfBadge asOf={section.as_of} stale={section.stale} /> : undefined}
-      caption="Tokens trading well above their own recent median volume."
+      caption="Tracked tokens whose 24h volume is at least double their own 7-day median, with at least $100k traded. Analysis, not advice."
     >
       {rows == null ? (
         <div className="space-y-2">
@@ -39,7 +39,14 @@ export function UnusualVolume({ section }: { section: Section<TokenRow[]> }) {
                   <span className="block truncate font-medium">{t.symbol}</span>
                   <span className="block truncate text-xs text-muted">{t.name}</span>
                 </span>
-                <span className="text-right text-[13px]">{formatUsd(t.market?.volume_24h_usd)}</span>
+                <span className="text-right text-[13px]">
+                  <span className="block font-medium text-pos tabular-nums">
+                    {formatVsMedian(t.indicators?.volume_vs_median?.value)}
+                  </span>
+                  <span className="block text-xs text-muted tabular-nums">
+                    {formatUsd(t.market?.volume_24h_usd ?? t.onchain?.top_pool?.volume_24h_usd)} 24h
+                  </span>
+                </span>
               </Link>
             </li>
           ))}

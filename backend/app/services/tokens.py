@@ -12,6 +12,7 @@ import structlog
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.analytics.baselines import Baseline
 from app.api.errors import NotFound
 from app.coingecko import (
     CoinGeckoClient,
@@ -38,6 +39,8 @@ from app.domain.schemas import (
     suppress_base_asset_onchain,
 )
 from app.models import Token, TokenTracking
+from app.services.baselines import baseline_for, load_baselines, ondemand_baseline
+from app.services.indicators import DetailParts, compute_indicators
 from app.services.registry import resolve_mint
 from app.services.tracked import read_tracked, tracked_is_stale
 
@@ -146,6 +149,30 @@ async def _onchain(
     return stats, data, cached.as_of, cached.stale
 
 
+def top_pool_id(data: Mapping[str, Any]) -> str | None:
+    """The token endpoint's first (top) pool address, from its relationships."""
+    top = ((data.get("relationships") or {}).get("top_pools") or {}).get("data")
+    if isinstance(top, list) and top and isinstance(top[0], dict):
+        return _id_tail(top[0].get("id")) or None
+    return None
+
+
+async def _baseline(
+    session: AsyncSession,
+    client: CoinGeckoClient,
+    token: Token,
+    top_pool: str | None,
+    now: datetime,
+) -> Baseline | None:
+    """Tracked tokens read the stored baselines; others compute on demand (cached 24h)."""
+    listed = bool(token.coingecko_id)
+    if token.tracking in (TokenTracking.core, TokenTracking.watch):
+        return baseline_for((await load_baselines(session, [token.mint])).get(token.mint), listed)
+    if token.mint in BASE_ASSET_MINTS and not listed:
+        return None
+    return await _attempt(ondemand_baseline(client, token.coingecko_id, top_pool, now), "baseline")
+
+
 async def get_token_detail(
     redis: Redis,
     session: AsyncSession,
@@ -162,10 +189,14 @@ async def get_token_detail(
         return None
 
     cg_id = token.coingecko_id
-    detail_c, market_c, onchain_c = await asyncio.gather(
+    detail_c, market_c, onchain_c, pools_c = await asyncio.gather(
         _attempt(client.coin_detail(cg_id), "coin_detail") if cg_id else nothing(),
         _attempt(_market_quote(redis, client, token, now), "market") if cg_id else nothing(),
         _attempt(_onchain(client, mint), "onchain"),
+        # The same cached call as /tokens/{mint}/pools. A base asset's pools are spam-polluted.
+        _attempt(client.onchain_token_pools(mint), "pools")
+        if mint not in BASE_ASSET_MINTS
+        else nothing(),
     )
 
     detail: Mapping[str, Any] | None = detail_c.data if detail_c is not None else None
@@ -183,6 +214,7 @@ async def get_token_detail(
 
     onchain: OnchainStats | None = None
     onchain_attrs: Mapping[str, Any] = {}
+    onchain_data: Mapping[str, Any] = {}
     if onchain_c is not None:
         onchain, onchain_data, o_as_of, o_stale = onchain_c
         onchain = suppress_base_asset_onchain(mint, onchain)
@@ -211,11 +243,28 @@ async def get_token_detail(
         description=first_paragraph(((detail or {}).get("description") or {}).get("en")),
         categories=[c for c in (detail or {}).get("categories") or [] if isinstance(c, str) and c],
     )
+    pools: list[PoolRow] | None = None
+    if pools_c is not None:
+        pools = [
+            normalise_pool(p) for p in (pools_c.data or {}).get("data") or [] if isinstance(p, dict)
+        ]
+        as_ofs.append(pools_c.as_of)
+        stale = stale or pools_c.stale
+    top_pool = top_pool_id(onchain_data) if onchain_c is not None else None
+    if top_pool is None and pools:
+        top_pool = max(pools, key=lambda p: p.reserve_usd or 0.0).address
+    indicators = compute_indicators(
+        token,
+        DetailParts(market=market, onchain=onchain, top_pool_address=top_pool),
+        pools,
+        await _baseline(session, client, token, top_pool, now),
+        now,
+    )
     return TokenDetail(
         meta=meta,
         market=market,
         onchain=onchain,
-        indicators={},
+        indicators=indicators,
         links=build_links(mint, cg_id, detail),
         notices=notices,
         as_of=min(as_ofs) if as_ofs else now,
@@ -225,12 +274,9 @@ async def get_token_detail(
 
 async def _top_pool_address(client: CoinGeckoClient, mint: str) -> str | None:
     cached = await client.onchain_token(mint)
-    data = (cached.data or {}).get("data") or {}
-    top = ((data.get("relationships") or {}).get("top_pools") or {}).get("data")
-    if isinstance(top, list) and top and isinstance(top[0], dict):
-        addr = _id_tail(top[0].get("id"))
-        if addr:
-            return addr
+    addr = top_pool_id((cached.data or {}).get("data") or {})
+    if addr:
+        return addr
     pools = await client.onchain_token_pools(mint)
     for item in (pools.data or {}).get("data") or []:
         if isinstance(item, dict):

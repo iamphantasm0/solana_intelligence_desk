@@ -535,6 +535,13 @@ export interface components {
             coingecko_id?: string | null;
             /** Image Url */
             image_url?: string | null;
+            /**
+             * Indicators
+             * @default {}
+             */
+            indicators: {
+                [key: string]: components["schemas"]["Metric"];
+            };
             market?: components["schemas"]["MarketQuote"] | null;
             /** Market As Of */
             market_as_of?: string | null;
@@ -889,7 +896,7 @@ export interface operations {
     tokens_api_v1_tokens_get: {
         parameters: {
             query?: {
-                sort?: "market_cap" | "volume_24h" | "change_24h";
+                sort?: "market_cap" | "volume_24h" | "change_24h" | "volume_vs_median" | "dex_vol_liq";
                 order?: "asc" | "desc";
                 page?: number;
                 per_page?: number;
