@@ -1,0 +1,53 @@
+# Local override. Use with infra/dev.env (supplies a dummy GHCR_OWNER so no registry is needed):
+#   docker compose --env-file infra/dev.env -f infra/docker-compose.yml -f infra/docker-compose.dev.yml up --build -d
+#   docker compose --env-file infra/dev.env -f infra/docker-compose.yml -f infra/docker-compose.dev.yml run --rm migrate
+# api/migrate read ../backend/.env (holds the dev CoinGecko key; never copied into an image).
+
+services:
+  caddy:
+    ports: !override
+      - "8080:80"
+    volumes: !override
+      - ./Caddyfile.dev:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+  web:
+    image: sid-web:dev
+    build:
+      context: ../frontend
+
+  api:
+    image: sid-api:dev
+    build:
+      context: ../backend
+    env_file: !override
+      - ../backend/.env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://sid:sid@postgres:5432/sid
+      REDIS_URL: redis://redis:6379/0
+      ENV: dev
+
+  migrate:
+    image: sid-api:dev
+    build:
+      context: ../backend
+    env_file: !override
+      - ../backend/.env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://sid:sid@postgres:5432/sid
+      REDIS_URL: redis://redis:6379/0
+      ENV: dev
+
+  postgres:
+    env_file: !reset []
+    environment:
+      POSTGRES_USER: sid
+      POSTGRES_PASSWORD: sid
+      POSTGRES_DB: sid
+    ports:
+      - "127.0.0.1:5432:5432"
+
+  redis:
+    ports:
+      - "127.0.0.1:6379:6379"
