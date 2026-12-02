@@ -28,6 +28,8 @@ services:
       DATABASE_URL: postgresql+asyncpg://sid:sid@postgres:5432/sid
       REDIS_URL: redis://redis:6379/0
       ENV: dev
+      # The origin the browser uses (dev Caddy); mutations must send exactly this Origin.
+      PUBLIC_BASE_URL: http://localhost:8080
 
   worker:
     # Opt-in locally: the worker spends real CoinGecko quota with the dev key. Start it with

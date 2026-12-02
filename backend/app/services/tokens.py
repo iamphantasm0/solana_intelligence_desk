@@ -40,7 +40,7 @@ from app.domain.schemas import (
 )
 from app.models import Token, TokenTracking
 from app.services.baselines import baseline_for, load_baselines, ondemand_baseline
-from app.services.indicators import DetailParts, compute_indicators
+from app.services.indicators import DetailParts, compute_indicators, liquidity_summary
 from app.services.registry import resolve_mint
 from app.services.tracked import read_tracked, tracked_is_stale
 
@@ -265,6 +265,8 @@ async def get_token_detail(
         market=market,
         onchain=onchain,
         indicators=indicators,
+        # One pool set (the pools list) feeds this summary and the on-chain indicators.
+        liquidity=None if mint in BASE_ASSET_MINTS else liquidity_summary(pools),
         links=build_links(mint, cg_id, detail),
         notices=notices,
         as_of=min(as_ofs) if as_ofs else now,
@@ -322,11 +324,13 @@ async def get_token_chart(
     )
 
 
-async def get_token_pools(
+async def fetch_token_pools(
     session: AsyncSession, client: CoinGeckoClient, mint: str
-) -> list[PoolRow]:
+) -> tuple[list[PoolRow], datetime | None]:
+    """The token's pools sorted by reserve, and when that data was fetched. A base asset's
+    pools are spam-polluted, so they are empty."""
     if mint in BASE_ASSET_MINTS:
-        return []  # a base asset's pools are spam-polluted; the detail carries the notice
+        return [], None
     token = await resolve_mint(session, client, mint)
     if token is None:
         raise NotFound(mint)
@@ -335,4 +339,10 @@ async def get_token_pools(
         normalise_pool(p) for p in (cached.data or {}).get("data") or [] if isinstance(p, dict)
     ]
     pools.sort(key=lambda p: -1.0 if p.reserve_usd is None else p.reserve_usd, reverse=True)
-    return pools
+    return pools, cached.as_of
+
+
+async def get_token_pools(
+    session: AsyncSession, client: CoinGeckoClient, mint: str
+) -> list[PoolRow]:
+    return (await fetch_token_pools(session, client, mint))[0]

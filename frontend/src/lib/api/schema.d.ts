@@ -89,6 +89,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Reports */
+        get: operations["list_reports_api_v1_reports_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/token/{mint}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Token Report */
+        post: operations["create_token_report_api_v1_reports_token__mint__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Report */
+        get: operations["get_report_api_v1_reports__slug__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/search": {
         parameters: {
             query?: never;
@@ -183,6 +234,11 @@ export interface components {
          * @enum {integer}
          */
         ChartDays: 1 | 7 | 30 | 90 | 365;
+        /** CreatedReport */
+        CreatedReport: {
+            /** Slug */
+            slug: string;
+        };
         /** EcosystemStats */
         EcosystemStats: {
             /** Advancers */
@@ -207,6 +263,24 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * LiquiditySummary
+         * @description Liquidity of the token's pools list (``tokens/{mint}/pools``), the same pool set that
+         *     feeds ``top_pool_share`` and ``buy_sell_ratio``. ``total_usd`` is the sum of those pools'
+         *     reserves, not the token-level ``total_reserve_in_usd``.
+         */
+        LiquiditySummary: {
+            /**
+             * Pool Count
+             * @default 0
+             */
+            pool_count: number;
+            top_pool?: components["schemas"]["TopPool"] | null;
+            /** Top Pool Share */
+            top_pool_share?: number | null;
+            /** Total Usd */
+            total_usd?: number | null;
         };
         /** MarketQuote */
         MarketQuote: {
@@ -261,6 +335,24 @@ export interface components {
             stale: boolean;
             trending_pools: components["schemas"]["Section_list_PoolRow__"];
             unusual_volume: components["schemas"]["Section_list_TokenRow__"];
+        };
+        /** Page[ReportSummary] */
+        Page_ReportSummary_: {
+            /** As Of */
+            as_of?: string | null;
+            /** Items */
+            items: components["schemas"]["ReportSummary"][];
+            /** Page */
+            page: number;
+            /** Per Page */
+            per_page: number;
+            /**
+             * Stale
+             * @default false
+             */
+            stale: boolean;
+            /** Total */
+            total: number;
         };
         /** Page[TokenRow] */
         Page_TokenRow_: {
@@ -340,6 +432,92 @@ export interface components {
             sells_24h?: number | null;
             /** Volume 24H Usd */
             volume_24h_usd?: number | null;
+        };
+        /** ReportPayload */
+        ReportPayload: {
+            /** Components As Of */
+            components_as_of: {
+                [key: string]: string;
+            };
+            /**
+             * Data As Of
+             * Format: date-time
+             */
+            data_as_of: string;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Methodology Version */
+            methodology_version: string;
+            /**
+             * Schema Version
+             * @default 1
+             * @constant
+             */
+            schema_version: 1;
+            /** Sections */
+            sections: components["schemas"]["ReportSection"][];
+            /** Sources */
+            sources: {
+                [key: string]: string;
+            };
+            subject: components["schemas"]["ReportSubject"];
+            /** Title */
+            title: string;
+            /** Values */
+            values: {
+                [key: string]: number | string | null;
+            };
+        };
+        /** ReportSection */
+        ReportSection: {
+            /** Heading */
+            heading: string;
+            /** Id */
+            id: string;
+            /** Statements */
+            statements: components["schemas"]["Statement"][];
+            table?: components["schemas"]["ReportTable"] | null;
+        };
+        /** ReportSubject */
+        ReportSubject: {
+            /** Coingecko Id */
+            coingecko_id?: string | null;
+            /** Image Url */
+            image_url?: string | null;
+            /** Mint */
+            mint: string;
+            /** Name */
+            name: string;
+            /** Symbol */
+            symbol: string;
+        };
+        /** ReportSummary */
+        ReportSummary: {
+            /**
+             * Data As Of
+             * Format: date-time
+             */
+            data_as_of: string;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Slug */
+            slug: string;
+            subject: components["schemas"]["ReportSubject"];
+            /** Title */
+            title: string;
+        };
+        /** ReportTable */
+        ReportTable: {
+            /** Columns */
+            columns: string[];
+            /** Rows */
+            rows: (string | number | null)[][];
         };
         /** SearchPool */
         SearchPool: {
@@ -468,6 +646,27 @@ export interface components {
                 number
             ][];
         };
+        /** Statement */
+        Statement: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "fact" | "analysis";
+            /**
+             * Refs
+             * @default []
+             */
+            refs: string[];
+            /** Text */
+            text: string;
+        };
+        /** StoredReport */
+        StoredReport: {
+            payload: components["schemas"]["ReportPayload"];
+            /** Slug */
+            slug: string;
+        };
         /** TokenDetail */
         TokenDetail: {
             /** As Of */
@@ -480,6 +679,7 @@ export interface components {
                 [key: string]: components["schemas"]["Metric"];
             };
             links: components["schemas"]["TokenLinks"];
+            liquidity?: components["schemas"]["LiquiditySummary"] | null;
             market?: components["schemas"]["MarketQuote"] | null;
             meta: components["schemas"]["TokenMeta"];
             /**
@@ -654,6 +854,15 @@ export interface operations {
                     "application/json": components["schemas"]["Overview"];
                 };
             };
+            /** @description Cross-origin request refused */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
             /** @description Unknown token or pool */
             404: {
                 headers: {
@@ -710,6 +919,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PoolDetail"];
+                };
+            };
+            /** @description Cross-origin request refused */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
                 };
             };
             /** @description Unknown token or pool */
@@ -779,6 +997,244 @@ export interface operations {
                     "application/json": components["schemas"]["Series"];
                 };
             };
+            /** @description Cross-origin request refused */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unknown token or pool */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Upstream rejected the request */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Upstream unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    list_reports_api_v1_reports_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                per_page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ReportSummary_"];
+                };
+            };
+            /** @description Cross-origin request refused */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unknown token or pool */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Upstream rejected the request */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Upstream unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    create_token_report_api_v1_reports_token__mint__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mint: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedReport"];
+                };
+            };
+            /** @description Cross-origin request refused */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unknown token or pool */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Upstream rejected the request */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Upstream unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    get_report_api_v1_reports__slug__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoredReport"];
+                };
+            };
+            /** @description Cross-origin request refused */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
             /** @description Unknown token or pool */
             404: {
                 headers: {
@@ -844,6 +1300,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SearchResults"];
+                };
+            };
+            /** @description Cross-origin request refused */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
                 };
             };
             /** @description Unknown token or pool */
@@ -916,6 +1381,15 @@ export interface operations {
                     "application/json": components["schemas"]["Page_TokenRow_"];
                 };
             };
+            /** @description Cross-origin request refused */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
             /** @description Unknown token or pool */
             404: {
                 headers: {
@@ -981,6 +1455,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TokenDetail"];
+                };
+            };
+            /** @description Cross-origin request refused */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
                 };
             };
             /** @description Unknown token or pool */
@@ -1052,6 +1535,15 @@ export interface operations {
                     "application/json": components["schemas"]["Series"];
                 };
             };
+            /** @description Cross-origin request refused */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
             /** @description Unknown token or pool */
             404: {
                 headers: {
@@ -1117,6 +1609,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PoolRow"][];
+                };
+            };
+            /** @description Cross-origin request refused */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
                 };
             };
             /** @description Unknown token or pool */

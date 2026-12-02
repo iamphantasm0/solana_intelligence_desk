@@ -19,31 +19,40 @@ TODAY = date(2026, 12, 2)
 
 
 def test_methodology_version() -> None:
-    assert METHODOLOGY_VERSION == "1.0"
+    assert METHODOLOGY_VERSION == "1.1"
 
 
 def test_volume_vs_median_exact() -> None:
-    m = volume_vs_median(300, [100] * 7, AGG)
+    m = volume_vs_median(30_000, [10_000] * 7, AGG)
     assert m.value == 2.0 and m.reason is None and m.source == AGG
 
 
 def test_volume_vs_median_uses_last_seven_and_median() -> None:
     # only the newest 7 count: the leading 1e9 is ignored; median of 1..7 is 4
-    m = volume_vs_median(8, [1e9, 1, 2, 3, 4, 5, 6, 7], AGG)
+    m = volume_vs_median(80_000, [1e9, 10_000, 20_000, 30_000, 40_000, 50_000, 60_000, 70_000], AGG)
     assert m.value == 1.0
 
 
+def test_volume_vs_median_baseline_too_low() -> None:
+    m = volume_vs_median(1_000_000, [5_000] * 7, AGG)
+    assert m.value is None and m.reason == "baseline_too_low" and m.source == AGG
+    assert volume_vs_median(30_000, [10_000] * 7, AGG).value == 2.0  # at the floor is allowed
+    # insufficient history is reported before the floor, zero before the floor too
+    assert volume_vs_median(1, [5_000] * 2, AGG).reason == "insufficient_history"
+    assert volume_vs_median(1, [0] * 7, AGG).reason == "zero_baseline"
+
+
 def test_volume_vs_median_reasons() -> None:
-    assert volume_vs_median(300, [100, 100], AGG).reason == "insufficient_history"
-    assert volume_vs_median(300, [100] * 3, AGG).value == 2.0  # exactly 3 days is enough
-    assert volume_vs_median(300, [0, 0, 0, 0], AGG).reason == "zero_baseline"
-    assert volume_vs_median(None, [100] * 7, AGG).reason == "data_unavailable"
-    assert volume_vs_median(float("nan"), [100] * 7, AGG).reason == "data_unavailable"
-    stale = volume_vs_median(300, [100] * 7, AGG, newest_day=date(2026, 11, 29), today=TODAY)
+    assert volume_vs_median(30_000, [100, 100], AGG).reason == "insufficient_history"
+    assert volume_vs_median(30_000, [10_000] * 3, AGG).value == 2.0  # exactly 3 days is enough
+    assert volume_vs_median(30_000, [0, 0, 0, 0], AGG).reason == "zero_baseline"
+    assert volume_vs_median(None, [10_000] * 7, AGG).reason == "data_unavailable"
+    assert volume_vs_median(float("nan"), [10_000] * 7, AGG).reason == "data_unavailable"
+    stale = volume_vs_median(30_000, [10_000] * 7, AGG, newest_day=date(2026, 11, 29), today=TODAY)
     assert stale.reason == "baseline_stale" and stale.value is None
-    fresh = volume_vs_median(300, [100] * 7, AGG, newest_day=date(2026, 12, 1), today=TODAY)
+    fresh = volume_vs_median(30_000, [10_000] * 7, AGG, newest_day=date(2026, 12, 1), today=TODAY)
     assert fresh.value == 2.0
-    edge = volume_vs_median(300, [100] * 7, AGG, newest_day=date(2026, 11, 30), today=TODAY)
+    edge = volume_vs_median(30_000, [10_000] * 7, AGG, newest_day=date(2026, 11, 30), today=TODAY)
     assert edge.value == 2.0  # exactly today - 2 days is not yet stale
 
 
@@ -81,7 +90,7 @@ def test_not_meaningful() -> None:
 
 
 def test_metric_carries_source() -> None:
-    assert volume_vs_median(300, [100] * 7, "onchain_top_pool").source == "onchain_top_pool"
+    assert volume_vs_median(30_000, [10_000] * 7, "onchain_top_pool").source == "onchain_top_pool"
     assert volume_vs_median(None, [], AGG).source == AGG
     assert dex_volume_to_liquidity(1, 0).source == "onchain"
     assert top_pool_share([]).source == "onchain"

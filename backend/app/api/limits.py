@@ -100,7 +100,9 @@ def rate_limited(rl: RateLimit) -> Callable[..., Awaitable[None]]:
 
     async def dependency(request: Request, redis: Annotated[Redis, Depends(get_redis)]) -> None:
         # TODO(Phase 5): "user_or_ip" keys on the session user id once auth exists.
-        await hit(redis, rl, client_ip(request, get_settings()))
+        ip = client_ip(request, get_settings())
+        current_client_ip.set(ip)  # upstream misses of this request are charged to the caller
+        await hit(redis, rl, ip)
 
     return dependency
 

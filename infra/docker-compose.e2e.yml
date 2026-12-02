@@ -9,6 +9,7 @@
 x-stub-env: &stub-env
   CG_BASE_URL: http://stub:9010/api/v3
   COINGECKO_API_KEY: e2e-dummy
+  PUBLIC_BASE_URL: http://localhost:8090
 
 services:
   stub:

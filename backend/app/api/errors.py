@@ -22,6 +22,7 @@ class ErrorBody(BaseModel):
 
 ERROR_RESPONSES: dict[int | str, dict[str, object]] = {
     404: {"model": ErrorBody, "description": "Unknown token or pool"},
+    403: {"model": ErrorBody, "description": "Cross-origin request refused"},
     429: {"model": ErrorBody, "description": "Rate limited; see Retry-After"},
     502: {"model": ErrorBody, "description": "Upstream rejected the request"},
     503: {"model": ErrorBody, "description": "Upstream unavailable"},
@@ -29,7 +30,11 @@ ERROR_RESPONSES: dict[int | str, dict[str, object]] = {
 
 
 class NotFound(Exception):  # noqa: N818
-    """The requested token or pool does not exist."""
+    """The requested token, pool or report does not exist."""
+
+
+class CrossOrigin(Exception):  # noqa: N818
+    """A mutation whose Origin is missing or is not PUBLIC_BASE_URL."""
 
 
 def _err(status: int, code: str, headers: dict[str, str] | None = None) -> JSONResponse:
@@ -49,6 +54,10 @@ async def _bad_request(_: Request, exc: Exception) -> JSONResponse:
 
 async def _not_found(_: Request, exc: Exception) -> JSONResponse:
     return _err(404, "not_found")
+
+
+async def _cross_origin(_: Request, exc: Exception) -> JSONResponse:
+    return _err(403, "cross_origin")
 
 
 async def _rate_limited(_: Request, exc: Exception) -> JSONResponse:
@@ -72,5 +81,6 @@ def install_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(ClientUpstreamQuotaExceeded, _client_quota)
     app.add_exception_handler(UpstreamBadRequest, _bad_request)
     app.add_exception_handler(NotFound, _not_found)
+    app.add_exception_handler(CrossOrigin, _cross_origin)
     app.add_exception_handler(RateLimitExceeded, _rate_limited)
     app.add_exception_handler(Exception, _internal)

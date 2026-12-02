@@ -31,6 +31,10 @@ const INDICATORS: Indicator[] = [
     nulls: [
       { code: "insufficient_history", meaning: "fewer than 3 days of history exist" },
       { code: "zero_baseline", meaning: "the median daily volume is zero" },
+      {
+        code: "baseline_too_low",
+        meaning: "the 7-day median volume is below $10,000, so a ratio would be misleading",
+      },
       { code: "baseline_stale", meaning: "the history is too old to trust" },
       {
         code: "top_pool_changed",
@@ -118,7 +122,7 @@ export default function MethodologyPage() {
       <article className="max-w-[68ch] space-y-12">
         <header className="space-y-3">
           <h1 className="text-4xl">Methodology</h1>
-          <p className="text-sm text-muted">Methodology v1.0</p>
+          <p className="text-sm text-muted">Methodology v1.1</p>
           <p className="leading-relaxed text-fg/90">
             Each indicator below is <AnalysisChip /> of public market data. It describes
             how a token&apos;s trading behaves. It is not a safety rating, a prediction
@@ -205,6 +209,19 @@ export default function MethodologyPage() {
             <li>
               <strong className="text-fg">Minimum history:</strong> 3 complete days.
             </li>
+            <li>
+              <strong className="text-fg">Volume baseline floor:</strong> the 7-day median
+              must be at least <code className="text-fg">$10,000</code>. Below it, volume vs
+              median shows a dash, because a ratio over a near-zero baseline is meaningless.
+            </li>
+          </ul>
+        </section>
+
+        <section id="changelog" className="scroll-mt-20 space-y-3 border-t border-line pt-8">
+          <h2 className="text-2xl">Changelog</h2>
+          <ul className="list-disc space-y-1.5 pl-5 text-[13px] text-muted">
+            <li>1.1: volume vs median requires a 7-day median of at least $10k</li>
+            <li>1.0: first release</li>
           </ul>
         </section>
 

@@ -1,11 +1,37 @@
 """Shared route dependencies."""
 
 import re
+from urllib.parse import urlsplit
 
 from fastapi import Path, Query, Request
 from fastapi.exceptions import RequestValidationError
 
+from app.api.errors import CrossOrigin
+from app.config import get_settings
 from app.domain.schemas import is_solana_address
+
+_DEFAULT_PORTS = {"http": 80, "https": 443}
+
+
+def _origin_tuple(url: str) -> tuple[str, str, int] | None:
+    """(scheme, host, port) of an origin or URL; None when it is not a plain http(s) origin."""
+    try:
+        parts = urlsplit(url.strip())
+        scheme, host = parts.scheme.lower(), (parts.hostname or "").lower()
+        if scheme not in _DEFAULT_PORTS or not host:
+            return None
+        return scheme, host, parts.port or _DEFAULT_PORTS[scheme]
+    except ValueError:
+        return None
+
+
+async def require_same_origin(request: Request) -> None:
+    """Mutations need an ``Origin`` header equal to ``PUBLIC_BASE_URL`` (scheme, host, port).
+    A missing, ``null`` or different Origin is refused with 403 ``cross_origin``."""
+    origin = request.headers.get("origin")
+    expected = _origin_tuple(get_settings().PUBLIC_BASE_URL)
+    if not origin or expected is None or _origin_tuple(origin) != expected:
+        raise CrossOrigin()
 
 
 def _invalid(name: str) -> RequestValidationError:

@@ -8,7 +8,7 @@ from datetime import date, timedelta
 
 from app.domain.schemas import Metric
 
-METHODOLOGY_VERSION = "1.0"
+METHODOLOGY_VERSION = "1.1"
 
 SOURCE_AGGREGATE = "coingecko_aggregate"
 SOURCE_TOP_POOL = "onchain_top_pool"
@@ -19,6 +19,8 @@ BASELINE_DAYS = 7
 STALE_AFTER_DAYS = 2
 UNUSUAL_MIN_VALUE = 1.0
 UNUSUAL_MIN_VOLUME_USD = 100_000.0
+# A near-zero median makes the ratio meaningless (a $5 baseline gives "+281,404%").
+VOLUME_MEDIAN_FLOOR_USD = 10_000.0
 
 
 def _num(v: float | int | None) -> float | None:
@@ -67,6 +69,8 @@ def volume_vs_median(
     median = statistics.median(days)
     if median <= 0:
         return _none("zero_baseline", source)
+    if median < VOLUME_MEDIAN_FLOOR_USD:
+        return _none("baseline_too_low", source)
     return _ok(vol / median - 1.0, source)
 
 

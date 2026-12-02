@@ -6,6 +6,7 @@ const REASONS: Record<string, string> = {
   not_listed_on_coingecko: "Not listed on CoinGecko",
   insufficient_history: "Not enough history yet (needs 3+ days)",
   zero_baseline: "The typical daily volume is zero, so there is nothing to compare with",
+  baseline_too_low: "The typical daily volume is below $10,000, so a comparison would be misleading",
   baseline_stale: "The volume history is out of date",
   top_pool_changed: "The top pool changed, so the comparison history restarted",
   no_liquidity: "No liquidity reported",

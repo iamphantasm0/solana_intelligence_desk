@@ -25,11 +25,13 @@ from app.analytics.metrics import (
 )
 from app.domain.schemas import (
     BASE_ASSET_MINTS,
+    LiquiditySummary,
     MarketQuote,
     Metric,
     OnchainStats,
     PoolRow,
     TokenRow,
+    to_top_pool,
 )
 from app.services.baselines import load_baselines
 
@@ -151,6 +153,25 @@ def compute_indicators(
             else Metric(reason="data_unavailable", source=SOURCE_ONCHAIN)
         )
     return out
+
+
+def liquidity_summary(pools: Sequence[PoolRow] | None) -> LiquiditySummary | None:
+    """Total liquidity, top pool and its share, from the SAME pool set as ``top_pool_share``
+    and ``buy_sell_ratio`` (the token's pools list), so the numbers on a page always agree.
+    None when there is no usable pool."""
+    if not pools:
+        return None
+    priced = [p for p in pools if p.reserve_usd is not None and p.reserve_usd > 0]
+    if not priced:
+        return None
+    share = top_pool_share([p.reserve_usd for p in pools])
+    top = max(priced, key=lambda p: p.reserve_usd or 0.0)
+    return LiquiditySummary(
+        total_usd=sum(p.reserve_usd or 0.0 for p in priced),
+        pool_count=len(pools),
+        top_pool=to_top_pool(top),
+        top_pool_share=share.value,
+    )
 
 
 def row_pinned_pool(row: TokenRow) -> str | None:

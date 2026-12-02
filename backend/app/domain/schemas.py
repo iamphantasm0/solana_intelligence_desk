@@ -223,15 +223,98 @@ class TokenLinks(BaseModel):
     coingecko: str | None = None
 
 
+class LiquiditySummary(BaseModel):
+    """Liquidity of the token's pools list (``tokens/{mint}/pools``), the same pool set that
+    feeds ``top_pool_share`` and ``buy_sell_ratio``. ``total_usd`` is the sum of those pools'
+    reserves, not the token-level ``total_reserve_in_usd``."""
+
+    total_usd: float | None = None
+    pool_count: int = 0
+    top_pool: TopPool | None = None
+    top_pool_share: float | None = None
+
+
 class TokenDetail(BaseModel):
     meta: TokenMeta
     market: MarketQuote | None = None
     onchain: OnchainStats | None = None
     indicators: dict[str, Metric] = {}
+    liquidity: LiquiditySummary | None = None
     links: TokenLinks
     notices: list[str] = []
     as_of: datetime | None = None
     stale: bool = False
+
+
+class TokenBundle(BaseModel):
+    """Everything a report needs, fetched once through the token page's services. A component
+    that failed is None/empty and its reason is recorded in ``unavailable``."""
+
+    meta: TokenMeta
+    detail: TokenDetail | None = None
+    chart_30d: Series | None = None
+    pools: list[PoolRow] = []  # top 10 by reserve
+    indicators: dict[str, Metric] = {}
+    components_as_of: dict[str, datetime] = {}
+    sources: dict[str, str] = {}
+    unavailable: dict[str, str] = {}
+
+
+# -- research reports ------------------------------------------------------------------------
+
+REPORT_SCHEMA_VERSION = 1
+
+
+class ReportSubject(BaseModel):
+    mint: str
+    symbol: str
+    name: str
+    coingecko_id: str | None = None
+    image_url: str | None = None
+
+
+class Statement(BaseModel):
+    kind: Literal["fact", "analysis"]
+    text: str
+    refs: list[str] = []  # keys of ReportPayload.values
+
+
+class ReportTable(BaseModel):
+    columns: list[str]
+    rows: list[list[str | float | None]]
+
+
+class ReportSection(BaseModel):
+    id: str
+    heading: str
+    statements: list[Statement]
+    table: ReportTable | None = None
+
+
+class ReportPayload(BaseModel):
+    schema_version: Literal[1] = 1
+    title: str
+    subject: ReportSubject
+    generated_at: datetime
+    data_as_of: datetime
+    components_as_of: dict[str, datetime]
+    methodology_version: str
+    sources: dict[str, str]
+    values: dict[str, float | str | None]
+    sections: list[ReportSection]
+
+
+class StoredReport(BaseModel):
+    slug: str
+    payload: ReportPayload
+
+
+class ReportSummary(BaseModel):
+    slug: str
+    title: str
+    subject: ReportSubject
+    generated_at: datetime
+    data_as_of: datetime
 
 
 # -- normalisers -----------------------------------------------------------------------------
@@ -294,7 +377,7 @@ def normalise_pool(raw: Mapping[str, Any]) -> PoolRow:
     )
 
 
-def _top_pool(pool: PoolRow) -> TopPool:
+def to_top_pool(pool: PoolRow) -> TopPool:
     return TopPool(
         address=pool.address,
         name=pool.name,
@@ -317,7 +400,7 @@ def normalise_onchain_token(raw: Mapping[str, Any], pools: Mapping[str, PoolRow]
         price_usd=to_float(a.get("price_usd")),
         volume_24h_usd=to_float((a.get("volume_usd") or {}).get("h24")),
         liquidity_usd=to_float(a.get("total_reserve_in_usd")),
-        top_pool=_top_pool(pool) if pool else None,
+        top_pool=to_top_pool(pool) if pool else None,
     )
 
 
