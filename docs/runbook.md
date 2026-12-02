@@ -162,7 +162,55 @@ The api's `client_ip()` is the only code that interprets forwarding headers (uvi
 
 ## Backups (Task 3.3)
 
-Placeholder. Postgres dump schedule, `/opt/sid/backups` retention and restore drill to be documented in Task 3.3.
+`infra/scripts/backup.sh` dumps the `sid` Postgres database (custom format), proves the dump is readable with `pg_restore --list`, then moves it into `/opt/sid/backups/sid-YYYYMMDD-HHMMSS.dump` (mode 600) and keeps the newest 7. It only touches compose project `sid` and files matching that exact name pattern. A failed dump, an empty file or an unreadable archive exits non-zero and leaves no partial file.
+
+### Schedule (daily cron)
+
+As the deploy user:
+
+```bash
+crontab -e
+# add this line, save and exit:
+17 3 * * * /opt/sid/app/infra/scripts/backup.sh >> /opt/sid/backups/backup.log 2>&1
+crontab -l   # confirm
+```
+
+Run it once by hand first (`/opt/sid/app/infra/scripts/backup.sh`) and check that the printed path and size look sane. Check `tail /opt/sid/backups/backup.log` now and then; an `ERROR` line means that night's backup failed.
+
+Optional failure alert: add `BACKUP_FAIL_PING_URL=https://hc-ping.com/<uuid>/fail` (for example a healthchecks.io URL) to `/opt/sid/.env`. On any failure the script calls it with `curl`. For a dead-man's-switch (alert when the backup does not run at all), also ping the plain check URL after success from the cron line.
+
+### Verify a backup restores (monthly, and after schema changes)
+
+```bash
+/opt/sid/app/infra/scripts/restore-check.sh /opt/sid/backups/sid-YYYYMMDD-HHMMSS.dump
+```
+
+This starts a throwaway `postgres:16-alpine` container (no published ports, no volume, not part of any compose project), restores the dump into it, prints the `tokens` row count (and `volume_baselines` if present) and removes the container. It never touches the live database. Exit code 0 means the restore worked; compare the count with the live one if in doubt.
+
+### Restoring during an incident
+
+This affects only compose project `sid`. Other apps on the host are not touched.
+
+```bash
+cd /opt/sid/app
+SID="docker compose -p sid --env-file /opt/sid/.env -f infra/docker-compose.yml"
+$SID stop api worker                       # stop writers; postgres stays up
+set -a; . <(grep -E '^POSTGRES_(USER|DB)=' /opt/sid/.env); set +a
+$SID exec -T postgres pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+  --clean --if-exists --no-owner < /opt/sid/backups/sid-YYYYMMDD-HHMMSS.dump
+$SID start api worker
+curl -fsS http://127.0.0.1:8310/api/v1/health/ready
+```
+
+`--clean --if-exists` drops and recreates the objects in the `sid` database only. Take a fresh `backup.sh` first if the database is still readable. Run `infra/scripts/restore-check.sh` on the dump beforehand if you have time.
+
+### Off-box copies (optional)
+
+The backups live on the same VPS, so a lost disk loses them too. Copy them elsewhere now and then, for example from your own machine:
+
+```bash
+scp "deploy@<vps>:/opt/sid/backups/sid-*.dump" ./sid-backups/
+```
 
 ## Ops hardening (Phase 6)
 
