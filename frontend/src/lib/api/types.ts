@@ -1,0 +1,40 @@
+import type { components } from "./schema";
+
+type S = components["schemas"];
+
+export type Overview = S["Overview"];
+export type TokenRow = S["TokenRow"];
+export type TokenDetail = S["TokenDetail"];
+export type Series = S["Series"];
+export type PoolRow = S["PoolRow"];
+export type PoolDetail = S["PoolDetail"];
+export type SearchResults = S["SearchResults"];
+export type SearchToken = S["SearchToken"];
+export type SearchPool = S["SearchPool"];
+export type Metric = S["Metric"];
+export type MarketQuote = S["MarketQuote"];
+export type OnchainStats = S["OnchainStats"];
+
+/** Reasons a section or value is missing (mirrors the API `Section.reason` enum). */
+export type UnavailableReason =
+  | "data_unavailable"
+  | "indicators_pending"
+  | "not_listed_on_coingecko";
+
+/** Generic page envelope (the API generates one concrete type per row type). */
+export type Page<T> = {
+  items: T[];
+  page: number;
+  per_page: number;
+  total: number;
+  as_of: string | null;
+  stale: boolean;
+};
+
+/** Generic nullable section envelope. */
+export type Section<T> = {
+  data: T | null;
+  reason: UnavailableReason | null;
+  as_of: string | null;
+  stale: boolean;
+};
