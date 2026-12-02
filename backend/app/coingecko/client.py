@@ -180,7 +180,11 @@ class CoinGeckoClient:
     ) -> Cached[Any]:
         if len(ids) > MARKETS_IDS_MAX:
             raise ValueError(f"at most {MARKETS_IDS_MAX} ids per call")
-        params = {"vs_currency": "usd", "ids": ",".join(ids)}
+        params = {
+            "vs_currency": "usd",
+            "ids": ",".join(ids),
+            "price_change_percentage": "24h,7d",
+        }
         return await self._cached("coins_markets_ids", "/coins/markets", params, priority, force)
 
     async def onchain_tokens_multi(

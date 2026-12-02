@@ -13,7 +13,8 @@ import { AsOfBadge } from "@/components/data/AsOfBadge";
 import { apiClient } from "@/lib/api/client";
 import type { Series } from "@/lib/api/types";
 import { formatUsd } from "@/lib/format";
-import { addVolumeBars } from "./VolumeBars";
+import { addVolumeBars, addVolumeLine } from "./VolumeBars";
+import { VOLUME_LABEL, volumeMode } from "./volumeMode";
 
 export const SOURCE_LABEL: Record<Series["source"], string> = {
   coingecko_market_chart: "CoinGecko market chart",
@@ -71,6 +72,8 @@ export function SeriesChart({ path, label, intraday = true }: Props) {
   });
   const prices = useMemo(() => toPoints(data?.prices), [data]);
   const volumes = useMemo(() => toPoints(data?.volumes), [data]);
+  const mode = volumeMode(data?.source);
+  const volumeLabel = VOLUME_LABEL[mode];
   const ref = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<Readout | null>(null);
 
@@ -106,7 +109,10 @@ export function SeriesChart({ path, label, intraday = true }: Props) {
     });
     area.setData(prices.map((p) => ({ time: p.time as UTCTimestamp, value: p.value })));
     const volMap = new Map(volumes.map((v) => [v.time, v.value]));
-    if (volumes.length) addVolumeBars(chart, volumes, cssVar("--chart-volume"));
+    if (volumes.length) {
+      const add = mode === "bars" ? addVolumeBars : addVolumeLine;
+      add(chart, volumes, cssVar("--chart-volume"));
+    }
     chart.timeScale().fitContent();
     chart.subscribeCrosshairMove((param) => {
       const t = param.time as number | undefined;
@@ -115,7 +121,7 @@ export function SeriesChart({ path, label, intraday = true }: Props) {
       else setHover({ time: t, price: d.value, volume: volMap.get(t) ?? null });
     });
     return () => chart.remove();
-  }, [prices, volumes, intraday]);
+  }, [prices, volumes, intraday, mode]);
 
   const last = prices[prices.length - 1];
   const shown: Readout | null = hover ?? (last ? { time: last.time, price: last.value, volume: volumes.at(-1)?.value ?? null } : null);
@@ -149,7 +155,7 @@ export function SeriesChart({ path, label, intraday = true }: Props) {
               <>
                 <span className="text-muted">{dateFmt.format(shown.time * 1000)} UTC</span>
                 <span className="mx-2 font-medium">{formatUsd(shown.price, { compact: false })}</span>
-                {shown.volume != null && <span className="text-muted">Vol {formatUsd(shown.volume)}</span>}
+                {shown.volume != null && <span className="text-muted">{volumeLabel} {formatUsd(shown.volume)}</span>}
               </>
             )}
           </p>
@@ -162,7 +168,7 @@ export function SeriesChart({ path, label, intraday = true }: Props) {
                   <tr>
                     <th className="py-1 font-medium">Time (UTC)</th>
                     <th className="py-1 text-right font-medium">Price</th>
-                    <th className="py-1 text-right font-medium">Volume</th>
+                    <th className="py-1 text-right font-medium">{volumeLabel}</th>
                   </tr>
                 </thead>
                 <tbody>

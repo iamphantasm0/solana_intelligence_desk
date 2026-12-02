@@ -273,6 +273,13 @@ async def test_request_params_match_endpoint_map(env: Env, mock: respx.MockRoute
     assert r.url.params["include"] == "top_pools"
 
 
+async def test_coins_markets_ids_requests_7d_change(env: Env, mock: respx.MockRouter) -> None:
+    route = mock.get(url__regex=r".*").respond(200, json={})
+    await env.client.coins_markets_ids(["solana"])
+    p = route.calls.last.request.url.params
+    assert p["ids"] == "solana" and p["price_change_percentage"] == "24h,7d"
+
+
 Case = tuple[tuple[Any, ...], dict[str, Any], str]
 CALLS: dict[str, list[Case]] = {
     "coins_list": [((), {}, "coins_list")],
