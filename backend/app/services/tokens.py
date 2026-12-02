@@ -20,6 +20,8 @@ from app.coingecko import (
     UpstreamUnavailable,
 )
 from app.domain.schemas import (
+    BASE_ASSET_MINTS,
+    BASE_ASSET_ONCHAIN_NOTICE,
     MarketQuote,
     OnchainStats,
     PoolRow,
@@ -33,6 +35,7 @@ from app.domain.schemas import (
     normalise_onchain_token,
     normalise_pairs,
     normalise_pool,
+    suppress_base_asset_onchain,
 )
 from app.models import Token, TokenTracking
 from app.services.registry import resolve_mint
@@ -182,6 +185,9 @@ async def get_token_detail(
     onchain_attrs: Mapping[str, Any] = {}
     if onchain_c is not None:
         onchain, onchain_data, o_as_of, o_stale = onchain_c
+        onchain = suppress_base_asset_onchain(mint, onchain)
+        if mint in BASE_ASSET_MINTS:
+            notices.append(BASE_ASSET_ONCHAIN_NOTICE)
         onchain_attrs = onchain_data.get("attributes") or {}
         as_ofs.append(o_as_of)
         stale = stale or o_stale

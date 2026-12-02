@@ -150,7 +150,7 @@ scripts/check.sh --fast       # skip frontend build and gitleaks
 scripts/check.sh --no-docker  # skip gitleaks
 ```
 
-Integration tests run only if Postgres answers on `127.0.0.1:5432`. Regenerate the committed OpenAPI file after API changes:
+Integration tests run only if Postgres answers on `127.0.0.1:5432`, and only against the separate `sid_test` database (`TEST_DATABASE_URL=postgresql+asyncpg://sid:sid@localhost:5432/sid_test`). `check.sh` creates it when missing; a fresh dev volume also creates it from `infra/postgres-init/`. The test suite exits with an error if the database name does not end in `_test`, because the migration test downgrades to base. Regenerate the committed OpenAPI file after API changes:
 
 ```bash
 cd backend && uv run python scripts/export_openapi.py ../frontend/src/lib/api/openapi.json

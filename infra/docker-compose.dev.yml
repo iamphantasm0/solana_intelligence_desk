@@ -53,6 +53,10 @@ services:
       POSTGRES_DB: sid
     ports:
       - "127.0.0.1:5432:5432"
+    volumes:
+      # Creates the throwaway sid_test database on a fresh volume (scripts/check.sh also creates
+      # it when missing). Integration tests only ever touch databases whose name ends in _test.
+      - ./postgres-init:/docker-entrypoint-initdb.d:ro
 
   redis:
     ports:

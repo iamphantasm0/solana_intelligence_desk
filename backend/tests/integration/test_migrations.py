@@ -9,8 +9,10 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from app.config import get_settings
+from tests.integration.conftest import guard_test_database
 
 TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL")
+guard_test_database(TEST_DATABASE_URL)
 
 pytestmark = [
     pytest.mark.integration,
@@ -40,6 +42,7 @@ async def _inspect(url: str) -> tuple[bool, set[str], bool]:
 
 def test_upgrade_downgrade_roundtrip(monkeypatch: pytest.MonkeyPatch) -> None:
     assert TEST_DATABASE_URL
+    guard_test_database(TEST_DATABASE_URL)
     monkeypatch.setenv("DATABASE_URL", TEST_DATABASE_URL)
     monkeypatch.setenv("COINGECKO_API_KEY", os.environ.get("COINGECKO_API_KEY", "test-key"))
     get_settings.cache_clear()

@@ -16,6 +16,7 @@ from app.coingecko import (
     UpstreamUnavailable,
 )
 from app.domain.schemas import (
+    BASE_ASSET_MINTS,
     EcosystemStats,
     Overview,
     PoolRow,
@@ -70,24 +71,32 @@ def _ecosystem(rows: list[TokenRow]) -> EcosystemStats:
 
 
 def _movers(rows: list[TokenRow]) -> tuple[list[TokenRow], list[TokenRow]]:
-    """Top 5 up and down by 24h change among rows with at least $50k on-chain liquidity. A row
-    without on-chain data never qualifies."""
+    """Top 5 up (change > 0) and down (change < 0) by 24h change among rows with at least $50k
+    on-chain liquidity; either list can be shorter than 5. A row without on-chain data never
+    qualifies, except base assets (SOL), which pass the floor because they are obviously liquid."""
+
+    def liquid(r: TokenRow) -> bool:
+        if r.mint in BASE_ASSET_MINTS:
+            return True
+        return (
+            r.onchain is not None
+            and r.onchain.liquidity_usd is not None
+            and r.onchain.liquidity_usd >= MIN_LIQUIDITY_USD
+        )
+
     eligible = [
         r
         for r in rows
-        if r.market is not None
-        and r.market.change_24h_pct is not None
-        and r.onchain is not None
-        and r.onchain.liquidity_usd is not None
-        and r.onchain.liquidity_usd >= MIN_LIQUIDITY_USD
+        if r.market is not None and r.market.change_24h_pct is not None and liquid(r)
     ]
 
     def change(r: TokenRow) -> float:
         assert r.market is not None and r.market.change_24h_pct is not None
         return r.market.change_24h_pct
 
-    ranked = sorted(eligible, key=change, reverse=True)
-    return ranked[:MOVERS], sorted(eligible, key=change)[:MOVERS]
+    gainers = sorted((r for r in eligible if change(r) > 0), key=change, reverse=True)
+    losers = sorted((r for r in eligible if change(r) < 0), key=change)
+    return gainers[:MOVERS], losers[:MOVERS]
 
 
 async def _trending(client: CoinGeckoClient) -> PoolsSection:

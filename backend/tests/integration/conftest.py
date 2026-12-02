@@ -6,10 +6,25 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from sqlalchemy import text
+from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
 
+
+def guard_test_database(url: str | None) -> None:
+    """Refuse to run against anything but a throwaway ``*_test`` database (the migration test
+    downgrades to base, which would wipe real data)."""
+    if not url:
+        return
+    name = make_url(url).database or ""
+    if not name.endswith("_test"):
+        pytest.exit(
+            f"refusing to run integration tests against non-test database '{name}'", returncode=2
+        )
+
+
 TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL")
+guard_test_database(TEST_DATABASE_URL)
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 
 
@@ -17,6 +32,7 @@ BACKEND_DIR = Path(__file__).resolve().parents[2]
 def migrated_db() -> Iterator[str]:
     if not TEST_DATABASE_URL:
         pytest.skip("TEST_DATABASE_URL not set")
+    guard_test_database(TEST_DATABASE_URL)
     from app.config import get_settings
 
     os.environ["DATABASE_URL"] = TEST_DATABASE_URL

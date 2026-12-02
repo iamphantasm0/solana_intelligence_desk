@@ -36,6 +36,16 @@ db_up() {
   (exec 3<>/dev/tcp/127.0.0.1/5432) >/dev/null 2>&1
 }
 
+COMPOSE=(docker compose -f infra/docker-compose.yml -f infra/docker-compose.dev.yml)
+
+# Integration tests run against a separate throwaway database (never the dev data in `sid`).
+# The init script only runs on a fresh volume, so create it here when it is missing.
+ensure_test_db() {
+  command -v docker >/dev/null 2>&1 || return 0
+  "${COMPOSE[@]}" exec -T postgres true >/dev/null 2>&1 || return 0
+  "${COMPOSE[@]}" exec -T postgres psql -U sid -d postgres -tc     "SELECT 1 FROM pg_database WHERE datname='sid_test'" | grep -q 1     || "${COMPOSE[@]}" exec -T postgres createdb -U sid -O sid sid_test
+}
+
 # --- backend ---------------------------------------------------------------------------
 export COINGECKO_API_KEY="${COINGECKO_API_KEY:-ci-dummy}"
 export ENV=test
@@ -54,8 +64,9 @@ step "backend: mypy"
 
 step "backend: pytest"
 if db_up; then
-  echo "127.0.0.1:5432 answers: running integration tests too"
-  (cd backend && TEST_DATABASE_URL="postgresql+asyncpg://sid:sid@127.0.0.1:5432/sid" uv run pytest -q)
+  ensure_test_db
+  echo "127.0.0.1:5432 answers: running integration tests too (database sid_test)"
+  (cd backend && TEST_DATABASE_URL="postgresql+asyncpg://sid:sid@localhost:5432/sid_test" uv run pytest -q)
 else
   echo "127.0.0.1:5432 not answering: integration tests will be skipped"
   echo "(start the datastores: docker compose -f infra/docker-compose.yml -f infra/docker-compose.dev.yml up -d postgres redis)"

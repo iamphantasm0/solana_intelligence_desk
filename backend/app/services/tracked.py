@@ -28,6 +28,7 @@ from app.domain.schemas import (
     TokenRow,
     normalise_market_row,
     normalise_multi,
+    suppress_base_asset_onchain,
 )
 from app.models import Token, TokenTracking
 
@@ -245,7 +246,9 @@ async def read_tracked(
                 name=t.name,
                 image_url=t.image_url,
                 market=MarketQuote.model_validate(m) if m is not None else None,
-                onchain=OnchainStats.model_validate(o) if o is not None else None,
+                onchain=suppress_base_asset_onchain(
+                    t.mint, OnchainStats.model_validate(o) if o is not None else None
+                ),
                 market_as_of=market[0] if m is not None and market else None,
                 onchain_as_of=onchain[0] if o is not None and onchain else None,
             )

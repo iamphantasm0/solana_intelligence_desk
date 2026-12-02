@@ -81,6 +81,20 @@ class OnchainStats(BaseModel):
     top_pool: TopPool | None = None
 
 
+# wSOL is the quote asset of most Solana pools, so spam pools inflate its on-chain reserves.
+BASE_ASSET_MINTS: frozenset[str] = frozenset({"So11111111111111111111111111111111111111112"})
+BASE_ASSET_ONCHAIN_NOTICE = (
+    "On-chain liquidity is not meaningful for SOL, the base asset of most Solana pools"
+)
+
+
+def suppress_base_asset_onchain(mint: str, stats: OnchainStats | None) -> OnchainStats | None:
+    """Drop liquidity and top pool for a base asset; price and volume are kept."""
+    if stats is None or mint not in BASE_ASSET_MINTS:
+        return stats
+    return stats.model_copy(update={"liquidity_usd": None, "top_pool": None})
+
+
 class TokenRow(BaseModel):
     mint: str
     coingecko_id: str | None = None
@@ -154,6 +168,29 @@ class Overview(BaseModel):
     trending_pools: Section[list[PoolRow]]
     as_of: datetime | None = None
     stale: bool = False
+
+
+class SearchToken(BaseModel):
+    mint: str
+    symbol: str
+    name: str
+    image_url: str | None = None
+    market_cap_rank: int | None = None
+    tracking: Literal["core", "watch", "none"]
+
+
+class SearchPool(BaseModel):
+    address: str
+    name: str | None = None
+    dex: str | None = None
+    reserve_usd: float | None = None
+
+
+class SearchResults(BaseModel):
+    query: str
+    kind: Literal["address", "text"]
+    tokens: list[SearchToken]
+    pools: list[SearchPool]
 
 
 class PoolDetail(PoolRow):

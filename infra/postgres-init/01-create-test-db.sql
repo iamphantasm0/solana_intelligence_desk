@@ -1,0 +1,1 @@
+CREATE DATABASE sid_test OWNER sid;

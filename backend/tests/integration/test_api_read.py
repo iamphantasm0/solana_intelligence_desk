@@ -157,7 +157,8 @@ async def test_overview_shape(env: Env) -> None:
     }
     assert body["sol"]["data"]["mint"] == WSOL
     assert body["sol"]["data"]["market"]["price_usd"] == 1.0
-    assert body["sol"]["data"]["onchain"]["liquidity_usd"] == 1_000_000
+    assert body["sol"]["data"]["onchain"]["liquidity_usd"] is None  # base asset: suppressed
+    assert body["sol"]["data"]["onchain"]["volume_24h_usd"] == 5.0
     eco = body["ecosystem"]["data"]
     assert eco["tracked_tokens"] == 7
     assert eco["total_volume_24h_usd"] == pytest.approx(5e9 + 3e6 + 2e6 + 9e6 + 1e6 + 4e6)
@@ -182,8 +183,58 @@ async def test_gainers_exclude_low_liquidity(env: Env) -> None:
     gainers = [t["symbol"] for t in body["gainers"]["data"]]
     losers = [t["symbol"] for t in body["losers"]["data"]]
     # AAA (+50, $10k liquidity), EEE (+90, no on-chain row) and FFF (no change) never qualify
-    assert gainers == ["BBB", "SOL", "DDD", "CCC"]
-    assert losers == ["CCC", "DDD", "SOL", "BBB"]
+    # SOL is exempt from the floor; gainers keep only change > 0 and losers only < 0.
+    assert gainers == ["BBB", "SOL"]
+    assert losers == ["CCC", "DDD"]
+
+
+async def test_gainers_and_losers_respect_sign(env: Env) -> None:
+    specs = [
+        Spec(mint(1), "UP1", 2, change=5.0),
+        Spec(mint(2), "UP2", 3, change=1.0),
+        Spec(mint(3), "ZRO", 4, change=0.0),
+        Spec(mint(4), "DN1", 5, change=-3.0),
+        Spec(mint(5), "DN2", 6, change=-0.5),
+    ]
+    await seed_core(env, specs)
+    with respx.mock(assert_all_called=False) as router:
+        mock_trending(router)
+        body = (await env.http.get("/api/v1/overview")).json()
+    assert [t["symbol"] for t in body["gainers"]["data"]] == ["UP1", "UP2"]
+    assert [t["symbol"] for t in body["losers"]["data"]] == ["DN1", "DN2"]
+
+
+async def test_sol_onchain_liquidity_suppressed(env: Env) -> None:
+    await seed_core(env, seed_specs())
+    with respx.mock(assert_all_called=False) as router:
+        mock_trending(router)
+        ov = (await env.http.get("/api/v1/overview")).json()
+        rows = (await env.http.get("/api/v1/tokens")).json()["items"]
+    assert ov["sol"]["data"]["onchain"]["liquidity_usd"] is None
+    assert ov["sol"]["data"]["onchain"]["top_pool"] is None
+    assert ov["sol"]["data"]["onchain"]["volume_24h_usd"] == 5.0
+    sol_row = next(r for r in rows if r["mint"] == WSOL)
+    assert sol_row["onchain"]["liquidity_usd"] is None
+    other = next(r for r in rows if r["symbol"] == "BBB")
+    assert other["onchain"]["liquidity_usd"] == 100_000
+
+
+async def test_sol_token_detail_onchain_suppressed(env: Env) -> None:
+    env.session.add(Token(mint=WSOL, symbol="SOL", name="Solana", tracking=TokenTracking.none))
+    await env.session.flush()
+    with respx.mock(assert_all_called=False) as router:
+        router.get(f"{OC}/tokens/{WSOL}").mock(
+            return_value=Response(200, json=load_fixture("onchain_token_sol_top_pools"))
+        )
+        r = await env.http.get(f"/api/v1/tokens/{WSOL}")
+    assert r.status_code == 200, r.text
+    d = r.json()
+    assert d["onchain"]["liquidity_usd"] is None and d["onchain"]["top_pool"] is None
+    assert d["onchain"]["price_usd"] is not None and d["onchain"]["volume_24h_usd"] is not None
+    assert (
+        "On-chain liquidity is not meaningful for SOL, the base asset of most Solana pools"
+        in d["notices"]
+    )
 
 
 async def test_overview_sections_unavailable_when_rows_too_old(env: Env) -> None:
