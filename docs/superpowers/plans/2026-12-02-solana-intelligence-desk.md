@@ -533,6 +533,8 @@ Off-chain support is a stretch item. It needs the header layout from the Solana 
 
 ## Phase 6 — Essential hardening (12 Dec, freeze at end of day)
 
+- [ ] **UI redesign pass** (owner request, 2 Dec): the owner dislikes the current "research desk" look. Ask what to change (colours, density, typography or layout), show 2–3 directions via `frontend-design`, then restyle through the `globals.css` tokens and the shared primitives. Schedule it after Demo-ready (10 Dec) and before the freeze.
+
 - [ ] All Review Focus tests pass. Coverage is checked on critical modules only (`coingecko/`, `analytics/`, `auth/`, `reports/`).
 - [ ] Run the `security-review` skill and fix the findings. Run `gitleaks detect --log-opts="--all"`. Confirm cookies are Secure, the key is absent from `.next/` (grep), and the rate limits are active.
 - [ ] **CSP, tested rather than pasted:**

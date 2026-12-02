@@ -57,6 +57,13 @@
   --chart-grid: #1f2a33;
   --chart-axis: #6c7a86;
   --chart-diverge-mid: #383838;
+
+  /* Chart roles (price/volume charts read these at runtime) */
+  --chart-line: var(--series-1);
+  --chart-area-top: rgba(51, 140, 237, 0.25);
+  --chart-area-bottom: rgba(51, 140, 237, 0);
+  --chart-volume: rgba(23, 87, 172, 0.7);
+  --chart-font-size: 11px;
 }
 
 @theme inline {

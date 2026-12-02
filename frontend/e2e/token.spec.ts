@@ -1,0 +1,32 @@
+import { expect, test } from "@playwright/test";
+import { JUP, WARREN } from "./mints";
+
+test("token page shows price, chart, pools, attribution", async ({ page }) => {
+  await page.goto(`/token/${JUP}`);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Jupiter");
+  await expect(page.getByText("Price", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText(/\$0\.\d+/).first()).toBeVisible();
+
+  const chart = page.getByTestId("price-chart");
+  await expect(chart.locator("canvas").first()).toBeVisible();
+  await expect(page.getByTestId("chart-source")).toContainText("CoinGecko market chart");
+
+  // Range tabs write ?range= and refetch.
+  await page.getByRole("tab", { name: "30D" }).click();
+  await expect(page).toHaveURL(/range=30D/);
+  await expect(chart.locator("canvas").first()).toBeVisible();
+
+  const pools = page.getByRole("table", { name: "Liquidity pools" });
+  await expect(pools).toBeVisible();
+  await expect(pools.locator("tbody a").first()).toHaveAttribute("href", /^\/pool\//);
+  await expect(page.getByRole("link", { name: "Data provided by CoinGecko" }).first()).toBeVisible();
+  await expect(page.getByText("On-chain data via GeckoTerminal").first()).toBeVisible();
+});
+
+test("onchain-only token renders with notice", async ({ page }) => {
+  await page.goto(`/token/${WARREN}`);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Warren");
+  await expect(page.getByTestId("token-notices")).toContainText("Market-cap data not available from CoinGecko");
+  await expect(page.getByTestId("chart-source")).toContainText("On-chain: top DEX pool OHLCV");
+  await expect(page.getByText("Indicators coming soon")).toBeVisible();
+});

@@ -1,0 +1,67 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import type { PoolRow, TokenDetail } from "@/lib/api/types";
+import { DEFAULT_RANGE, parseRange, rangeSearch, rangeToDays } from "@/lib/chart-range";
+import { PoolsTable } from "./PoolsTable";
+import { RangeTabsView } from "./RangeTabs";
+import { TokenHeader } from "./TokenHeader";
+
+const detail = (notices: string[]): TokenDetail => ({
+  meta: { mint: "F48FcVZSX7yj17mN8ig4GQKY6gM4QK3gzRgxTrTegam4", symbol: "Warren", name: "Warren Currency", categories: ["Meme"] },
+  indicators: {},
+  links: {},
+  notices,
+  stale: false,
+  as_of: "2026-12-02T10:00:00Z",
+});
+
+describe("range mapping", () => {
+  it("maps tabs to API days", () => {
+    expect([1, 7, 30, 90, 365]).toEqual((["1D", "7D", "30D", "90D", "1Y"] as const).map(rangeToDays));
+  });
+  it("parses and falls back", () => {
+    expect(parseRange("30d")).toBe("30D");
+    expect(parseRange("bogus")).toBe(DEFAULT_RANGE);
+    expect(parseRange(null)).toBe(DEFAULT_RANGE);
+  });
+  it("writes the URL param, omitting the default", () => {
+    expect(rangeSearch("", "90D")).toBe("?range=90D");
+    expect(rangeSearch("range=90D&x=1", "7D")).toBe("?x=1");
+  });
+  it("tabs report the clicked range", () => {
+    const onChange = vi.fn();
+    render(<RangeTabsView value="7D" onChange={onChange} />);
+    expect(screen.getByRole("tab", { name: "7D" })).toHaveAttribute("aria-selected", "true");
+    fireEvent.click(screen.getByRole("tab", { name: "1Y" }));
+    expect(onChange).toHaveBeenCalledWith("1Y");
+  });
+});
+
+describe("PoolsTable", () => {
+  it("shows the empty state", () => {
+    render(<PoolsTable pools={[]} />);
+    expect(screen.getByText("No pools found for this token")).toBeInTheDocument();
+  });
+  it("explains hidden pools for SOL", () => {
+    render(<PoolsTable pools={[]} isBaseAsset />);
+    expect(screen.getByText(/Pools are hidden for SOL/)).toBeInTheDocument();
+  });
+  it("links rows to the pool page", () => {
+    const pool: PoolRow = { address: "PoolAddr1", name: "A / B", dex: "raydium" };
+    render(<PoolsTable pools={[pool]} />);
+    expect(screen.getByRole("link", { name: "A / B" })).toHaveAttribute("href", "/pool/PoolAddr1");
+  });
+});
+
+describe("TokenHeader", () => {
+  it("renders notices as a visible callout", () => {
+    render(<TokenHeader detail={detail(["Market-cap data not available from CoinGecko"])} />);
+    expect(screen.getByRole("note")).toHaveTextContent("Market-cap data not available from CoinGecko");
+  });
+  it("omits the callout without notices and shows categories", () => {
+    render(<TokenHeader detail={detail([])} />);
+    expect(screen.queryByRole("note")).toBeNull();
+    expect(screen.getByText("Meme")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Copy mint address" })).toBeInTheDocument();
+  });
+});
