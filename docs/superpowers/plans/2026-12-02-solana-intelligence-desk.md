@@ -6,7 +6,7 @@
 
 **Architecture:** A Next.js (App Router, TS) frontend and a FastAPI backend sit behind one Caddy origin (`/api/*` → FastAPI, everything else → Next.js). FastAPI is the only CoinGecko caller. It uses a rate-limited, Redis-cached client with **per-endpoint maximum stale ages**. One arq worker keeps a capped tracked-token dataset fresh. PostgreSQL stores the registry, volume baselines, reports and users. Everything runs in Docker Compose on the VPS, with Cloudflare providing DNS and proxy.
 
-**Tech Stack:** Python 3.12, uv, FastAPI, Pydantic v2, SQLAlchemy 2 async + asyncpg, Alembic, redis-py asyncio, arq, httpx, PyNaCl (libsodium) + base58, structlog, pytest + pytest-asyncio + respx + fakeredis. Node 22, Next.js (current stable), TS strict, Tailwind + shadcn/ui, TanStack Query, lightweight-charts, @solana/wallet-adapter + `@solana/wallet-standard-util` + `@solana/wallet-standard-features`, openapi-typescript, Vitest + RTL, Playwright. PostgreSQL 16, Redis 7, Caddy 2, Docker Compose, GitHub Actions, GHCR.
+**Tech Stack:** Python 3.12, npm (pnpm not installed), uv, FastAPI, Pydantic v2, SQLAlchemy 2 async + asyncpg, Alembic, redis-py asyncio, arq, httpx, PyNaCl (libsodium) + base58, structlog, pytest + pytest-asyncio + respx + fakeredis. Node 22, Next.js (current stable), TS strict, Tailwind + shadcn/ui, TanStack Query, lightweight-charts, @solana/wallet-adapter + `@solana/wallet-standard-util` + `@solana/wallet-standard-features`, openapi-typescript, Vitest + RTL, Playwright. PostgreSQL 16, Redis 7, Caddy 2, Docker Compose, GitHub Actions, GHCR.
 
 **Spec:** `init.md` (§ references below).
 
@@ -278,7 +278,7 @@ Goal: frontend and API live behind Caddy with CI/CD. **Nothing else.** Infra pol
 ### Task 0.2: Scaffold + Settings + liveness/readiness
 **Files:** root (`.gitignore`, `.env.example`, `.gitleaks.toml`, stub `README.md`), `backend/{pyproject.toml,app/main.py,app/config.py,app/db.py,app/redis.py,app/api/v1/health.py}`, `frontend/` (create-next-app TS, Tailwind, App Router, `src/`, `output: "standalone"`), `docs/architecture.md`, `docs/superpowers/plans/2026-12-02-solana-intelligence-desk.md` (this plan).
 **Interfaces:** `Settings` (`COINGECKO_API_KEY: SecretStr`, `CG_BASE_URL`, `CG_RATE_LIMIT_PER_MIN=400`, `CG_MONTHLY_BUDGET=500000`, `CG_SCHEDULED_MONTHLY_CAP=30000`, `CORE_SET_SIZE=100`, `WATCH_REFRESH_CAP=50`, `DATABASE_URL`, `REDIS_URL`, `PUBLIC_BASE_URL`, `PUBLIC_DOMAIN`, `SIWS_CHAIN_ID`, `SESSION_TTL_SECONDS=604800`, `ENV`). `create_app()`, `get_session()`, `get_redis()`.
-- [ ] Tests: `test_api_key_is_secret`, `test_live_ok_without_dependencies`, `test_ready_reports_db_and_redis`, `test_ready_503_when_redis_down`.
+- [x] Tests: `test_api_key_is_secret`, `test_live_ok_without_dependencies`, `test_ready_reports_db_and_redis`, `test_ready_503_when_redis_down`.
 
 ### Task 0.3: Compose + Caddy + Alembic baseline
 **Files:** `backend/Dockerfile`, `frontend/Dockerfile` (both non-root), `infra/docker-compose.yml` (caddy, web, api, postgres, redis, migrate), `infra/docker-compose.dev.yml`, `infra/Caddyfile`, `backend/alembic.ini`, `migrations/` with the `tokens` table only. Later tables are added by the tasks that need them, expand-only.
@@ -479,7 +479,7 @@ Off-chain support is a stretch item. It needs the header layout from the Solana 
 - **Nonce lifecycle:** read the stored input with `GET` (missing → `nonce_unknown_or_expired`), run verification and policy, and **only on success** consume atomically via `GETDEL`. If `GETDEL` returns nil (a concurrent request won), reject `nonce_used`. Failed attempts don't consume the nonce, but they are bounded by `AUTH` and the 300 s TTL.
 - On success: upsert user and wallet, create the session, set the `sid` cookie (HttpOnly, Secure, SameSite=Lax, 7 d). `logout`, `/me`, `current_user`, `optional_user`, `require_same_origin`.
 
-- [ ] **Reference conformance:** `gen-siws-vectors.ts` (run with `pnpm siws:vectors`, output committed; a CI job reruns it and diffs) uses test keypairs and the reference `createSignInMessageText` + `verifySignIn` to emit ~15 vectors `{input, output, expected: bool}`:
+- [ ] **Reference conformance:** `gen-siws-vectors.ts` (run with `npm run siws:vectors`, output committed; a CI job reruns it and diffs) uses test keypairs and the reference `createSignInMessageText` + `verifySignIn` to emit ~15 vectors `{input, output, expected: bool}`:
   - valid minimal and full-field
   - tampered statement, nonce, domain and chainId
   - publicKey/address mismatch
@@ -584,7 +584,7 @@ Off-chain support is a stretch item. It needs the header layout from the Solana 
 
 ## Verification (end-to-end)
 
-1. Locally: `docker compose -f infra/docker-compose.yml -f infra/docker-compose.dev.yml up --build`, then `pnpm e2e` (stub CoinGecko). Spine, stale and wallet specs pass.
+1. Locally: `docker compose -f infra/docker-compose.yml -f infra/docker-compose.dev.yml up --build`, then `npm run e2e` (stub CoinGecko). Spine, stale and wallet specs pass.
 2. CI green: backend, frontend, gitleaks, openapi-drift, migration lint, siws-vectors diff.
 3. Production:
    - Overview shows live SOL data and the unusual-volume list.
