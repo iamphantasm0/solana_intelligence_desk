@@ -124,13 +124,13 @@ async def refresh_token_registry(
     session: AsyncSession, client: CoinGeckoClient, settings: Settings
 ) -> list[str]:
     """Rebuild the id<->mint registry and the core set. Returns the core mints in rank order."""
-    coins = await client.coins_list(priority="scheduled")
+    coins = await client.coins_list(priority="scheduled", force=True)
     entries = build_registry_entries(coins.data)
     await _upsert_entries(session, entries)
     id_to_mint = {e.coingecko_id: e.mint for e in entries}
 
     markets = await client.coins_markets_category(
-        per_page=settings.CORE_SET_SIZE, priority="scheduled"
+        per_page=settings.CORE_SET_SIZE, priority="scheduled", force=True
     )
     core = select_core(markets.data, id_to_mint, settings.CORE_SET_SIZE)
 

@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     CG_RATE_LIMIT_PER_MIN: int = 400
     CG_MONTHLY_BUDGET: int = 500000
     CG_SCHEDULED_MONTHLY_CAP: int = 30000
+    CG_INTERACTIVE_HOURLY_CAP: int = 1500
     CORE_SET_SIZE: int = 100
     WATCH_REFRESH_CAP: int = 50
     DATABASE_URL: str = "postgresql+asyncpg://sid:sid@localhost:5432/sid"

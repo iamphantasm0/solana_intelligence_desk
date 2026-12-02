@@ -135,6 +135,8 @@ class Page[T](BaseModel):
     page: int
     per_page: int
     total: int
+    as_of: datetime | None = None
+    stale: bool = False
 
 
 SectionReason = Literal["data_unavailable", "indicators_pending", "not_listed_on_coingecko"]

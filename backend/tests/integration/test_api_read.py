@@ -13,7 +13,7 @@ from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.limits import RateLimit, rate_limited, read_rate_limit
+from app.api.limits import UPSTREAM_MISS, RateLimit, rate_limited, read_rate_limit
 from app.coingecko import CoinGeckoClient, get_coingecko
 from app.db import get_session
 from app.domain.schemas import MarketQuote, OnchainStats
@@ -118,6 +118,11 @@ async def seed_core(
     await tracked._write(env.redis, "core", "market", built_at, market)
     await tracked._write(env.redis, "core", "onchain", built_at, onchain)
     return built_at
+
+
+async def seed_core_age(env: Env, built_at: datetime) -> None:
+    quote = MarketQuote(coingecko_id="x", price_usd=1.0).model_dump()
+    await tracked._write(env.redis, "core", "market", built_at, {WSOL: quote})
 
 
 def seed_specs() -> list[Spec]:
@@ -520,6 +525,54 @@ async def test_read_rate_limit_429(env: Env) -> None:
     assert limited.status_code == 429
     assert limited.json() == {"error": "rate_limited"}
     assert int(limited.headers["retry-after"]) >= 1
+
+
+async def test_random_mints_capped_per_ip(env: Env) -> None:
+    mints = [base58.b58encode(os.urandom(32)).decode() for _ in range(50)]
+    with respx.mock(assert_all_called=False) as router:
+        route = router.get(url__regex=rf"^{OC}/tokens/.+").mock(
+            return_value=Response(404, json={"error": "x"})
+        )
+        codes = [(await env.http.get(f"/api/v1/tokens/{m}")).status_code for m in mints]
+        limited = await env.http.get(f"/api/v1/tokens/{mints[-1]}")
+    assert route.call_count <= UPSTREAM_MISS.limit + 3
+    assert codes.count(404) == UPSTREAM_MISS.limit
+    assert codes.count(429) == len(mints) - UPSTREAM_MISS.limit
+    assert limited.status_code == 429 and limited.json() == {"error": "rate_limited"}
+    assert int(limited.headers["retry-after"]) >= 1
+
+
+async def test_unknown_mint_second_request_served_from_negative_cache(env: Env) -> None:
+    with respx.mock(assert_all_called=False) as router:
+        route = router.get(f"{OC}/tokens/{WARREN}").mock(
+            return_value=Response(404, json={"error": "x"})
+        )
+        first = await env.http.get(f"/api/v1/tokens/{WARREN}")
+        second = await env.http.get(f"/api/v1/tokens/{WARREN}")
+    assert (first.status_code, second.status_code) == (404, 404)
+    assert route.call_count == 1
+
+
+async def test_sol_pools_suppressed(env: Env) -> None:
+    with respx.mock(assert_all_called=False) as router:
+        route = router.get(url__regex=r".*").mock(return_value=Response(200, json={"data": []}))
+        r = await env.http.get(f"/api/v1/tokens/{WSOL}/pools")
+    assert r.status_code == 200 and r.json() == []
+    assert route.call_count == 0
+
+
+async def test_tokens_page_carries_as_of_and_stale(env: Env) -> None:
+    built_at = await seed_core(env, seed_specs(), built_at=datetime.now(UTC) - timedelta(minutes=1))
+    body = (await env.http.get("/api/v1/tokens", params={"per_page": 3})).json()
+    assert datetime.fromisoformat(body["as_of"]) == built_at
+    assert body["stale"] is False
+    old = datetime.now(UTC) - timedelta(minutes=20)
+    await seed_core_age(env, old)
+    body = (await env.http.get("/api/v1/tokens")).json()
+    assert datetime.fromisoformat(body["as_of"]) == old and body["stale"] is True
+    await env.redis.flushall()
+    empty = (await env.http.get("/api/v1/tokens")).json()
+    assert empty["as_of"] is None
 
 
 SECRET_BODY = "SECRET-UPSTREAM-BODY test-key"

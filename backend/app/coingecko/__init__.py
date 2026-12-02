@@ -7,7 +7,13 @@ from app.coingecko.client import (
 )
 from app.coingecko.errors import UpstreamBadRequest, UpstreamUnavailable
 from app.coingecko.policies import POLICIES, CachePolicy
-from app.coingecko.ratelimit import BudgetGuard, Priority, RateLimiter, UpstreamBudgetExceeded
+from app.coingecko.ratelimit import (
+    BudgetGuard,
+    ClientUpstreamQuotaExceeded,
+    Priority,
+    RateLimiter,
+    UpstreamBudgetExceeded,
+)
 
 __all__ = [
     "MULTI_MAX_ADDRESSES",
@@ -15,6 +21,7 @@ __all__ = [
     "BudgetGuard",
     "CachePolicy",
     "Cached",
+    "ClientUpstreamQuotaExceeded",
     "CoinGeckoClient",
     "Priority",
     "RateLimiter",

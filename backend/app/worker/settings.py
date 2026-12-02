@@ -30,13 +30,19 @@ async def on_startup(ctx: dict[str, Any]) -> None:
     ctx["sessionmaker"] = get_sessionmaker()
     ctx["client"] = build_client(settings, redis, http)
     ctx["budget"] = BudgetGuard(
-        redis, settings.CG_MONTHLY_BUDGET, settings.CG_SCHEDULED_MONTHLY_CAP
+        redis,
+        settings.CG_MONTHLY_BUDGET,
+        settings.CG_SCHEDULED_MONTHLY_CAP,
+        settings.CG_INTERACTIVE_HOURLY_CAP,
     )
-    async with ctx["sessionmaker"]() as session:
-        empty = await jobs.tokens_table_empty(session)
-    if empty:
-        log.info("registry_empty_on_startup")
-        await jobs.registry_job(ctx)
+    try:
+        async with ctx["sessionmaker"]() as session:
+            empty = await jobs.tokens_table_empty(session)
+        if empty:
+            log.info("registry_empty_on_startup")
+            await jobs.registry_job(ctx)
+    except Exception as exc:  # never crash-loop the worker over the startup run
+        log.error("startup_registry_failed", error=type(exc).__name__)
 
 
 async def on_shutdown(ctx: dict[str, Any]) -> None:

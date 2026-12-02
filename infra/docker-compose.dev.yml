@@ -30,6 +30,10 @@ services:
       ENV: dev
 
   worker:
+    # Opt-in locally: the worker spends real CoinGecko quota with the dev key. Start it with
+    #   docker compose -f infra/docker-compose.yml -f infra/docker-compose.dev.yml --profile worker up -d worker
+    # or run single jobs: ... run --rm worker python -m app.worker.run_job <job>
+    profiles: ["worker"]
     env_file: !override
       - ../backend/.env
     environment:

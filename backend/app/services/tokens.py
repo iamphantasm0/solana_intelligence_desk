@@ -279,6 +279,8 @@ async def get_token_chart(
 async def get_token_pools(
     session: AsyncSession, client: CoinGeckoClient, mint: str
 ) -> list[PoolRow]:
+    if mint in BASE_ASSET_MINTS:
+        return []  # a base asset's pools are spam-polluted; the detail carries the notice
     token = await resolve_mint(session, client, mint)
     if token is None:
         raise NotFound(mint)

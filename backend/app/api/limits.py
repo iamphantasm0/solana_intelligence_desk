@@ -3,6 +3,7 @@
 import ipaddress
 import time
 from collections.abc import Awaitable, Callable
+from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import Annotated, Literal
 
@@ -27,6 +28,12 @@ class RateLimit:
 READ = RateLimit("read", 120, 60, "ip")
 AUTH = RateLimit("auth", 10, 60, "ip")
 REPORT_CREATE = RateLimit("report_create", 5, 3600, "user_or_ip")
+# Interactive cache misses that cost an upstream call, per client IP (see coingecko.cache).
+UPSTREAM_MISS = RateLimit("upstream_miss", 20, 60, "ip")
+
+# The caller's IP for the current request, set by the READ dependency so the CoinGecko layer
+# can charge upstream misses to the right client without threading it through every call.
+current_client_ip: ContextVar[str | None] = ContextVar("current_client_ip", default=None)
 
 
 class RateLimitExceeded(Exception):  # noqa: N818
@@ -58,7 +65,8 @@ def _is_trusted(host: str, trusted: list[str]) -> bool:
 def client_ip(request: Request, settings: Settings) -> str:
     """The caller's IP. The forwarding header is honoured only when the direct peer is a
     trusted proxy, so a client talking to the API directly cannot spoof it. The host Caddy
-    overwrites X-Forwarded-For with the real peer by default, so its first value is trustworthy."""
+    sets X-Forwarded-For to the real peer (a single value), so the first value is the one to use.
+    This is the only place that interprets forwarding headers (uvicorn's proxy handling is off)."""
     host = request.client.host if request.client else None
     if host is None:
         return "unknown"
@@ -71,23 +79,28 @@ def client_ip(request: Request, settings: Settings) -> str:
     return host
 
 
+async def hit(redis: Redis, rl: RateLimit, subject: str) -> None:
+    """Count one event against ``rl`` for ``subject``; raise ``RateLimitExceeded`` over the
+    limit. Fails open when Redis is unavailable."""
+    now = int(time.time())
+    window_start = now - now % rl.window_s
+    key = f"rl:{rl.name}:{subject}:{window_start}"
+    try:
+        count = int(await redis.incr(key))
+        await redis.expire(key, rl.window_s + 1)
+    except Exception as exc:  # fail open: rate limiting must not take the API down
+        log.warning("rate_limit_redis_error", limit=rl.name, error=type(exc).__name__)
+        return
+    if count > rl.limit:
+        raise RateLimitExceeded(max(1, window_start + rl.window_s - now))
+
+
 def rate_limited(rl: RateLimit) -> Callable[..., Awaitable[None]]:
     """Build a FastAPI dependency enforcing ``rl`` with a Redis fixed-window counter."""
 
     async def dependency(request: Request, redis: Annotated[Redis, Depends(get_redis)]) -> None:
         # TODO(Phase 5): "user_or_ip" keys on the session user id once auth exists.
-        subject = client_ip(request, get_settings())
-        now = int(time.time())
-        window_start = now - now % rl.window_s
-        key = f"rl:{rl.name}:{subject}:{window_start}"
-        try:
-            count = int(await redis.incr(key))
-            await redis.expire(key, rl.window_s + 1)
-        except Exception as exc:  # fail open: rate limiting must not take the API down
-            log.warning("rate_limit_redis_error", limit=rl.name, error=type(exc).__name__)
-            return
-        if count > rl.limit:
-            raise RateLimitExceeded(max(1, window_start + rl.window_s - now))
+        await hit(redis, rl, client_ip(request, get_settings()))
 
     return dependency
 
@@ -96,4 +109,8 @@ async def public_cache(response: Response) -> None:
     response.headers["Cache-Control"] = "public, max-age=30"
 
 
-read_rate_limit = rate_limited(READ)
+async def read_rate_limit(request: Request, redis: Annotated[Redis, Depends(get_redis)]) -> None:
+    """The READ limit; also records the caller's IP for upstream-miss accounting."""
+    ip = client_ip(request, get_settings())
+    current_client_ip.set(ip)
+    await hit(redis, READ, ip)

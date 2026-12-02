@@ -17,6 +17,6 @@ USER app
 EXPOSE 8000
 HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=3 \
   CMD ["python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/live', timeout=3).status == 200 else 1)"]
-# The api is only reachable on the internal compose network behind Caddy (no published
-# port), so trusting X-Forwarded-* from any peer is acceptable here.
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips=*"]
+# Uvicorn's proxy-header handling is deliberately OFF: app.api.limits.client_ip() is the only
+# place that interprets forwarding headers, and it honours them only from trusted peers.
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

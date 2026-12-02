@@ -14,12 +14,22 @@ Priority = Literal["interactive", "scheduled"]
 
 RATE_KEY = "cg:ratelimit"
 BUDGET_TTL_S = 40 * 24 * 3600
-SCHEDULED_TOTAL_FRACTION = 0.8
+HOUR_TTL_S = 2 * 3600
 INTERACTIVE_TOTAL_FRACTION = 0.98
 
 
 class UpstreamBudgetExceeded(Exception):  # noqa: N818
-    """Raised when the rate limiter or monthly budget refuses an upstream call."""
+    """Raised when the rate limiter or a budget cap refuses an upstream call."""
+
+
+class ClientUpstreamQuotaExceeded(UpstreamBudgetExceeded):
+    """One client IP used up its upstream-miss allowance (see ``api.limits.UPSTREAM_MISS``).
+    A subclass of the budget error so every existing degradation path catches it; at the
+    route level it maps to 429 with ``Retry-After``."""
+
+    def __init__(self, retry_after: int) -> None:
+        super().__init__("client upstream quota exceeded")
+        self.retry_after = retry_after
 
 
 # KEYS[1]=zset, ARGV: now (s), window (s), limit, member
@@ -85,42 +95,90 @@ def _utcnow() -> datetime:
     return datetime.now(UTC)
 
 
+# KEYS: all, scheduled, interactive (month), interactive (hour)
+# ARGV: priority, scheduled cap, interactive month cap, interactive hour cap, month ttl, hour ttl
+# Check and increment in one atomic step. Returns 1 when the call is reserved, else 0.
+_RESERVE_LUA = """
+local function count(key) return tonumber(redis.call('GET', key) or '0') end
+if ARGV[1] == 'scheduled' then
+  if count(KEYS[2]) >= tonumber(ARGV[2]) then return 0 end
+  redis.call('INCR', KEYS[2])
+  redis.call('EXPIRE', KEYS[2], tonumber(ARGV[5]))
+else
+  if count(KEYS[3]) >= tonumber(ARGV[3]) then return 0 end
+  if count(KEYS[4]) >= tonumber(ARGV[4]) then return 0 end
+  redis.call('INCR', KEYS[3])
+  redis.call('EXPIRE', KEYS[3], tonumber(ARGV[5]))
+  redis.call('INCR', KEYS[4])
+  redis.call('EXPIRE', KEYS[4], tonumber(ARGV[6]))
+end
+redis.call('INCR', KEYS[1])
+redis.call('EXPIRE', KEYS[1], tonumber(ARGV[5]))
+return 1
+"""
+
+
 class BudgetGuard:
+    """Monthly and hourly call budget.
+
+    Scheduled calls are refused only at ``scheduled_cap``. Interactive calls are refused once
+    the interactive month count reaches ``98% of budget - scheduled_cap`` (so interactive
+    traffic can never starve the scheduled allowance) or the hourly interactive cap is hit.
+    """
+
     def __init__(
         self,
         redis: Redis,
         monthly_budget: int,
         scheduled_cap: int,
+        interactive_hourly_cap: int = 1500,
         clock: Callable[[], datetime] = _utcnow,
     ) -> None:
         self._redis = redis
         self._budget = monthly_budget
         self._scheduled_cap = scheduled_cap
+        self._hourly_cap = interactive_hourly_cap
         self._clock = clock
 
-    def _keys(self) -> tuple[str, str]:
-        month = self._clock().astimezone(UTC).strftime("%Y-%m")
-        return f"cg:budget:all:{month}", f"cg:budget:scheduled:{month}"
+    @property
+    def interactive_monthly_cap(self) -> int:
+        return math.floor(INTERACTIVE_TOTAL_FRACTION * self._budget) - self._scheduled_cap
+
+    def _keys(self) -> tuple[str, str, str, str]:
+        now = self._clock().astimezone(UTC)
+        month = now.strftime("%Y-%m")
+        hour = now.strftime("%Y-%m-%dT%H")
+        return (
+            f"cg:budget:all:{month}",
+            f"cg:budget:scheduled:{month}",
+            f"cg:budget:interactive:{month}",
+            f"cg:budget:interactive:{hour}",
+        )
 
     async def usage(self) -> dict[str, int]:
-        all_key, sched_key = self._keys()
-        a, s = await self._redis.mget([all_key, sched_key])
-        return {"all": int(a or 0), "scheduled": int(s or 0)}
+        all_key, sched_key, inter_key, _ = self._keys()
+        a, s, i = await self._redis.mget([all_key, sched_key, inter_key])
+        return {"all": int(a or 0), "scheduled": int(s or 0), "interactive": int(i or 0)}
 
     async def allow(self, priority: Priority) -> bool:
-        u = await self.usage()
+        """Read-only check (job pre-flight). Use ``reserve`` to actually take a slot."""
+        all_key, sched_key, inter_key, hour_key = self._keys()
+        s, m, h = await self._redis.mget([sched_key, inter_key, hour_key])
         if priority == "scheduled":
-            return u["scheduled"] < self._scheduled_cap and u["all"] < math.floor(
-                SCHEDULED_TOTAL_FRACTION * self._budget
-            )
-        return u["all"] < math.floor(INTERACTIVE_TOTAL_FRACTION * self._budget)
+            return int(s or 0) < self._scheduled_cap
+        return int(m or 0) < self.interactive_monthly_cap and int(h or 0) < self._hourly_cap
 
-    async def record(self, priority: Priority) -> None:
-        all_key, sched_key = self._keys()
-        pipe = self._redis.pipeline()
-        pipe.incr(all_key)
-        pipe.expire(all_key, BUDGET_TTL_S)
-        if priority == "scheduled":
-            pipe.incr(sched_key)
-            pipe.expire(sched_key, BUDGET_TTL_S)
-        await pipe.execute()
+    async def reserve(self, priority: Priority) -> bool:
+        """Atomically check the caps and count one upstream call. False means refused."""
+        res: Any = await self._redis.eval(
+            _RESERVE_LUA,
+            4,
+            *self._keys(),
+            priority,
+            str(self._scheduled_cap),
+            str(self.interactive_monthly_cap),
+            str(self._hourly_cap),
+            str(BUDGET_TTL_S),
+            str(HOUR_TTL_S),
+        )
+        return int(res) == 1

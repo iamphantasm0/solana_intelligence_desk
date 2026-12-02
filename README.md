@@ -38,7 +38,7 @@ itself; to run them by hand:
 
 ```bash
 cd backend
-TEST_DATABASE_URL=postgresql+asyncpg://sid:sid@localhost:5432/sid_test uv run pytest -q
+TEST_DATABASE_URL=postgresql+asyncpg://sid:sid@127.0.0.1:5432/sid_test uv run pytest -q
 ```
 
 Quality gates (replace CI, run before merging):

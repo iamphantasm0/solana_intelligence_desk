@@ -25,9 +25,16 @@ MARKETS_IDS_MAX = 50
 MAX_RETRIES = 3
 BACKOFF_S = (1.0, 2.0, 4.0)
 MAX_429_SLEEP_S = 60.0
+INTERACTIVE_ATTEMPTS = 2
+INTERACTIVE_MAX_SLEEP_S = 2.0
 TIMEOUT_S = 10.0
 NETWORK = "/onchain/networks/solana"
 _RESET_FORMAT = "%Y-%m-%d %H:%M:%S %z"
+
+
+def normalise_query(query: str) -> str:
+    """Strip, lowercase and collapse spaces so case/spacing variants share one cache entry."""
+    return " ".join(query.lower().split())
 
 
 def _utcnow() -> datetime:
@@ -79,8 +86,10 @@ class CoinGeckoClient:
     ) -> Any:
         url = f"{self._base}{path}"
         headers = {"x-cg-pro-api-key": self._key.get_secret_value(), "accept": "application/json"}
-        for attempt in range(MAX_RETRIES + 1):
-            if not await self._budget.allow(priority):
+        # Interactive callers are waiting on a response: two attempts, short sleeps.
+        last = (INTERACTIVE_ATTEMPTS if priority == "interactive" else MAX_RETRIES + 1) - 1
+        for attempt in range(last + 1):
+            if not await self._budget.reserve(priority):
                 log.warning("cg_budget_refused", endpoint=name, priority=priority)
                 raise UpstreamBudgetExceeded(f"budget exhausted for {priority}")
             await self._limiter.acquire()
@@ -89,7 +98,6 @@ class CoinGeckoClient:
             try:
                 resp = await self._http.get(url, params=params, headers=headers, timeout=TIMEOUT_S)
             except httpx.TransportError:
-                await self._budget.record(priority)
                 log.warning(
                     "cg_request",
                     endpoint=name,
@@ -98,7 +106,6 @@ class CoinGeckoClient:
                 )
                 delay = self._backoff(attempt)
             else:
-                await self._budget.record(priority)
                 log.info(
                     "cg_request",
                     endpoint=name,
@@ -115,8 +122,10 @@ class CoinGeckoClient:
                     delay = self._backoff(attempt)
                 else:
                     raise UpstreamBadRequest(name, resp.status_code)
-            if attempt == MAX_RETRIES:
+            if attempt == last:
                 break
+            if priority == "interactive":
+                delay = min(delay, INTERACTIVE_MAX_SLEEP_S)
             await self._sleep(delay)
         raise UpstreamUnavailable(name)
 
@@ -126,6 +135,7 @@ class CoinGeckoClient:
         path: str,
         params: dict[str, Any] | None,
         priority: Priority,
+        force: bool = False,
     ) -> Cached[Any]:
         key_params = {"path": path, **(params or {})}
         return await cached_fetch(
@@ -134,13 +144,17 @@ class CoinGeckoClient:
             key_params,
             lambda: self._get(policy, path, params, priority),
             clock=self._clock,
+            priority=priority,
+            force=force,
         )
 
     # -- registry / markets ------------------------------------------------------------------
 
-    async def coins_list(self, priority: Priority = "interactive") -> Cached[Any]:
+    async def coins_list(
+        self, priority: Priority = "interactive", *, force: bool = False
+    ) -> Cached[Any]:
         return await self._cached(
-            "coins_list", "/coins/list", {"include_platform": "true"}, priority
+            "coins_list", "/coins/list", {"include_platform": "true"}, priority, force
         )
 
     async def coins_markets_category(
@@ -148,6 +162,8 @@ class CoinGeckoClient:
         category: str = "solana-ecosystem",
         per_page: int = 100,
         priority: Priority = "interactive",
+        *,
+        force: bool = False,
     ) -> Cached[Any]:
         params = {
             "vs_currency": "usd",
@@ -155,15 +171,17 @@ class CoinGeckoClient:
             "per_page": per_page,
             "price_change_percentage": "24h,7d",
         }
-        return await self._cached("coins_markets_category", "/coins/markets", params, priority)
+        return await self._cached(
+            "coins_markets_category", "/coins/markets", params, priority, force
+        )
 
     async def coins_markets_ids(
-        self, ids: Sequence[str], priority: Priority = "interactive"
+        self, ids: Sequence[str], priority: Priority = "interactive", *, force: bool = False
     ) -> Cached[Any]:
         if len(ids) > MARKETS_IDS_MAX:
             raise ValueError(f"at most {MARKETS_IDS_MAX} ids per call")
         params = {"vs_currency": "usd", "ids": ",".join(ids)}
-        return await self._cached("coins_markets_ids", "/coins/markets", params, priority)
+        return await self._cached("coins_markets_ids", "/coins/markets", params, priority, force)
 
     async def onchain_tokens_multi(
         self,
@@ -171,12 +189,13 @@ class CoinGeckoClient:
         *,
         watch: bool = False,
         priority: Priority = "interactive",
+        force: bool = False,
     ) -> Cached[Any]:
         if len(addresses) > MULTI_MAX_ADDRESSES:
             raise ValueError(f"at most {MULTI_MAX_ADDRESSES} addresses per call")
         path = f"{NETWORK}/tokens/multi/{','.join(addresses)}"
         name = "onchain_tokens_multi_watch" if watch else "onchain_tokens_multi"
-        return await self._cached(name, path, {"include": "top_pools"}, priority)
+        return await self._cached(name, path, {"include": "top_pools"}, priority, force)
 
     async def market_chart(
         self,
@@ -252,12 +271,12 @@ class CoinGeckoClient:
     # -- search / health ---------------------------------------------------------------------
 
     async def search(self, query: str, priority: Priority = "interactive") -> Cached[Any]:
-        return await self._cached("search", "/search", {"query": query}, priority)
+        return await self._cached("search", "/search", {"query": normalise_query(query)}, priority)
 
     async def onchain_search_pools(
         self, query: str, priority: Priority = "interactive"
     ) -> Cached[Any]:
-        params = {"query": query, "network": "solana"}
+        params = {"query": normalise_query(query), "network": "solana"}
         return await self._cached("onchain_search_pools", "/onchain/search/pools", params, priority)
 
     async def ping(self, priority: Priority = "interactive") -> bool:
@@ -271,7 +290,12 @@ class CoinGeckoClient:
 
 def build_client(settings: Settings, redis: Redis, http: httpx.AsyncClient) -> CoinGeckoClient:
     limiter = RateLimiter(redis, settings.CG_RATE_LIMIT_PER_MIN)
-    budget = BudgetGuard(redis, settings.CG_MONTHLY_BUDGET, settings.CG_SCHEDULED_MONTHLY_CAP)
+    budget = BudgetGuard(
+        redis,
+        settings.CG_MONTHLY_BUDGET,
+        settings.CG_SCHEDULED_MONTHLY_CAP,
+        settings.CG_INTERACTIVE_HOURLY_CAP,
+    )
     return CoinGeckoClient(http, settings, limiter, budget, redis)
 
 

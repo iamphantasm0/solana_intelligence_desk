@@ -6,7 +6,12 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from app.api.limits import RateLimitExceeded
-from app.coingecko import UpstreamBadRequest, UpstreamBudgetExceeded, UpstreamUnavailable
+from app.coingecko import (
+    ClientUpstreamQuotaExceeded,
+    UpstreamBadRequest,
+    UpstreamBudgetExceeded,
+    UpstreamUnavailable,
+)
 
 log = structlog.get_logger(__name__)
 
@@ -51,6 +56,11 @@ async def _rate_limited(_: Request, exc: Exception) -> JSONResponse:
     return _err(429, "rate_limited", {"Retry-After": str(exc.retry_after)})
 
 
+async def _client_quota(_: Request, exc: Exception) -> JSONResponse:
+    assert isinstance(exc, ClientUpstreamQuotaExceeded)
+    return _err(429, "rate_limited", {"Retry-After": str(exc.retry_after)})
+
+
 async def _internal(request: Request, exc: Exception) -> JSONResponse:
     log.error("unhandled_exception", path=request.url.path, error=type(exc).__name__)
     return _err(500, "internal_error")
@@ -59,6 +69,7 @@ async def _internal(request: Request, exc: Exception) -> JSONResponse:
 def install_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(UpstreamUnavailable, _unavailable)
     app.add_exception_handler(UpstreamBudgetExceeded, _unavailable)
+    app.add_exception_handler(ClientUpstreamQuotaExceeded, _client_quota)
     app.add_exception_handler(UpstreamBadRequest, _bad_request)
     app.add_exception_handler(NotFound, _not_found)
     app.add_exception_handler(RateLimitExceeded, _rate_limited)

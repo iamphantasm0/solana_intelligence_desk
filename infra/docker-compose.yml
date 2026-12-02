@@ -77,7 +77,12 @@ services:
     <<: *restart
     image: postgres:16-alpine
     mem_limit: 512m
-    env_file: ${SID_ENV_FILE:-/opt/sid/.env}
+    # Only the three POSTGRES_* values, interpolated from `--env-file /opt/sid/.env` (deploy.sh
+    # passes it); the rest of .env (API keys) is not exposed to this container.
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: ${POSTGRES_DB:?}
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -90,10 +95,10 @@ services:
     <<: *restart
     image: redis:7-alpine
     mem_limit: 256m
-    # Mostly a rebuildable cache, so cap memory and evict least-recently-used keys.
-    # SIWS nonces and sessions also live here; LRU eviction of a session only means
-    # the user has to sign in again.
-    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "200mb", "--maxmemory-policy", "allkeys-lru"]
+    # Mostly a rebuildable cache, so cap memory. volatile-ttl evicts only keys that have a TTL
+    # (soonest-expiring first), so keys without one (arq queues) and long-TTL budget counters go
+    # last. Every cache entry sets a TTL. Evicting a session only means signing in again.
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "200mb", "--maxmemory-policy", "volatile-ttl"]
     volumes:
       - redisdata:/data
     healthcheck:

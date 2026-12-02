@@ -150,11 +150,15 @@ scripts/check.sh --fast       # skip frontend build and gitleaks
 scripts/check.sh --no-docker  # skip gitleaks
 ```
 
-Integration tests run only if Postgres answers on `127.0.0.1:5432`, and only against the separate `sid_test` database (`TEST_DATABASE_URL=postgresql+asyncpg://sid:sid@localhost:5432/sid_test`). `check.sh` creates it when missing; a fresh dev volume also creates it from `infra/postgres-init/`. The test suite exits with an error if the database name does not end in `_test`, because the migration test downgrades to base. Regenerate the committed OpenAPI file after API changes:
+Integration tests run only if Postgres answers on `127.0.0.1:5432`, and only against the separate `sid_test` database (`TEST_DATABASE_URL=postgresql+asyncpg://sid:sid@127.0.0.1:5432/sid_test`). `check.sh` creates it when missing; a fresh dev volume also creates it from `infra/postgres-init/`. The test suite exits with an error if the database name does not end in `_test`, because the migration test downgrades to base. Regenerate the committed OpenAPI file after API changes:
 
 ```bash
 cd backend && uv run python scripts/export_openapi.py ../frontend/src/lib/api/openapi.json
 ```
+
+## Client IP and proxy trust
+
+The api's `client_ip()` is the only code that interprets forwarding headers (uvicorn's `--proxy-headers` is off). It takes the first `X-Forwarded-For` value, and only when the direct peer is in `TRUSTED_PROXY_HOSTS` (loopback and the docker bridge). `infra/caddy/sid.caddy` sets `header_up X-Forwarded-For {remote_host}` so the header is always the real peer, whatever the shared Caddy's global `trusted_proxies` say. In Phase 2 the web container is also a trusted peer: Next.js server-side fetches to the api must forward the incoming request's client IP as `X-Forwarded-For`, otherwise all SSR traffic shares one READ rate-limit bucket.
 
 ## Backups (Task 3.3)
 

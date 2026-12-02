@@ -323,6 +323,18 @@
       },
       "Page_TokenRow_": {
         "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/TokenRow"
@@ -337,6 +349,11 @@
           "per_page": {
             "title": "Per Page",
             "type": "integer"
+          },
+          "stale": {
+            "default": false,
+            "title": "Stale",
+            "type": "boolean"
           },
           "total": {
             "title": "Total",

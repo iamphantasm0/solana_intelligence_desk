@@ -66,7 +66,7 @@ step "backend: pytest"
 if db_up; then
   ensure_test_db
   echo "127.0.0.1:5432 answers: running integration tests too (database sid_test)"
-  (cd backend && TEST_DATABASE_URL="postgresql+asyncpg://sid:sid@localhost:5432/sid_test" uv run pytest -q)
+  (cd backend && TEST_DATABASE_URL="postgresql+asyncpg://sid:sid@127.0.0.1:5432/sid_test" uv run pytest -q)
 else
   echo "127.0.0.1:5432 not answering: integration tests will be skipped"
   echo "(start the datastores: docker compose -f infra/docker-compose.yml -f infra/docker-compose.dev.yml up -d postgres redis)"

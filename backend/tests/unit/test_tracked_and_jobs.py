@@ -54,6 +54,23 @@ async def test_onchain_batches_respect_measured_limit() -> None:
     assert all(s <= 50 for s in sizes)
 
 
+async def test_scheduled_job_bypasses_fresh_cache() -> None:
+    client, _redis, settings, _http = make_client()
+    mints = [mint(i) for i in range(3)]
+    market = re.compile(rf"^{re.escape(BASE)}/coins/markets")
+    with respx.mock(assert_all_called=False) as router:
+        onchain_route = router.get(url__regex=MULTI_RE).mock(
+            return_value=Response(200, json={"data": [], "included": []})
+        )
+        market_route = router.get(url__regex=market).mock(return_value=Response(200, json=[]))
+        for _ in range(2):  # a second run inside the fresh TTL must still hit upstream
+            await build_onchain_items("core", client, mints)
+            await tracked.build_market_items("core", client, {"c1": mints[0]}, settings)
+            await tracked.build_market_items("watch", client, {"c1": mints[0]}, settings)
+    assert onchain_route.call_count == 2
+    assert market_route.call_count == 4
+
+
 async def test_multi_missing_addresses_yield_null_onchain() -> None:
     client, redis, _settings, _http = make_client()
     raw = load_fixture("onchain_tokens_multi_top_pools")
@@ -140,7 +157,7 @@ async def test_jobs_skip_when_scheduled_budget_exhausted() -> None:
     client, redis, settings, _http = make_client()
     budget = make_budget(redis, settings)
     for _ in range(3):
-        await budget.record("scheduled")
+        assert await budget.reserve("scheduled")
     capped = make_settings(CG_SCHEDULED_MONTHLY_CAP=3)
     ctx = {
         "settings": capped,

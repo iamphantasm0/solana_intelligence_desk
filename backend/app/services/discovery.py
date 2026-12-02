@@ -1,14 +1,14 @@
 """Token discovery over the tracked core rows (no upstream calls)."""
 
 from collections.abc import Callable
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Literal
 
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.schemas import Page, TokenRow
-from app.services.tracked import load_tokens, read_tracked
+from app.services.tracked import load_tokens, read_tracked, tracked_age, tracked_is_stale
 
 # volume_vs_median and dex_vol_liq arrive with the indicators in Phase 3.
 SortKey = Literal["market_cap", "volume_24h", "change_24h"]
@@ -41,6 +41,13 @@ async def list_tokens(
     present.sort(key=lambda r: key(r) or 0.0, reverse=order == "desc")
     ordered = present + missing
     start = (page - 1) * per_page
+    now = now or datetime.now(UTC)
+    market_at = (await tracked_age(redis, "core"))["market"]
     return Page[TokenRow](
-        items=ordered[start : start + per_page], page=page, per_page=per_page, total=len(ordered)
+        items=ordered[start : start + per_page],
+        page=page,
+        per_page=per_page,
+        total=len(ordered),
+        as_of=market_at,
+        stale=market_at is not None and tracked_is_stale("core", "market", market_at, now),
     )

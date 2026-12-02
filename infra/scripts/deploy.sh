@@ -37,6 +37,9 @@ env_value() {
   grep -E "^$1=" "$ENV_FILE" | tail -n 1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//' || true
 }
 
+exec 9>"$SID_DIR/.deploy.lock"
+flock -n 9 || die "another deploy is running"
+
 # --- guards ------------------------------------------------------------------------------
 [ "$PROJECT" = sid ] || die "compose project must be 'sid'"
 [ "$(pwd -P)" = "$APP_DIR" ] || die "run from $APP_DIR (currently $(pwd -P))"
@@ -120,7 +123,7 @@ IMAGE_TAG="$SHA" compose run --rm migrate
 # Steps 4-5 share one condition: a failed or partial `up` must reach the rollback below
 # instead of exiting via set -e and leaving a half-replaced stack.
 log "step 4/5: start services; step 5/5: wait for readiness (up to ${READY_TIMEOUT_S}s)"
-if IMAGE_TAG="$SHA" compose up -d --remove-orphans && wait_ready; then
+if IMAGE_TAG="$SHA" compose up -d --no-build --remove-orphans && wait_ready; then
   printf '%s\n' "$SHA" > "$LAST_GOOD_FILE"
   log "deploy of $SHA succeeded; recorded in $LAST_GOOD_FILE"
   prune_images
@@ -136,17 +139,19 @@ if IMAGE_TAG="$SHA" compose up -d --remove-orphans && wait_ready; then
 fi
 
 log "readiness failed for $SHA"
-if [ -n "$prev" ]; then
+if [ -z "$prev" ]; then
+  log "no previous good sha recorded; nothing to roll back to"
+elif ! docker image inspect "sid-api:$prev" >/dev/null 2>&1 || ! docker image inspect "sid-web:$prev" >/dev/null 2>&1; then
+  log "ERROR: images sid-api:$prev and/or sid-web:$prev are missing locally; SKIPPING rollback (it never builds). Redeploy the old ref by hand: infra/scripts/deploy.sh $prev"
+else
   # No down-migration: schema changes are expand-only, so the previous image runs
-  # fine against the already-migrated database.
+  # fine against the already-migrated database. Never build here: use the existing images.
   log "rolling back to $prev"
-  IMAGE_TAG="$prev" compose up -d || log "rollback 'compose up' failed"
+  IMAGE_TAG="$prev" compose up -d --no-build --pull never || log "rollback 'compose up' failed"
   if wait_ready; then
     log "rollback to $prev is healthy"
   else
     log "rollback to $prev is NOT healthy; manual intervention needed"
   fi
-else
-  log "no previous good sha recorded; nothing to roll back to"
 fi
 exit 1

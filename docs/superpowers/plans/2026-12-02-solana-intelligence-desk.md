@@ -92,7 +92,7 @@ It does **not** check nonce single-use, expiry, chain policy, or off-chain envel
 
 - CoinGecko Pro base `https://pro-api.coingecko.com/api/v3`, header `x-cg-pro-api-key`. The key lives only in server `.env`. It is never in the repo, CI, frontend bundle, logs or responses (§7, §11).
 - On-chain network id `solana`. SOL = CoinGecko id `solana` = wSOL mint `So11111111111111111111111111111111111111112`.
-- Analyst plan: 500 calls/min, 500,000 calls/month. The app limiter uses `CG_RATE_LIMIT_PER_MIN=400`. Scheduled calls have their own enforced monthly cap, `CG_SCHEDULED_MONTHLY_CAP=30000`.
+- Analyst plan: 500 calls/min, 500,000 calls/month. The app limiter uses `CG_RATE_LIMIT_PER_MIN=400`. Scheduled calls have their own enforced monthly cap, `CG_SCHEDULED_MONTHLY_CAP=30000`, which interactive traffic can never consume (interactive stops at 98% of the budget minus that cap), and interactive calls also have an hourly cap, `CG_INTERACTIVE_HOURLY_CAP=1500`.
 - No raw pass-through proxy to CoinGecko. Only normalised views. Canonical rate limits are in the API contract.
 - "Data provided by CoinGecko" with link and logo on every page with its data ([attribution guide](https://brand.coingecko.com/resources/attribution-guide)). On-chain widgets add "On-chain data via GeckoTerminal (CoinGecko API)".
 - Indicators are labelled **Analysis**, defined on `/methodology` (`METHODOLOGY_VERSION = "1.0"`), and never safety or investment signals (§6.3). Footer reads "Not financial advice".
@@ -309,7 +309,7 @@ Goal: frontend and API live behind Caddy with CI/CD. **Nothing else.** Infra pol
 
 ### Task 1.1: Rate limiter + budget guards
 **Files:** `backend/app/coingecko/ratelimit.py`.
-**Interfaces:** `RateLimiter.acquire()` (Redis 60 s sliding window; waits up to 10 s, else raises `UpstreamBudgetExceeded`). `BudgetGuard.allow(priority) -> bool`, `BudgetGuard.record(priority)`: counters `all` and `scheduled`. Scheduled is refused at `CG_SCHEDULED_MONTHLY_CAP` or at 80% of `all`. Interactive is refused at 98% of `all`.
+**Interfaces:** `RateLimiter.acquire()` (Redis 60 s sliding window; waits up to 10 s, else raises `UpstreamBudgetExceeded`). `BudgetGuard.reserve(priority) -> bool` (atomic check-and-count; `allow` is a read-only pre-flight): counters `all`, `scheduled`, `interactive` plus an hourly interactive counter. Scheduled is refused only at `CG_SCHEDULED_MONTHLY_CAP`. Interactive is refused at `98% of CG_MONTHLY_BUDGET - CG_SCHEDULED_MONTHLY_CAP` or at `CG_INTERACTIVE_HOURLY_CAP` per hour.
 - [ ] Tests: `test_allows_up_to_limit_then_waits`, `test_scheduled_blocked_at_scheduled_cap`, `test_scheduled_blocked_at_80pct_total`, `test_interactive_allowed_until_98pct`, `test_budget_keys_roll_monthly`.
 
 ### Task 1.2: CoinGecko client with per-endpoint stale policy
@@ -382,7 +382,7 @@ Goal: frontend and API live behind Caddy with CI/CD. **Nothing else.** Infra pol
 
 ### Task 2.1: Shell, API client, formatting, attribution
 **Files:** `src/lib/api/{schema.d.ts,server.ts,client.ts}`, `src/lib/format.ts`, `src/components/layout/{Header,Footer,SearchBox}.tsx`, `src/components/attribution/CoinGeckoAttribution.tsx`, `src/components/data/{AsOfBadge,MetricValue,ChangePill,DataTable,Unavailable}.tsx`, `src/app/{layout.tsx,methodology/page.tsx}`, `public/brand/`.
-**Interfaces:** `apiServer<T>(path, {revalidate=30})`, `apiClient`, `formatUsd|formatPct|formatCompact(n|null)`, `<CoinGeckoAttribution variant onchain?>`, `<AsOfBadge asOf stale>`, `<Unavailable reason lastUpdated?>`.
+**Interfaces:** `apiServer<T>(path, {revalidate=30})` (SSR fetches must forward the incoming request's client IP as `X-Forwarded-For`: the web container is a trusted peer, so otherwise all SSR traffic shares one READ rate-limit bucket), `apiClient`, `formatUsd|formatPct|formatCompact(n|null)`, `<CoinGeckoAttribution variant onchain?>`, `<AsOfBadge asOf stale>`, `<Unavailable reason lastUpdated?>`.
 - [ ] Vitest: `format.test.ts` (null, `NaN` and `Infinity` → `—`; `1234567 → $1.23M`), `AsOfBadge.test.tsx`, `Unavailable.test.tsx`, `Attribution.test.tsx`.
 
 ### Task 2.2: Overview `/` + discovery `/discover`

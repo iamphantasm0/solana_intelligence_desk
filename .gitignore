@@ -190,3 +190,6 @@ next-env.d.ts
 .pnpm-store/
 playwright-report/
 test-results/
+
+# Dev-only compose defaults (no secrets), see infra/.env
+!infra/.env

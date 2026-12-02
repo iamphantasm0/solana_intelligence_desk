@@ -101,7 +101,7 @@ async def test_retries_on_429_honouring_ratelimit_reset(env: Env, mock: respx.Mo
     route = mock.get("/ping").mock(
         side_effect=[throttled(), httpx.Response(200, json=load_fixture("ping"))]
     )
-    assert await env.client.ping() is True
+    assert await env.client.ping("scheduled") is True
     assert route.call_count == 2
     # now = 18:08:44, x-ratelimit-reset = 18:09:00
     assert env.sleeps == [16.0]
@@ -113,7 +113,7 @@ async def test_429_reset_sleep_capped_at_60s(env: Env, mock: respx.MockRouter) -
         429, headers={"x-ratelimit-reset": "2026-12-02 19:00:00 +0000"}, text="Throttled"
     )
     mock.get("/ping").mock(side_effect=[resp, httpx.Response(200, json={})])
-    await env.client.ping()
+    await env.client.ping("scheduled")
     assert env.sleeps == [60.0]
 
 
@@ -125,7 +125,7 @@ async def test_429_without_reset_header_uses_backoff(env: Env, mock: respx.MockR
             httpx.Response(200, json={}),
         ]
     )
-    assert await env.client.ping() is True
+    assert await env.client.ping("scheduled") is True
     assert len(env.sleeps) == 2
     assert 1.0 <= env.sleeps[0] <= 1.25
     assert 2.0 <= env.sleeps[1] <= 2.5
@@ -134,10 +134,49 @@ async def test_429_without_reset_header_uses_backoff(env: Env, mock: respx.MockR
 async def test_retries_exhausted_raises_unavailable(env: Env, mock: respx.MockRouter) -> None:
     route = mock.get("/coins/list").respond(503, text="oops")
     with pytest.raises(UpstreamUnavailable) as ei:
-        await env.client.coins_list()
+        await env.client.coins_list("scheduled")
     assert str(ei.value) == "coins_list"
     assert route.call_count == 4
     assert len(env.sleeps) == 3
+
+
+async def test_interactive_makes_two_attempts_with_capped_sleep(
+    env: Env, mock: respx.MockRouter
+) -> None:
+    route = mock.get("/coins/list").respond(503, text="oops")
+    with pytest.raises(UpstreamUnavailable):
+        await env.client.coins_list()
+    assert route.call_count == 2
+    assert len(env.sleeps) == 1 and env.sleeps[0] <= 2.0
+
+
+async def test_interactive_429_sleep_capped_at_2s(env: Env, mock: respx.MockRouter) -> None:
+    route = mock.get("/ping").mock(side_effect=[throttled(), httpx.Response(200, json={})])
+    assert await env.client.ping() is True  # reset header says 16 s; interactive waits 2 s
+    assert route.call_count == 2
+    assert env.sleeps == [2.0]
+
+
+async def test_search_cache_key_case_insensitive(env: Env, mock: respx.MockRouter) -> None:
+    route = mock.get("/search").respond(200, json=load_fixture("search_jup"))
+    await env.client.search("Jup  Ag")
+    await env.client.search("  jup ag ")
+    await env.client.search("JUP AG")
+    assert route.call_count == 1
+    assert route.calls.last.request.url.params["query"] == "jup ag"
+    pools = mock.get("/onchain/search/pools").respond(200, json={})
+    await env.client.onchain_search_pools("BONK")
+    await env.client.onchain_search_pools(" bonk")
+    assert pools.call_count == 1
+
+
+async def test_scheduled_force_bypasses_fresh_cache(env: Env, mock: respx.MockRouter) -> None:
+    route = mock.get("/coins/list").respond(200, json=[])
+    await env.client.coins_list("scheduled", force=True)
+    await env.client.coins_list("scheduled", force=True)
+    assert route.call_count == 2
+    await env.client.coins_list("interactive")  # served from what the forced call stored
+    assert route.call_count == 2
 
 
 async def test_transport_error_retried(env: Env, mock: respx.MockRouter) -> None:
@@ -198,7 +237,8 @@ async def test_multi_rejects_more_than_50(env: Env, mock: respx.MockRouter) -> N
 
 async def test_budget_refusal_raises_without_http_call(env: Env, mock: respx.MockRouter) -> None:
     route = mock.get(url__regex=r".*").respond(200, json={})
-    await env.redis.set(f"cg:budget:all:{env.month}", int(0.98 * env.settings.CG_MONTHLY_BUDGET))
+    cap = int(0.98 * env.settings.CG_MONTHLY_BUDGET) - env.settings.CG_SCHEDULED_MONTHLY_CAP
+    await env.redis.set(f"cg:budget:interactive:{env.month}", cap)
     with pytest.raises(UpstreamUnavailable):  # nothing cached: surfaces as unavailable
         await env.client.search("x")
     with pytest.raises(UpstreamBudgetExceeded):
@@ -282,7 +322,13 @@ async def test_policies_cover_every_client_method(env: Env, mock: respx.MockRout
     await env.redis.flushall()
     await env.client.ping()
     keys = [k.decode() async for k in env.redis.scan_iter("cg:*")]
-    assert sorted(keys) == [f"cg:budget:all:{env.month}", "cg:ratelimit"]
+    hour = env.now.strftime("%Y-%m-%dT%H")
+    assert sorted(keys) == [
+        f"cg:budget:all:{env.month}",
+        f"cg:budget:interactive:{env.month}",
+        f"cg:budget:interactive:{hour}",
+        "cg:ratelimit",
+    ]
 
 
 async def test_key_never_in_error_response(env: Env, mock: respx.MockRouter) -> None:
@@ -300,7 +346,7 @@ async def test_key_never_in_error_response(env: Env, mock: respx.MockRouter) -> 
                 await call()
             except Exception as e:
                 errors.append(e)
-        await env.redis.set(f"cg:budget:all:{env.month}", 10**9)
+        await env.redis.set(f"cg:budget:interactive:{env.month}", 10**9)
         with pytest.raises(UpstreamBudgetExceeded) as bi:
             await env.client._get("x", "/x", None, "interactive")
         errors.append(bi.value)

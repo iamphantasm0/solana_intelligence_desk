@@ -110,13 +110,15 @@ async def build_market_items(
     if set_name == "core":
         responses = [
             await client.coins_markets_category(
-                per_page=settings.CORE_SET_SIZE, priority="scheduled"
+                per_page=settings.CORE_SET_SIZE, priority="scheduled", force=True
             )
         ]
     else:
         ids = list(id_to_mint)
         responses = [
-            await client.coins_markets_ids(ids[i : i + MARKETS_IDS_MAX], priority="scheduled")
+            await client.coins_markets_ids(
+                ids[i : i + MARKETS_IDS_MAX], priority="scheduled", force=True
+            )
             for i in range(0, len(ids), MARKETS_IDS_MAX)
         ]
     built_at = _utcnow()
@@ -140,7 +142,7 @@ async def build_onchain_items(
     for i in range(0, len(mints), MULTI_MAX_ADDRESSES):
         batch = list(mints[i : i + MULTI_MAX_ADDRESSES])
         res = await client.onchain_tokens_multi(
-            batch, watch=set_name == "watch", priority="scheduled"
+            batch, watch=set_name == "watch", priority="scheduled", force=True
         )
         built_at = min(built_at, res.as_of)
         wanted = set(batch)

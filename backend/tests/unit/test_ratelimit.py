@@ -1,3 +1,4 @@
+import asyncio
 from datetime import UTC, datetime
 
 import fakeredis
@@ -45,43 +46,70 @@ async def test_raises_when_wait_exceeds_max(redis: fakeredis.FakeAsyncRedis) -> 
     assert ft.sleeps == []
 
 
-def _guard(redis: fakeredis.FakeAsyncRedis, now: list[datetime]) -> BudgetGuard:
-    return BudgetGuard(redis, 1000, 100, clock=lambda: now[0])
+def _guard(
+    redis: fakeredis.FakeAsyncRedis, now: list[datetime], hourly: int = 10**6
+) -> BudgetGuard:
+    return BudgetGuard(redis, 1000, 100, hourly, clock=lambda: now[0])
 
 
 async def _bump(g: BudgetGuard, priority: str, n: int) -> None:
     for _ in range(n):
-        await g.record(priority)  # type: ignore[arg-type]
+        assert await g.reserve(priority)  # type: ignore[arg-type]
 
 
 NOW = datetime(2026, 12, 2, 12, 0, tzinfo=UTC)
 
 
-async def test_scheduled_blocked_at_scheduled_cap(redis: fakeredis.FakeAsyncRedis) -> None:
+async def test_scheduled_blocked_only_at_scheduled_cap(redis: fakeredis.FakeAsyncRedis) -> None:
     g = _guard(redis, [NOW])
     await _bump(g, "scheduled", 99)
     assert await g.allow("scheduled")
-    await g.record("scheduled")
+    assert await g.reserve("scheduled")
     assert not await g.allow("scheduled")
+    assert not await g.reserve("scheduled")
     assert await g.allow("interactive")
-    assert await g.usage() == {"all": 100, "scheduled": 100}
+    assert await g.usage() == {"all": 100, "scheduled": 100, "interactive": 0}
 
 
-async def test_scheduled_blocked_at_80pct_total(redis: fakeredis.FakeAsyncRedis) -> None:
+async def test_scheduled_not_limited_by_total_usage(redis: fakeredis.FakeAsyncRedis) -> None:
     g = _guard(redis, [NOW])
-    await _bump(g, "interactive", 799)
+    await _bump(g, "interactive", 880)  # the whole interactive allowance
     assert await g.allow("scheduled")
-    await g.record("interactive")
-    assert not await g.allow("scheduled")
-    assert await g.allow("interactive")
+    await _bump(g, "scheduled", 100)
+    assert (await g.usage())["all"] == 980
 
 
-async def test_interactive_allowed_until_98pct(redis: fakeredis.FakeAsyncRedis) -> None:
+async def test_interactive_cannot_consume_scheduled_reserve(
+    redis: fakeredis.FakeAsyncRedis,
+) -> None:
     g = _guard(redis, [NOW])
-    await _bump(g, "interactive", 979)
+    # interactive cap = floor(0.98 * 1000) - 100 = 880
+    await _bump(g, "interactive", 879)
     assert await g.allow("interactive")
-    await g.record("interactive")
+    assert await g.reserve("interactive")
     assert not await g.allow("interactive")
+    assert not await g.reserve("interactive")
+    assert (await g.usage())["interactive"] == 880
+    await _bump(g, "scheduled", 100)  # the scheduled allowance is still fully available
+
+
+async def test_interactive_hourly_cap(redis: fakeredis.FakeAsyncRedis) -> None:
+    now = [NOW]
+    g = _guard(redis, now, hourly=5)
+    await _bump(g, "interactive", 5)
+    assert not await g.reserve("interactive")
+    assert not await g.allow("interactive")
+    assert await g.reserve("scheduled")  # scheduled ignores the hourly cap
+    assert await redis.exists("cg:budget:interactive:2026-12-02T12") == 1
+    now[0] = datetime(2026, 12, 2, 13, 0, tzinfo=UTC)
+    assert await g.reserve("interactive")
+
+
+async def test_reserve_is_atomic_under_concurrency(redis: fakeredis.FakeAsyncRedis) -> None:
+    g = BudgetGuard(redis, 1000, 10, clock=lambda: NOW)
+    results = await asyncio.gather(*(g.reserve("scheduled") for _ in range(50)))
+    assert results.count(True) == 10
+    assert (await g.usage())["scheduled"] == 10
 
 
 async def test_budget_keys_roll_monthly(redis: fakeredis.FakeAsyncRedis) -> None:
@@ -94,4 +122,4 @@ async def test_budget_keys_roll_monthly(redis: fakeredis.FakeAsyncRedis) -> None
     assert 39 * 86400 < ttl <= 40 * 86400
     now[0] = datetime(2027, 1, 1, 0, 0, tzinfo=UTC)
     assert await g.allow("scheduled")
-    assert await g.usage() == {"all": 0, "scheduled": 0}
+    assert await g.usage() == {"all": 0, "scheduled": 0, "interactive": 0}
