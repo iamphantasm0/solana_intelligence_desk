@@ -283,7 +283,7 @@ Goal: frontend and API live behind Caddy with CI/CD. **Nothing else.** Infra pol
 ### Task 0.3: Compose + Caddy + Alembic baseline
 **Files:** `backend/Dockerfile`, `frontend/Dockerfile` (both non-root), `infra/docker-compose.yml` (caddy, web, api, postgres, redis, migrate), `infra/docker-compose.dev.yml`, `infra/Caddyfile`, `backend/alembic.ini`, `migrations/` with the `tokens` table only. Later tables are added by the tasks that need them, expand-only.
 - [x] Caddyfile: `handle /api/* → api:8000`, `handle → web:3000`, `tls /certs/origin.pem /certs/origin.key` (prod), `trusted_proxies` = Cloudflare ranges. **No CSP yet.** HSTS and nosniff only.
-- [ ] (**pending: Docker Desktop not running on 2 Dec**) `docker compose --env-file infra/dev.env … up --build` locally → page and `/api/v1/health/ready` ok. Test `test_upgrade_downgrade_roundtrip`.
+- [x] `docker compose --env-file infra/dev.env … up --build` locally → page and `/api/v1/health/ready` ok. Test `test_upgrade_downgrade_roundtrip`.
 
 ### Task 0.4: CI + CD + minimal VPS bootstrap
 **Files:** `.github/workflows/{ci,deploy}.yml`, `infra/scripts/{bootstrap-vps,deploy}.sh`, `docs/runbook.md`.
