@@ -32,6 +32,12 @@ class Settings(BaseSettings):
     SIWS_CHAIN_ID: str = "mainnet"
     SESSION_TTL_SECONDS: int = 604800
     ENV: Literal["dev", "test", "prod"] = "dev"
+    # Header carrying the client IP for rate limiting. Use "cf-connecting-ip" if the domain
+    # is Cloudflare-proxied. Extraction itself is implemented in Task 1.4.
+    CLIENT_IP_HEADER: str = "x-forwarded-for"
+    # Proxies allowed to set that header: the host Caddy reaches the api container via the
+    # docker bridge (172.16.0.0/12).
+    TRUSTED_PROXY_HOSTS: list[str] = ["127.0.0.1", "::1", "172.16.0.0/12"]
 
     @field_validator("SIWS_CHAIN_ID")
     @classmethod

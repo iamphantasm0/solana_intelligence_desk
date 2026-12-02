@@ -1,0 +1,23 @@
+# Site block for the SHARED host Caddy (systemd, /etc/caddy/Caddyfile).
+# APPEND this to the end of the host Caddyfile (see docs/runbook.md). Never replace the file
+# and never edit the Cypra blocks. Automatic HTTPS: no tls line, no global options block.
+# Change the hostname if SID uses a different domain (an A record must point at the server first).
+sid.iamphantasm0.xyz {
+	encode zstd gzip
+
+	header {
+		# No includeSubDomains: other apps on this domain use their own subdomains.
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	handle /api/* {
+		reverse_proxy 127.0.0.1:8310
+	}
+
+	handle {
+		reverse_proxy 127.0.0.1:3310
+	}
+}

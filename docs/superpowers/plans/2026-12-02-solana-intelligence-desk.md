@@ -4,9 +4,9 @@
 
 **Goal:** Ship one polished, publicly deployed research workflow on CoinGecko market and on-chain data before 15 Dec 2026: overview → find unusual volume → token research (price, liquidity, pools, indicators) → shareable research report. Add wallet-verified watchlists once that workflow works end to end.
 
-**Architecture:** A Next.js (App Router, TS) frontend and a FastAPI backend sit behind one Caddy origin (`/api/*` → FastAPI, everything else → Next.js). FastAPI is the only CoinGecko caller. It uses a rate-limited, Redis-cached client with **per-endpoint maximum stale ages**. One arq worker keeps a capped tracked-token dataset fresh. PostgreSQL stores the registry, volume baselines, reports and users. Everything runs in Docker Compose on the VPS, with Cloudflare providing DNS and proxy.
+**Architecture:** A Next.js (App Router, TS) frontend and a FastAPI backend sit behind one origin served by the host Caddy (`/api/*` → FastAPI, everything else → Next.js). FastAPI is the only CoinGecko caller. It uses a rate-limited, Redis-cached client with **per-endpoint maximum stale ages**. One arq worker keeps a capped tracked-token dataset fresh. PostgreSQL stores the registry, volume baselines, reports and users. Everything runs in Docker Compose (project `sid`) on a shared VPS, behind the host Caddy with automatic HTTPS.
 
-**Tech Stack:** Python 3.12, npm (pnpm not installed), uv, FastAPI, Pydantic v2, SQLAlchemy 2 async + asyncpg, Alembic, redis-py asyncio, arq, httpx, PyNaCl (libsodium) + base58, structlog, pytest + pytest-asyncio + respx + fakeredis. Node 22, Next.js (current stable), TS strict, Tailwind + shadcn/ui, TanStack Query, lightweight-charts, @solana/wallet-adapter + `@solana/wallet-standard-util` + `@solana/wallet-standard-features`, openapi-typescript, Vitest + RTL, Playwright. PostgreSQL 16, Redis 7, Caddy 2, Docker Compose, GitHub Actions, GHCR.
+**Tech Stack:** Python 3.12, npm (pnpm not installed), uv, FastAPI, Pydantic v2, SQLAlchemy 2 async + asyncpg, Alembic, redis-py asyncio, arq, httpx, PyNaCl (libsodium) + base58, structlog, pytest + pytest-asyncio + respx + fakeredis. Node 22, Next.js (current stable), TS strict, Tailwind + shadcn/ui, TanStack Query, lightweight-charts, @solana/wallet-adapter + `@solana/wallet-standard-util` + `@solana/wallet-standard-features`, openapi-typescript, Vitest + RTL, Playwright. PostgreSQL 16, Redis 7, Caddy 2 (host), Docker Compose, local `scripts/check.sh` gates.
 
 **Spec:** `init.md` (§ references below).
 
@@ -27,6 +27,13 @@ Rev 2 narrowed scope to one demo workflow. Rev 3 addresses the second review:
 - safer health, backup, CSP and rollback
 
 **The first action is Task 0.1 (endpoint spike), not scaffolding.**
+
+**Rev 3.1 (2 Dec): shared-VPS / manual-deploy changes.**
+
+- No GitHub Actions for now: workflows are parked in `infra/deferred/github-actions/` and the same gates run locally via `scripts/check.sh`.
+- Deploys are manual: SSH to the VPS, pull, run `infra/scripts/deploy.sh`. Images are built on the VPS; no GHCR or registry.
+- The VPS is shared with a live app (Cypra). SID binds only `127.0.0.1:3310` (web) and `127.0.0.1:8310` (api), uses project `sid` in `/opt/sid`, and caps container memory.
+- The compose caddy service and Cloudflare Origin cert are gone. The host Caddy (systemd) gets an appended site block (`infra/caddy/sid.caddy`) via a documented backup, validate and reload procedure. It is never restarted.
 
 ## The demo spine (everything serves this)
 
@@ -66,7 +73,7 @@ Wallet sign-in is required by `init.md`. It is "should ship" only in order: it i
 | Reports | One workflow: on-demand token report built from **one normalised data bundle**. Stores exact values, per-component `as_of`, source refs and `methodology_version`. Immutable: never re-fetched or mutated. |
 | Wallet auth | Standard SIWS (Wallet Standard `solana:signIn`, `signMessage` fallback). **Python verifier that ports `verifySignIn`** from `@solana/wallet-standard-util`, plus server policy checks, **conformance-tested in CI against reference-generated vectors**. Accepted format: plain SIWS UTF-8 text only. Off-chain message envelopes are rejected with a specific code. |
 | API types | Generated from FastAPI OpenAPI, drift check in CI |
-| TLS | Cloudflare proxied, Origin CA cert in Caddy, SSL Full (strict) |
+| TLS | Host Caddy automatic HTTPS on a shared VPS (no certs managed by SID) |
 | Migrations | **Expand-only** during the hackathon (add tables, nullable columns, indexes). No drops or renames, so any image from the last 3 deploys runs against the current schema and rollback stays safe. |
 
 ### Why a Python SIWS port rather than a Node verification service
@@ -90,7 +97,7 @@ It does **not** check nonce single-use, expiry, chain policy, or off-chain envel
 - "Data provided by CoinGecko" with link and logo on every page with its data ([attribution guide](https://brand.coingecko.com/resources/attribution-guide)). On-chain widgets add "On-chain data via GeckoTerminal (CoinGecko API)".
 - Indicators are labelled **Analysis**, defined on `/methodology` (`METHODOLOGY_VERSION = "1.0"`), and never safety or investment signals (§6.3). Footer reads "Not financial advice".
 - Payloads carry `as_of` (UTC ISO-8601) and `stale: bool`. Data past its endpoint's max stale age is **not served as values**: the field becomes `null` with reason `data_unavailable`. Null numerics render as `—`.
-- ruff + mypy on `backend/app`. TS `strict`. Conventional Commits. PR → main with CI required. Deploy from main.
+- ruff + mypy on `backend/app`. TS `strict`. Conventional Commits. PR → main; local `scripts/check.sh` gates before merge, manual deploy.
 
 ## Review Focus
 
@@ -105,11 +112,11 @@ It does **not** check nonce single-use, expiry, chain policy, or off-chain envel
 ## Architecture
 
 ```
- Browser ──HTTPS──► Cloudflare (DNS/proxy, Full-strict)
-                        │
-                  VPS ┌─▼── Caddy :443 (Origin CA cert) ────────────────────────┐
-                      │  /api/* ──► api  (FastAPI :8000)                         │
-                      │  /*     ──► web  (Next.js standalone :3000)              │
+ Browser ──HTTPS──► host Caddy (systemd, automatic HTTPS, shared VPS)
+                        │  /api/* ──► 127.0.0.1:8310     /* ──► 127.0.0.1:3310
+                  VPS ┌─▼── compose project `sid` (loopback ports only) ───────┐
+                      │  api  (FastAPI :8000)                                    │
+                      │  web  (Next.js standalone :3000)                         │
                       │               └─ SSR fetch http://api:8000/api           │
                       │  worker (arq; api image)   migrate (one-shot alembic)    │
                       │  postgres:16 (volume)      redis:7 (cache/jobs/sessions) │
@@ -134,9 +141,9 @@ backend/  pyproject.toml uv.lock Dockerfile alembic.ini migrations/
   scripts/ capture_fixtures.py
   tests/   unit/ integration/ fixtures/{coingecko/,siws_vectors.json} stub_server.py
 frontend/ src/app/ src/components/ src/lib/api/ scripts/gen-siws-vectors.ts tests/ e2e/ Dockerfile
-infra/    docker-compose.yml docker-compose.dev.yml Caddyfile scripts/{bootstrap-vps,deploy,backup}.sh
+infra/    docker-compose.yml docker-compose.dev.yml Caddyfile.dev caddy/sid.caddy scripts/{setup-vps,deploy,backup}.sh deferred/github-actions/
 docs/     architecture.md coingecko-integration.md solana-integration.md methodology.md runbook.md superpowers/plans/
-.github/workflows/ ci.yml deploy.yml
+scripts/  check.sh
 README.md .env.example .gitignore .gitleaks.toml
 ```
 
@@ -281,23 +288,22 @@ Goal: frontend and API live behind Caddy with CI/CD. **Nothing else.** Infra pol
 - [x] Tests: `test_api_key_is_secret`, `test_live_ok_without_dependencies`, `test_ready_reports_db_and_redis`, `test_ready_503_when_redis_down`.
 
 ### Task 0.3: Compose + Caddy + Alembic baseline
-**Files:** `backend/Dockerfile`, `frontend/Dockerfile` (both non-root), `infra/docker-compose.yml` (caddy, web, api, postgres, redis, migrate), `infra/docker-compose.dev.yml`, `infra/Caddyfile`, `backend/alembic.ini`, `migrations/` with the `tokens` table only. Later tables are added by the tasks that need them, expand-only.
-- [x] Caddyfile: `handle /api/* → api:8000`, `handle → web:3000`, `tls /certs/origin.pem /certs/origin.key` (prod), `trusted_proxies` = Cloudflare ranges. **No CSP yet.** HSTS and nosniff only.
-- [x] `docker compose --env-file infra/dev.env … up --build` locally → page and `/api/v1/health/ready` ok. Test `test_upgrade_downgrade_roundtrip`.
+**Files:** `backend/Dockerfile`, `frontend/Dockerfile` (both non-root), `infra/docker-compose.yml` (web, api, postgres, redis, migrate; no caddy service), `infra/docker-compose.dev.yml` (adds a local caddy), `infra/Caddyfile.dev`, `infra/caddy/sid.caddy` (host Caddy snippet), `backend/alembic.ini`, `migrations/` with the `tokens` table only. Later tables are added by the tasks that need them, expand-only.
+- [x] Caddy: `handle /api/* → api`, `handle → web`. Prod routing is the host Caddy snippet `infra/caddy/sid.caddy` (127.0.0.1:8310 / 3310, automatic HTTPS, HSTS without includeSubDomains, nosniff; applied manually, see runbook). `Caddyfile.dev` serves the local single origin. **No CSP yet.**
+- [x] `docker compose -f infra/docker-compose.yml -f infra/docker-compose.dev.yml up --build` locally → page and `/api/v1/health/ready` ok. Test `test_upgrade_downgrade_roundtrip`.
 
-### Task 0.4: CI + CD + minimal VPS bootstrap
-**Files:** `.github/workflows/{ci,deploy}.yml`, `infra/scripts/{bootstrap-vps,deploy}.sh`, `docs/runbook.md`.
-- [x] CI: backend (Postgres/Redis services, ruff, mypy, pytest), frontend (eslint, `tsc`, vitest, `next build`), gitleaks, openapi-drift, and **migration lint** (fails on `op.drop_*`, `op.alter_column(... nullable=False)` or renames in `migrations/versions/`). CI never calls CoinGecko.
-- [ ] *(script written; run pending VPS details)* Bootstrap (minimal): `deploy` user, SSH-key-only login, UFW 22/80/443, Docker + compose, `/opt/sid/{.env(600),certs,backups}`. Cloudflare: proxied A record, Full (strict), Origin CA cert. fail2ban and unattended-upgrades move to Phase 6.
-- [x] `deploy.sh <sha>` (`set -euo pipefail`): *(written + shellchecked; first real run pending VPS details)*
-  1. Record the current tag as `prev`.
-  2. `IMAGE_TAG=<sha> docker compose pull`.
+### Task 0.4: Local checks + manual deploy + non-invasive VPS setup
+**Files:** `scripts/check.sh`, `infra/deferred/github-actions/{ci,deploy}.yml` (parked), `infra/scripts/{setup-vps,deploy}.sh`, `docs/runbook.md`.
+- [x] `scripts/check.sh` (replaces CI; `--fast`, `--no-docker`): backend (ruff, mypy, pytest with local Postgres/Redis if up), frontend (eslint, `tsc`, vitest, `next build`), gitleaks, openapi-drift, and **migration lint** (fails on `op.drop_*`, `op.alter_column(... nullable=False)` or renames in `migrations/versions/`). Checks never call CoinGecko.
+- [ ] *(script written; run pending VPS details)* `setup-vps.sh` (non-invasive, no root except `/opt/sid`): checks docker/compose, creates `/opt/sid/{backups,app,.env(600)}`, clones the repo, checks ports 3310/8310. No UFW, sshd, Docker install, user or host-Caddy changes. DNS A record and the host Caddy block are manual (runbook).
+- [x] `deploy.sh [git-ref]` (`set -euo pipefail`; run from `/opt/sid/app`; guards: project `sid`, `.env` mode 600, ports not 8080/3000): *(written + shellchecked; first real run pending VPS details)*
+  1. `git fetch` + `checkout --detach <ref>`; `SHA=$(git rev-parse HEAD)`; `prev` from `.last_good_sha`.
+  2. `IMAGE_TAG=<sha> docker compose build api web` (about 1.5 GB RAM; warns below 1200 MB available).
   3. `run --rm migrate`.
-  4. `up -d`.
-  5. Poll `/api/v1/health/ready` up to 60 s.
-  6. On failure: `IMAGE_TAG=<prev> docker compose up -d` (no down-migration, because schema changes are expand-only) and exit 1.
-  7. On success: write `.last_good_sha` and `docker image prune` keeping the last 3 tags.
-- [ ] Verify: merge → public HTTPS skeleton. Commit.
+  4. `up -d --remove-orphans` combined with the readiness poll in one `if` (loopback `/api/v1/health/ready` and web `/`, up to 60 s).
+  5. On failure: `IMAGE_TAG=<prev> docker compose up -d` (no down-migration, because schema changes are expand-only) and exit 1.
+  6. On success: write `.last_good_sha` and remove `sid-api`/`sid-web` tags beyond the newest 3 by explicit `docker rmi repo:tag` (no prune). Warn-only check of the public URL.
+- [ ] Verify: manual deploy + host Caddy block → public HTTPS skeleton. Commit.
 
 ## Phase 1 — Data layer & read API (3–5 Dec)
 
@@ -536,8 +542,8 @@ Off-chain support is a stretch item. It needs the header layout from the Solana 
   4. Switch to enforcing **only if** the full walk is clean. Otherwise ship Report-Only and record it in the runbook.
 - [ ] Critical accessibility: keyboard navigation through the spine, visible focus, contrast, `aria-sort`.
 - [ ] Failure drill: set a bad `CG_BASE_URL` on staging. Within max stale, badges show. Past it, "temporarily unavailable" appears and no 500 pages. `/health/ready` stays ok and `/health/upstream` reports `down`.
-- [ ] **Rollback drill:** deploy the current sha, run `deploy.sh` against the previous sha manually, `/health/ready` is ok and pages render on the newer schema. Then redeploy current.
-- [ ] Ops polish: fail2ban and unattended-upgrades on the VPS. UptimeRobot on `/health/ready` (alerting) and `/health/upstream` (keyword monitor, informational). Playwright `attribution.spec.ts` on all must-tier routes.
+- [ ] **Rollback drill:** on the VPS, deploy the current sha with `deploy.sh`, then run `deploy.sh <previous sha>` manually, `/health/ready` is ok and pages render on the newer schema. Then redeploy current.
+- [ ] Ops polish: no host-level changes (shared VPS; fail2ban and unattended-upgrades are left to the host owner). UptimeRobot (external, no VPS changes) on `/health/ready` (alerting) and `/health/upstream` (keyword monitor, informational). Playwright `attribution.spec.ts` on all must-tier routes.
 
 ## Phase 7 — Submission (13–14 Dec)
 
@@ -567,7 +573,7 @@ Off-chain support is a stretch item. It needs the header layout from the Solana 
 | Reference conformance | reference-generated `siws_vectors.json` | Python SIWS ≡ `@solana/wallet-standard-util` |
 | Frontend unit | Vitest + RTL | formatters, badges, attribution, wallet hook |
 | E2E | Playwright vs compose + `stub_server.py` | demo spine, stale behaviour, wallet flow |
-| Contract | OpenAPI drift; migration lint | FE/BE agreement; rollback safety |
+| Contract | OpenAPI drift; migration lint (both in `scripts/check.sh`) | FE/BE agreement; rollback safety |
 | Prod | `deploy.sh` readiness gate, rollback drill, manual wallet checks | each deploy / Phase 6 |
 
 ## Risks & mitigations
@@ -585,7 +591,7 @@ Off-chain support is a stretch item. It needs the header layout from the Solana 
 ## Verification (end-to-end)
 
 1. Locally: `docker compose -f infra/docker-compose.yml -f infra/docker-compose.dev.yml up --build`, then `npm run e2e` (stub CoinGecko). Spine, stale and wallet specs pass.
-2. CI green: backend, frontend, gitleaks, openapi-drift, migration lint, siws-vectors diff.
+2. `scripts/check.sh` green: backend, frontend, gitleaks, openapi-drift, migration lint, siws-vectors diff.
 3. Production:
    - Overview shows live SOL data and the unusual-volume list.
    - Searching "JUP" and pasting a mint both open token pages.

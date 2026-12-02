@@ -1,26 +1,27 @@
-# Local override. Use with infra/dev.env (supplies a dummy GHCR_OWNER so no registry is needed):
-#   docker compose --env-file infra/dev.env -f infra/docker-compose.yml -f infra/docker-compose.dev.yml up --build -d
-#   docker compose --env-file infra/dev.env -f infra/docker-compose.yml -f infra/docker-compose.dev.yml run --rm migrate
-# api/migrate read ../backend/.env (holds the dev CoinGecko key; never copied into an image).
+# LOCAL DEVELOPMENT ONLY (never used on the VPS). Layer on top of docker-compose.yml:
+#   docker compose -f infra/docker-compose.yml -f infra/docker-compose.dev.yml up --build -d
+#   docker compose -f infra/docker-compose.yml -f infra/docker-compose.dev.yml run --rm migrate
+#   docker compose -f infra/docker-compose.yml -f infra/docker-compose.dev.yml down      # no -v
+# No env file flag is needed. api/migrate read ../backend/.env (holds the dev CoinGecko key;
+# never copied into an image).
 
 services:
+  # Local single-origin proxy. Port 8080 is fine here because this is the developer machine;
+  # on the VPS 8080 belongs to another app and the host Caddy does this job.
   caddy:
-    ports: !override
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
       - "8080:80"
-    volumes: !override
+    volumes:
       - ./Caddyfile.dev:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
-
-  web:
-    image: sid-web:dev
-    build:
-      context: ../frontend
+    depends_on:
+      - web
+      - api
 
   api:
-    image: sid-api:dev
-    build:
-      context: ../backend
     env_file: !override
       - ../backend/.env
     environment:
@@ -29,9 +30,6 @@ services:
       ENV: dev
 
   migrate:
-    image: sid-api:dev
-    build:
-      context: ../backend
     env_file: !override
       - ../backend/.env
     environment:
@@ -51,3 +49,7 @@ services:
   redis:
     ports:
       - "127.0.0.1:6379:6379"
+
+volumes:
+  caddy_data:
+  caddy_config:

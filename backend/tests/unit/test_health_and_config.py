@@ -105,3 +105,14 @@ async def test_ready_503_when_db_down() -> None:
     assert r.status_code == 503
     assert r.json()["checks"] == {"postgres": "error", "redis": "ok"}
     assert DB_ERR not in r.text
+
+
+def test_client_ip_settings_defaults_and_env_parsing(monkeypatch: pytest.MonkeyPatch) -> None:
+    s = make_settings()
+    assert s.CLIENT_IP_HEADER == "x-forwarded-for"
+    assert s.TRUSTED_PROXY_HOSTS == ["127.0.0.1", "::1", "172.16.0.0/12"]
+    monkeypatch.setenv("CLIENT_IP_HEADER", "cf-connecting-ip")
+    monkeypatch.setenv("TRUSTED_PROXY_HOSTS", '["10.0.0.1", "172.18.0.0/16"]')
+    s2 = make_settings()
+    assert s2.CLIENT_IP_HEADER == "cf-connecting-ip"
+    assert s2.TRUSTED_PROXY_HOSTS == ["10.0.0.1", "172.18.0.0/16"]

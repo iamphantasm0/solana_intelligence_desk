@@ -1,95 +1,149 @@
 # Runbook
 
-Solo-operator guide for Solana Intelligence Desk. Production is one VPS running Docker Compose (Caddy, web, api, postgres, redis) behind Cloudflare. Images are `ghcr.io/iamphantasm0/sid-api` and `sid-web`.
+Solo-operator guide for Solana Intelligence Desk (SID). Production is the Docker Compose project `sid` on a **shared VPS** that also runs a live, real-money app (Cypra). Deploys are manual and images are built on the VPS from the checked-out source: no registry, no GitHub Actions (parked in `infra/deferred/github-actions/`).
+
+Layout on the VPS:
+
+| Path / thing | Purpose |
+|---|---|
+| `/opt/sid/app` | git clone of this repo (deploys run from here) |
+| `/opt/sid/.env` | production env file, mode 600 |
+| `/opt/sid/.last_good_sha` | sha of the last healthy deploy |
+| `/opt/sid/backups` | database dumps (Task 3.3) |
+| `127.0.0.1:3310` | web (Next.js) |
+| `127.0.0.1:8310` | api (FastAPI) |
+| host Caddy (systemd, `/etc/caddy/Caddyfile`) | HTTPS and routing: `/api/*` to 8310, rest to 3310 |
+
+Ports 8080 and 3000 belong to the other app and must never be used by SID.
 
 ## First-time setup
 
-1. **Cloudflare.**
-   1. Add a proxied (orange cloud) `A` record for the site hostname pointing at the VPS IP.
-   2. SSL/TLS mode: **Full (strict)**.
-   3. SSL/TLS, Origin Server: create an Origin CA certificate for the hostname. Keep the PEM and key for step 4.
-2. **Deploy keypair (on your machine).** One dedicated key, no passphrase because CI uses it:
+1. **DNS first.** Create an `A` record `sid.iamphantasm0.xyz` (or your chosen domain) pointing at the VPS IP. It must resolve before the Caddy reload in step 5, otherwise automatic HTTPS cannot get a certificate.
+2. **Run setup** as the deploy user. It checks docker/compose, creates `/opt/sid`, clones the repo to `/opt/sid/app`, creates `/opt/sid/.env` (mode 600, never overwritten) and checks that ports 3310/8310 are free. It needs `sudo` only to create and chown `/opt/sid`.
    ```bash
-   ssh-keygen -t ed25519 -N "" -C "sid-deploy" -f ./sid_deploy
+   curl -fsSLO https://raw.githubusercontent.com/iamphantasm0/solana_intelligence_desk/main/infra/scripts/setup-vps.sh
+   bash setup-vps.sh
    ```
-3. **Bootstrap the VPS** (Ubuntu 22.04/24.04 or Debian 12, as root). Copy `infra/scripts/bootstrap-vps.sh` and `sid_deploy.pub` over, then:
+3. **Fill `/opt/sid/.env`.** Set `COINGECKO_API_KEY`, `ENV=prod`, `PUBLIC_DOMAIN` (hostname only), `PUBLIC_BASE_URL` (`https://<hostname>`), `POSTGRES_PASSWORD` and the same password inside `DATABASE_URL`. In compose the hosts are `postgres` and `redis`, so `DATABASE_URL=postgresql+asyncpg://sid:<password>@postgres:5432/sid` and `REDIS_URL=redis://redis:6379/0`. Keep `SID_WEB_PORT`/`SID_API_PORT` at 3310/8310 unless those are taken. Check `ls -l /opt/sid/.env` shows `-rw-------`.
+4. **First deploy** (builds both images, needs about 1.5 GB free RAM):
    ```bash
-   sudo ./bootstrap-vps.sh ./sid_deploy.pub
+   cd /opt/sid/app && infra/scripts/deploy.sh
+   curl -fsS http://127.0.0.1:8310/api/v1/health/ready
+   curl -fsSI http://127.0.0.1:3310/ | head -1
    ```
-   From a second terminal, confirm `ssh -i ./sid_deploy deploy@<host>` works. Only then optionally lock root login with `sudo ./bootstrap-vps.sh --lock-root ./sid_deploy.pub`. Re-running is safe; an existing `/opt/sid/.env` is never overwritten.
-4. **Origin certificate.** On the VPS as `deploy`:
-   ```bash
-   install -m 600 /dev/null /opt/sid/certs/origin.key   # then paste the private key
-   install -m 600 /dev/null /opt/sid/certs/origin.pem   # then paste the certificate
-   ```
-5. **Fill `/opt/sid/.env`** (mode 600). Replace every `CHANGE_ME`: `GHCR_OWNER` (`iamphantasm0`), `SITE_ADDRESS` and `PUBLIC_DOMAIN` (the hostname), `PUBLIC_BASE_URL`, `COINGECKO_API_KEY`, and the Postgres password (set the same value inside `DATABASE_URL`).
-6. **GitHub secrets** (repo Settings, Secrets and variables, Actions; or on the `production` environment):
+5. **Add the host Caddy site block** (next section), then check `https://<hostname>/`.
 
-   | Secret | Value |
-   |---|---|
-   | `VPS_HOST` | VPS hostname or IP |
-   | `VPS_USER` | `deploy` |
-   | `VPS_SSH_KEY` | full contents of `sid_deploy` (private key) |
-   | `VPS_SSH_KNOWN_HOSTS` | output of `ssh-keyscan -t ed25519 <host>` |
+## Adding the host Caddy site block
 
-   Get known_hosts from a trusted network and compare the fingerprint with the VPS console (`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`):
-   ```bash
-   ssh-keyscan -t ed25519 <host>
-   ```
-7. **GitHub environment.** Settings, Environments, New environment `production`. Optionally add yourself as a required reviewer to gate deploys.
-8. **Merge to `main`.** CI runs, then Deploy builds and pushes both images.
-9. **GHCR visibility.** After the first push, open each package (`sid-api`, `sid-web`) in GitHub Packages, Package settings, and set visibility to **public** (the repo is public and the images hold no secrets). Alternative: keep them private and on the VPS run `docker login ghcr.io` as `deploy` with a read-only PAT (`read:packages`).
-10. Re-run the failed Deploy job if the first pull failed on visibility.
+The host Caddy is shared. **Never restart caddy, never edit the Cypra blocks, never replace the file.** Only append, validate, then reload.
 
-## Deploy flow
-
-1. A push to `main` runs CI. When CI succeeds, the Deploy workflow starts (`workflow_run`).
-2. `build-push` builds `sid-api` and `sid-web`, tagged with the full commit sha and `latest`.
-3. `deploy` copies `infra/docker-compose.yml`, `infra/Caddyfile` and `infra/scripts/deploy.sh` to `/opt/sid/` over SSH, then runs `/opt/sid/deploy.sh <sha>`.
-4. `deploy.sh` pulls images, runs `alembic upgrade head`, runs `up -d`, then polls readiness for 60 s (api container, then through Caddy). On failure it restarts the previous good sha and exits 1.
-5. Migrations are expand-only (CI migration lint), so rolling back needs no down-migration.
-
-**Manual deploy:** Actions, Deploy, Run workflow, optionally enter a full 40-char sha (default is the selected ref's head). The sha's images must already exist in GHCR (they are built by the same run).
-
-## Manual rollback
-
-On the VPS as `deploy`, with the previous good sha (see `git log`, or `cat /opt/sid/.last_good_sha` for the current one):
+The block to append is `infra/caddy/sid.caddy` (edit the hostname in a copy if you use a different domain). The DNS A record must already exist.
 
 ```bash
-/opt/sid/deploy.sh <previous-40-char-sha>
+# 1. Back up the current config (timestamped)
+BAK=/etc/caddy/Caddyfile.bak.$(date +%Y%m%d-%H%M%S)
+sudo cp -p /etc/caddy/Caddyfile "$BAK"
+
+# 2. APPEND the SID site block (never overwrite)
+# Append once only (skip if the block is already there), with a blank line before it:
+sudo grep -q '^sid.iamphantasm0.xyz {' /etc/caddy/Caddyfile && echo 'already present, not appending' || \n  { printf '
+' | sudo tee -a /etc/caddy/Caddyfile > /dev/null; sudo tee -a /etc/caddy/Caddyfile < /opt/sid/app/infra/caddy/sid.caddy > /dev/null; }
+
+# 3. Validate the whole config
+sudo caddy validate --adapter caddyfile --config /etc/caddy/Caddyfile
+
+# 4. Only if validate passed: graceful reload (NEVER restart)
+sudo systemctl reload caddy
+
+# 5. If validate FAILED: restore the backup and do not reload
+sudo cp -p "$BAK" /etc/caddy/Caddyfile
 ```
 
-The image for that sha must still be pullable (GHCR keeps it).
+Notes:
+
+- Run step 5 only on a validate failure. After it, re-run `caddy validate` to confirm the restored file is valid.
+- If the reload itself misbehaves, restore the backup with the same `cp` and run `sudo systemctl reload caddy` again. Still no restart.
+- The block has no `tls` line and no global options: Caddy obtains certificates automatically. SID needs no certs.
+- Check afterwards: `curl -fsS https://<hostname>/api/v1/health/ready`, and confirm the Cypra hosts still answer (read-only `curl -I`).
+
+## Deploy
+
+On the VPS as the deploy user:
+
+```bash
+cd /opt/sid/app
+infra/scripts/deploy.sh              # origin/main
+infra/scripts/deploy.sh <branch|tag|sha>
+```
+
+The script: checks guards (project `sid`, `/opt/sid/.env` exists with mode 600, ports not 8080/3000), fetches and checks out the ref detached, builds `sid-api:<sha>` and `sid-web:<sha>`, runs `alembic upgrade head`, starts the stack and polls readiness for 60 s (api `/api/v1/health/ready` and web `/` on loopback). On failure it brings the previous good sha back and exits 1. On success it records `.last_good_sha`, removes old `sid-api`/`sid-web` tags beyond the newest 3 (current and previous are always kept) and warns, without failing, if the public URL is not reachable yet.
+
+Migrations are expand-only (enforced by `backend/scripts/lint_migrations.py`), so older images run against the current schema and no down-migration is needed.
+
+## Rollback
+
+```bash
+cat /opt/sid/.last_good_sha           # current good sha
+cd /opt/sid/app && git log --oneline -10
+infra/scripts/deploy.sh <previous-sha>
+```
+
+The previous image tag is usually still present, but the script rebuilds from source anyway.
 
 ## Logs and status
 
 ```bash
-C="docker compose --env-file /opt/sid/.env -f /opt/sid/infra/docker-compose.yml -p sid"
-SID_ENV_FILE=/opt/sid/.env SID_CERTS_DIR=/opt/sid/certs $C ps
-SID_ENV_FILE=/opt/sid/.env SID_CERTS_DIR=/opt/sid/certs $C logs -f --tail=100 api
-SID_ENV_FILE=/opt/sid/.env SID_CERTS_DIR=/opt/sid/certs $C logs -f --tail=100 caddy
+C="docker compose -p sid --env-file /opt/sid/.env -f /opt/sid/app/infra/docker-compose.yml"
+$C ps
+$C logs -f --tail=100 api
+$C logs -f --tail=100 web
 cat /opt/sid/.last_good_sha
-curl -sk --resolve <host>:443:127.0.0.1 https://<host>/api/v1/health/ready
+curl -fsS https://<hostname>/api/v1/health/ready
 ```
 
-If `GHCR_OWNER` or `SITE_ADDRESS` errors appear, the `--env-file` flag is missing.
+Always include `-p sid`. Host Caddy logs: `journalctl -u caddy -n 100 --no-pager` (read-only).
 
-## Local dev commands
+## Safety on the shared host
+
+Checklist before touching anything on the VPS:
+
+- [ ] SID publishes only on `127.0.0.1`, ports 3310 and 8310. Never 8080, 3000, 80 or 443.
+- [ ] Compose project is `sid`, folder is `/opt/sid`. Never reference the other app's folder or project.
+- [ ] Never run `docker compose down -v`, `docker system prune`, `docker volume prune`, `docker image prune`, or any blanket prune. Remove images only by explicit `sid-api:<tag>` / `sid-web:<tag>`.
+- [ ] Never run `docker compose` without `-p sid` (and `down` without `-v` only for SID).
+- [ ] Never change UFW, sshd or the host Caddy global options. Never restart caddy; append, validate, reload only.
+- [ ] Host Caddy edits: backup first, append only, validate, then reload; restore the backup if validate fails.
+- [ ] Memory is limited by `mem_limit` in the compose file (postgres 512m, redis 256m, api 512m, web 512m, migrate 256m). The image build needs about 1.5 GB: check `free -m` first, and deploy when the other app is quiet.
+- [ ] Redis is capped (`maxmemory 200mb`, `allkeys-lru`). SIWS nonces and sessions live there; evicting a session only means signing in again.
+
+## Local dev and checks
 
 ```bash
-# Start the full stack (web on http://localhost:8080)
-docker compose --env-file infra/dev.env -f infra/docker-compose.yml -f infra/docker-compose.dev.yml up --build -d
+# Full stack with a local single-origin proxy: http://localhost:8080 (local machine only)
+docker compose -f infra/docker-compose.yml -f infra/docker-compose.dev.yml up --build -d
 # Migrations
-docker compose --env-file infra/dev.env -f infra/docker-compose.yml -f infra/docker-compose.dev.yml run --rm migrate
+docker compose -f infra/docker-compose.yml -f infra/docker-compose.dev.yml run --rm migrate
 # Only the datastores (for backend tests on 127.0.0.1:5432 / 6379)
-docker compose --env-file infra/dev.env -f infra/docker-compose.yml -f infra/docker-compose.dev.yml up -d postgres redis
-# Backend checks
-cd backend && uv run ruff check app tests migrations && uv run mypy app && uv run pytest -q
-# Regenerate the committed OpenAPI file after API changes
-cd backend && uv run python scripts/export_openapi.py ../frontend/src/lib/api/openapi.json
+docker compose -f infra/docker-compose.yml -f infra/docker-compose.dev.yml up -d postgres redis
+# Stop (never add -v unless you really want to delete the local database)
+docker compose -f infra/docker-compose.yml -f infra/docker-compose.dev.yml down
 ```
 
-The dev api reads `backend/.env` (holds the CoinGecko key; never commit it).
+The dev api reads `backend/.env` (holds the CoinGecko key; never commit it). The api and web are also on `127.0.0.1:8310` and `127.0.0.1:3310`.
+
+Quality gates (these replace CI; run before merging):
+
+```bash
+scripts/check.sh              # everything, including frontend build and gitleaks (Docker)
+scripts/check.sh --fast       # skip frontend build and gitleaks
+scripts/check.sh --no-docker  # skip gitleaks
+```
+
+Integration tests run only if Postgres answers on `127.0.0.1:5432`. Regenerate the committed OpenAPI file after API changes:
+
+```bash
+cd backend && uv run python scripts/export_openapi.py ../frontend/src/lib/api/openapi.json
+```
 
 ## Backups (Task 3.3)
 
@@ -97,4 +151,4 @@ Placeholder. Postgres dump schedule, `/opt/sid/backups` retention and restore dr
 
 ## Ops hardening (Phase 6)
 
-Placeholder. fail2ban, unattended-upgrades, log rotation and alerting to be added in Phase 6.
+Placeholder. Log rotation, uptime monitoring and alerting to be added in Phase 6. Host-level hardening (fail2ban, unattended-upgrades) is out of scope for SID because the host is shared.
