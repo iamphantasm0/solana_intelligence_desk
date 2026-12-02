@@ -287,9 +287,9 @@ Goal: frontend and API live behind Caddy with CI/CD. **Nothing else.** Infra pol
 
 ### Task 0.4: CI + CD + minimal VPS bootstrap
 **Files:** `.github/workflows/{ci,deploy}.yml`, `infra/scripts/{bootstrap-vps,deploy}.sh`, `docs/runbook.md`.
-- [ ] CI: backend (Postgres/Redis services, ruff, mypy, pytest), frontend (eslint, `tsc`, vitest, `next build`), gitleaks, openapi-drift, and **migration lint** (fails on `op.drop_*`, `op.alter_column(... nullable=False)` or renames in `migrations/versions/`). CI never calls CoinGecko.
-- [ ] Bootstrap (minimal): `deploy` user, SSH-key-only login, UFW 22/80/443, Docker + compose, `/opt/sid/{.env(600),certs,backups}`. Cloudflare: proxied A record, Full (strict), Origin CA cert. fail2ban and unattended-upgrades move to Phase 6.
-- [ ] `deploy.sh <sha>` (`set -euo pipefail`):
+- [x] CI: backend (Postgres/Redis services, ruff, mypy, pytest), frontend (eslint, `tsc`, vitest, `next build`), gitleaks, openapi-drift, and **migration lint** (fails on `op.drop_*`, `op.alter_column(... nullable=False)` or renames in `migrations/versions/`). CI never calls CoinGecko.
+- [ ] *(script written; run pending VPS details)* Bootstrap (minimal): `deploy` user, SSH-key-only login, UFW 22/80/443, Docker + compose, `/opt/sid/{.env(600),certs,backups}`. Cloudflare: proxied A record, Full (strict), Origin CA cert. fail2ban and unattended-upgrades move to Phase 6.
+- [x] `deploy.sh <sha>` (`set -euo pipefail`): *(written + shellchecked; first real run pending VPS details)*
   1. Record the current tag as `prev`.
   2. `IMAGE_TAG=<sha> docker compose pull`.
   3. `run --rm migrate`.
