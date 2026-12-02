@@ -1,0 +1,65 @@
+"""Exception handlers. Bodies carry only a stable error code, never upstream text or secrets."""
+
+import structlog
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel
+
+from app.api.limits import RateLimitExceeded
+from app.coingecko import UpstreamBadRequest, UpstreamBudgetExceeded, UpstreamUnavailable
+
+log = structlog.get_logger(__name__)
+
+
+class ErrorBody(BaseModel):
+    error: str
+
+
+ERROR_RESPONSES: dict[int | str, dict[str, object]] = {
+    404: {"model": ErrorBody, "description": "Unknown token or pool"},
+    429: {"model": ErrorBody, "description": "Rate limited; see Retry-After"},
+    502: {"model": ErrorBody, "description": "Upstream rejected the request"},
+    503: {"model": ErrorBody, "description": "Upstream unavailable"},
+}
+
+
+class NotFound(Exception):  # noqa: N818
+    """The requested token or pool does not exist."""
+
+
+def _err(status: int, code: str, headers: dict[str, str] | None = None) -> JSONResponse:
+    return JSONResponse(status_code=status, content={"error": code}, headers=headers)
+
+
+async def _unavailable(_: Request, exc: Exception) -> JSONResponse:
+    return _err(503, "upstream_unavailable")
+
+
+async def _bad_request(_: Request, exc: Exception) -> JSONResponse:
+    assert isinstance(exc, UpstreamBadRequest)
+    if exc.status == 404:
+        return _err(404, "not_found")
+    return _err(502, "upstream_error")
+
+
+async def _not_found(_: Request, exc: Exception) -> JSONResponse:
+    return _err(404, "not_found")
+
+
+async def _rate_limited(_: Request, exc: Exception) -> JSONResponse:
+    assert isinstance(exc, RateLimitExceeded)
+    return _err(429, "rate_limited", {"Retry-After": str(exc.retry_after)})
+
+
+async def _internal(request: Request, exc: Exception) -> JSONResponse:
+    log.error("unhandled_exception", path=request.url.path, error=type(exc).__name__)
+    return _err(500, "internal_error")
+
+
+def install_error_handlers(app: FastAPI) -> None:
+    app.add_exception_handler(UpstreamUnavailable, _unavailable)
+    app.add_exception_handler(UpstreamBudgetExceeded, _unavailable)
+    app.add_exception_handler(UpstreamBadRequest, _bad_request)
+    app.add_exception_handler(NotFound, _not_found)
+    app.add_exception_handler(RateLimitExceeded, _rate_limited)
+    app.add_exception_handler(Exception, _internal)

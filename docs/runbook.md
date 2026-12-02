@@ -131,6 +131,17 @@ docker compose -f infra/docker-compose.yml -f infra/docker-compose.dev.yml down
 
 The dev api reads `backend/.env` (holds the CoinGecko key; never commit it). The api and web are also on `127.0.0.1:8310` and `127.0.0.1:3310`.
 
+Run worker jobs once (for example to fill `tracked:core` after a fresh start; these make real CoinGecko calls at scheduled priority). The worker service can stay stopped:
+
+```bash
+# inside the container (scripts/ is not in the image, so use the module)
+docker compose -f infra/docker-compose.yml -f infra/docker-compose.dev.yml run --rm worker   python -m app.worker.run_job refresh_token_registry refresh_core_market refresh_core_onchain
+# or on the host, with backend/.env loaded and Postgres/Redis on localhost
+cd backend && uv run python scripts/run_job.py refresh_core_market refresh_core_onchain
+```
+
+Jobs: `refresh_token_registry`, `refresh_watch_set`, `refresh_core_market`, `refresh_core_onchain`, `refresh_watch_rows`.
+
 Quality gates (these replace CI; run before merging):
 
 ```bash

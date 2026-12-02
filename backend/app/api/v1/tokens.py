@@ -1,0 +1,70 @@
+from enum import IntEnum
+from typing import Annotated, Literal, cast
+
+from fastapi import APIRouter, Depends, Query
+from redis.asyncio import Redis
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.api.deps import valid_mint
+from app.api.errors import ERROR_RESPONSES
+from app.api.limits import public_cache, read_rate_limit
+from app.coingecko import CoinGeckoClient, get_coingecko
+from app.db import get_session
+from app.domain.schemas import Page, PoolRow, Series, TokenDetail, TokenRow
+from app.redis import get_redis
+from app.services.discovery import MAX_PER_PAGE, Order, SortKey, list_tokens
+from app.services.tokens import get_token_chart, get_token_detail, get_token_pools
+
+router = APIRouter(
+    prefix="/api/v1/tokens",
+    tags=["tokens"],
+    dependencies=[Depends(read_rate_limit), Depends(public_cache)],
+    responses=ERROR_RESPONSES,
+)
+
+
+class ChartDays(IntEnum):
+    d1 = 1
+    d7 = 7
+    d30 = 30
+    d90 = 90
+    d365 = 365
+
+
+Session = Annotated[AsyncSession, Depends(get_session)]
+Client = Annotated[CoinGeckoClient, Depends(get_coingecko)]
+Mint = Annotated[str, Depends(valid_mint)]
+
+
+@router.get("", response_model=Page[TokenRow])
+async def tokens(
+    redis: Annotated[Redis, Depends(get_redis)],
+    session: Session,
+    sort: SortKey = "market_cap",
+    order: Order = "desc",
+    page: Annotated[int, Query(ge=1)] = 1,
+    per_page: Annotated[int, Query(ge=1, le=MAX_PER_PAGE)] = 50,
+) -> Page[TokenRow]:
+    return await list_tokens(redis, session, sort, order, page, per_page)
+
+
+@router.get("/{mint}", response_model=TokenDetail)
+async def token_detail(
+    mint: Mint, redis: Annotated[Redis, Depends(get_redis)], session: Session, client: Client
+) -> TokenDetail:
+    return await get_token_detail(redis, session, client, mint)
+
+
+@router.get("/{mint}/chart", response_model=Series)
+async def token_chart(
+    mint: Mint,
+    session: Session,
+    client: Client,
+    days: ChartDays = ChartDays.d7,
+) -> Series:
+    return await get_token_chart(session, client, mint, cast(Literal[1, 7, 30, 90, 365], int(days)))
+
+
+@router.get("/{mint}/pools", response_model=list[PoolRow])
+async def token_pools(mint: Mint, session: Session, client: Client) -> list[PoolRow]:
+    return await get_token_pools(session, client, mint)

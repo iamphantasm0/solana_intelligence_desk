@@ -205,6 +205,13 @@ async def tracked_age(redis: Redis, set_name: SetName) -> dict[str, datetime | N
     return out
 
 
+def tracked_is_stale(set_name: SetName, part: str, built_at: datetime, now: datetime) -> bool:
+    """A stored part counts as served-stale once it is older than two fresh TTLs, i.e. at least
+    one scheduled refresh was missed (the worker refreshes about once per fresh TTL)."""
+    policy = POLICIES[(MARKET_POLICY if part == "market" else ONCHAIN_POLICY)[set_name]]
+    return (now - built_at).total_seconds() > 2 * policy.fresh_ttl
+
+
 async def read_tracked(
     redis: Redis,
     set_name: SetName,

@@ -112,6 +112,8 @@ class Series(BaseModel):
     volumes: list[tuple[int, float]]
     market_caps: list[tuple[int, float]] | None = None
     source: Literal["coingecko_market_chart", "onchain_pool_ohlcv"]
+    as_of: datetime | None = None
+    stale: bool = False
 
 
 class Page[T](BaseModel):
@@ -121,14 +123,72 @@ class Page[T](BaseModel):
     total: int
 
 
-class TokenDetail(BaseModel):
-    """Placeholder, finished in Task 1.4."""
+SectionReason = Literal["data_unavailable", "indicators_pending", "not_listed_on_coingecko"]
 
-    meta: dict[str, Any]
+
+class Section[T](BaseModel):
+    """One independently-degrading part of a response: ``data`` is null with a ``reason``
+    when it cannot be served."""
+
+    data: T | None = None
+    reason: SectionReason | None = None
+    as_of: datetime | None = None
+    stale: bool = False
+
+
+class EcosystemStats(BaseModel):
+    tracked_tokens: int
+    total_market_cap_usd: float | None = None
+    total_volume_24h_usd: float | None = None
+    advancers: int
+    decliners: int
+    median_change_24h_pct: float | None = None
+
+
+class Overview(BaseModel):
+    sol: Section[TokenRow]
+    ecosystem: Section[EcosystemStats]
+    gainers: Section[list[TokenRow]]
+    losers: Section[list[TokenRow]]
+    unusual_volume: Section[list[TokenRow]]
+    trending_pools: Section[list[PoolRow]]
+    as_of: datetime | None = None
+    stale: bool = False
+
+
+class PoolDetail(PoolRow):
+    base_symbol: str | None = None
+    quote_symbol: str | None = None
+    as_of: datetime | None = None
+    stale: bool = False
+
+
+class TokenMeta(BaseModel):
+    mint: str
+    coingecko_id: str | None = None
+    symbol: str
+    name: str
+    image_url: str | None = None
+    description: str | None = None
+    categories: list[str] = []
+
+
+class TokenLinks(BaseModel):
+    homepage: str | None = None
+    twitter: str | None = None
+    telegram: str | None = None
+    explorer_solscan: str | None = None
+    geckoterminal: str | None = None
+    coingecko: str | None = None
+
+
+class TokenDetail(BaseModel):
+    meta: TokenMeta
     market: MarketQuote | None = None
     onchain: OnchainStats | None = None
     indicators: dict[str, Metric] = {}
-    links: dict[str, str | None] = {}
+    links: TokenLinks
+    notices: list[str] = []
     as_of: datetime | None = None
     stale: bool = False
 
@@ -236,3 +296,39 @@ def normalise_multi(raw: Mapping[str, Any]) -> dict[str, OnchainStats]:
         if addr:
             out[str(addr)] = normalise_onchain_token(tok, pools)
     return out
+
+
+def normalise_pairs(raw: Any) -> list[tuple[int, float]]:
+    """``[[ts_ms, value], ...]`` -> ascending ``[(ts_ms, value)]``; malformed points are dropped."""
+    out: list[tuple[int, float]] = []
+    for pt in raw if isinstance(raw, list) else []:
+        if not isinstance(pt, list | tuple) or len(pt) < 2:
+            continue
+        ts, val = to_int(pt[0]), to_float(pt[1])
+        if ts is not None and val is not None:
+            out.append((ts, val))
+    out.sort(key=lambda p: p[0])
+    return out
+
+
+def normalise_candles(
+    ohlcv_list: Any, days: int | None = None
+) -> tuple[list[tuple[int, float]], list[tuple[int, float]]]:
+    """GeckoTerminal candles (newest first, ``[ts_s, o, h, l, c, v]``) -> ascending
+    ``(prices, volumes)`` in unix ms, price = close. With ``days``, keep only candles within
+    that many days of the newest one. A candle without a volume contributes a price only."""
+    candles: list[tuple[int, float, float | None]] = []
+    for c in ohlcv_list if isinstance(ohlcv_list, list) else []:
+        if not isinstance(c, list | tuple) or len(c) < 5:
+            continue
+        ts, close = to_int(c[0]), to_float(c[4])
+        if ts is None or close is None:
+            continue
+        candles.append((ts, close, to_float(c[5]) if len(c) > 5 else None))
+    candles.sort(key=lambda c: c[0])
+    if days is not None and candles:
+        cutoff = candles[-1][0] - days * 86400
+        candles = [c for c in candles if c[0] > cutoff]
+    prices = [(ts * 1000, close) for ts, close, _ in candles]
+    volumes = [(ts * 1000, vol) for ts, _, vol in candles if vol is not None]
+    return prices, volumes

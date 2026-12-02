@@ -228,7 +228,8 @@ class CoinGeckoClient:
         )
 
     async def onchain_pool(self, addr: str, priority: Priority = "interactive") -> Cached[Any]:
-        return await self._cached("onchain_pool", f"{NETWORK}/pools/{addr}", None, priority)
+        params = {"include": "base_token,quote_token"}
+        return await self._cached("onchain_pool", f"{NETWORK}/pools/{addr}", params, priority)
 
     async def pool_ohlcv_hour(self, addr: str, priority: Priority = "interactive") -> Cached[Any]:
         params = {"aggregate": 1, "limit": 100, "currency": "usd"}

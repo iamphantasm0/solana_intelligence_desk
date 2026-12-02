@@ -4,7 +4,8 @@ from contextlib import asynccontextmanager
 import httpx
 from fastapi import FastAPI
 
-from app.api.v1 import health
+from app.api.errors import install_error_handlers
+from app.api.v1 import health, overview, pools, tokens
 from app.db import dispose_engine
 from app.redis import close_redis
 
@@ -27,7 +28,11 @@ def create_app() -> FastAPI:
         openapi_url="/api/openapi.json",
         lifespan=lifespan,
     )
+    install_error_handlers(app)
     app.include_router(health.router)
+    app.include_router(overview.router)
+    app.include_router(tokens.router)
+    app.include_router(pools.router)
     return app
 
 
