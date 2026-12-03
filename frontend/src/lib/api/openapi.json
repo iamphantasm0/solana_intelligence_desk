@@ -1,6 +1,127 @@
 {
   "components": {
     "schemas": {
+      "BreadthTile": {
+        "properties": {
+          "caveat": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caveat"
+          },
+          "comparison": {
+            "title": "Comparison",
+            "type": "string"
+          },
+          "down": {
+            "title": "Down",
+            "type": "integer"
+          },
+          "figure": {
+            "title": "Figure",
+            "type": "string"
+          },
+          "figure_note": {
+            "title": "Figure Note",
+            "type": "string"
+          },
+          "flat": {
+            "title": "Flat",
+            "type": "integer"
+          },
+          "id": {
+            "const": "breadth",
+            "default": "breadth",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "const": "analysis",
+            "default": "analysis",
+            "title": "Kind",
+            "type": "string"
+          },
+          "median_change_24h_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Change 24H Pct"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "sol_change_24h_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sol Change 24H Pct"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "up": {
+            "title": "Up",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "state",
+          "figure",
+          "figure_note",
+          "comparison",
+          "up",
+          "flat",
+          "down",
+          "n"
+        ],
+        "title": "BreadthTile",
+        "type": "object"
+      },
+      "CardTakeaway": {
+        "properties": {
+          "id": {
+            "enum": [
+              "sol_price",
+              "sol_volume",
+              "change_24h",
+              "unusual_volume",
+              "biggest_gain",
+              "biggest_loss",
+              "trending_volume",
+              "trending_buys_sells",
+              "dex_liquidity"
+            ],
+            "title": "Id",
+            "type": "string"
+          },
+          "statement": {
+            "$ref": "#/components/schemas/Statement"
+          }
+        },
+        "required": [
+          "id",
+          "statement"
+        ],
+        "title": "CardTakeaway",
+        "type": "object"
+      },
       "ChartDays": {
         "enum": [
           1,
@@ -11,6 +132,113 @@
         ],
         "title": "ChartDays",
         "type": "integer"
+      },
+      "ConcentrationTile": {
+        "properties": {
+          "caveat": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caveat"
+          },
+          "comparison": {
+            "title": "Comparison",
+            "type": "string"
+          },
+          "figure": {
+            "title": "Figure",
+            "type": "string"
+          },
+          "figure_note": {
+            "title": "Figure Note",
+            "type": "string"
+          },
+          "id": {
+            "const": "concentration",
+            "default": "concentration",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "const": "analysis",
+            "default": "analysis",
+            "title": "Kind",
+            "type": "string"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "other_count": {
+            "title": "Other Count",
+            "type": "integer"
+          },
+          "other_share": {
+            "title": "Other Share",
+            "type": "number"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "top": {
+            "items": {
+              "$ref": "#/components/schemas/ShareRow"
+            },
+            "title": "Top",
+            "type": "array"
+          },
+          "top5_share": {
+            "title": "Top5 Share",
+            "type": "number"
+          },
+          "total_volume_usd": {
+            "title": "Total Volume Usd",
+            "type": "number"
+          }
+        },
+        "required": [
+          "state",
+          "figure",
+          "figure_note",
+          "comparison",
+          "n",
+          "total_volume_usd",
+          "top5_share",
+          "top",
+          "other_count",
+          "other_share"
+        ],
+        "title": "ConcentrationTile",
+        "type": "object"
+      },
+      "ContextLine": {
+        "properties": {
+          "of": {
+            "title": "Of",
+            "type": "integer"
+          },
+          "rank": {
+            "title": "Rank",
+            "type": "integer"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "rank",
+          "of"
+        ],
+        "title": "ContextLine",
+        "type": "object"
       },
       "CreatedReport": {
         "properties": {
@@ -94,6 +322,53 @@
         "title": "ErrorBody",
         "type": "object"
       },
+      "Glance": {
+        "description": "Each tile is null when no token has its input.",
+        "properties": {
+          "breadth": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BreadthTile"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "concentration": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConcentrationTile"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "liquidity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LiquidityTile"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unusual": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UnusualTile"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "Glance",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -105,6 +380,77 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "InsightPopulation": {
+        "description": "The one token set every overview count uses.",
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "movers": {
+            "title": "Movers",
+            "type": "integer"
+          },
+          "stablecoins": {
+            "enum": [
+              "exclude",
+              "include"
+            ],
+            "title": "Stablecoins",
+            "type": "string"
+          },
+          "stablecoins_detected": {
+            "title": "Stablecoins Detected",
+            "type": "integer"
+          },
+          "stablecoins_excluded": {
+            "title": "Stablecoins Excluded",
+            "type": "integer"
+          },
+          "tokens": {
+            "title": "Tokens",
+            "type": "integer"
+          },
+          "tracked_tokens": {
+            "title": "Tracked Tokens",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "stablecoins",
+          "tracked_tokens",
+          "stablecoins_detected",
+          "stablecoins_excluded",
+          "tokens",
+          "movers",
+          "label"
+        ],
+        "title": "InsightPopulation",
+        "type": "object"
+      },
+      "LiquidityRow": {
+        "properties": {
+          "liquidity_usd": {
+            "title": "Liquidity Usd",
+            "type": "number"
+          },
+          "mint": {
+            "title": "Mint",
+            "type": "string"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mint",
+          "symbol",
+          "liquidity_usd"
+        ],
+        "title": "LiquidityRow",
         "type": "object"
       },
       "LiquiditySummary": {
@@ -149,6 +495,96 @@
           }
         },
         "title": "LiquiditySummary",
+        "type": "object"
+      },
+      "LiquidityTile": {
+        "properties": {
+          "caveat": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caveat"
+          },
+          "comparison": {
+            "title": "Comparison",
+            "type": "string"
+          },
+          "deep": {
+            "title": "Deep",
+            "type": "integer"
+          },
+          "deep_threshold_usd": {
+            "title": "Deep Threshold Usd",
+            "type": "number"
+          },
+          "figure": {
+            "title": "Figure",
+            "type": "string"
+          },
+          "figure_note": {
+            "title": "Figure Note",
+            "type": "string"
+          },
+          "id": {
+            "const": "liquidity",
+            "default": "liquidity",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "const": "analysis",
+            "default": "analysis",
+            "title": "Kind",
+            "type": "string"
+          },
+          "median_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Usd"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "no_data": {
+            "title": "No Data",
+            "type": "integer"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/LiquidityRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "figure",
+          "figure_note",
+          "comparison",
+          "n",
+          "deep",
+          "no_data",
+          "deep_threshold_usd",
+          "rows"
+        ],
+        "title": "LiquidityTile",
         "type": "object"
       },
       "MarketQuote": {
@@ -280,6 +716,141 @@
         "title": "Metric",
         "type": "object"
       },
+      "MoneyInsight": {
+        "properties": {
+          "answer": {
+            "$ref": "#/components/schemas/Statement"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/MoneyRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "total_volume_usd": {
+            "title": "Total Volume Usd",
+            "type": "number"
+          }
+        },
+        "required": [
+          "answer",
+          "n",
+          "total_volume_usd",
+          "rows"
+        ],
+        "title": "MoneyInsight",
+        "type": "object"
+      },
+      "MoneyRow": {
+        "properties": {
+          "change_24h_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change 24H Pct"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          },
+          "liquidity_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Liquidity Usd"
+          },
+          "mint": {
+            "title": "Mint",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          },
+          "volume_24h_usd": {
+            "title": "Volume 24H Usd",
+            "type": "number"
+          },
+          "volume_share": {
+            "title": "Volume Share",
+            "type": "number"
+          },
+          "volume_vs_median": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volume Vs Median"
+          }
+        },
+        "required": [
+          "mint",
+          "symbol",
+          "name",
+          "volume_share",
+          "volume_24h_usd"
+        ],
+        "title": "MoneyRow",
+        "type": "object"
+      },
+      "MultipleRow": {
+        "properties": {
+          "mint": {
+            "title": "Mint",
+            "type": "string"
+          },
+          "multiple": {
+            "title": "Multiple",
+            "type": "number"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          },
+          "thin_market": {
+            "title": "Thin Market",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "mint",
+          "symbol",
+          "multiple",
+          "thin_market"
+        ],
+        "title": "MultipleRow",
+        "type": "object"
+      },
       "OnchainStats": {
         "properties": {
           "liquidity_usd": {
@@ -349,6 +920,13 @@
           "gainers": {
             "$ref": "#/components/schemas/Section_list_TokenRow__"
           },
+          "insights": {
+            "$ref": "#/components/schemas/Section_OverviewInsights_",
+            "default": {
+              "reason": "data_unavailable",
+              "stale": false
+            }
+          },
           "losers": {
             "$ref": "#/components/schemas/Section_list_TokenRow__"
           },
@@ -376,6 +954,90 @@
           "trending_pools"
         ],
         "title": "Overview",
+        "type": "object"
+      },
+      "OverviewInsights": {
+        "properties": {
+          "cards": {
+            "items": {
+              "$ref": "#/components/schemas/CardTakeaway"
+            },
+            "title": "Cards",
+            "type": "array"
+          },
+          "glance": {
+            "$ref": "#/components/schemas/Glance"
+          },
+          "headline": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Statement"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "money": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyInsight"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pools": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PoolsInsight"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "population": {
+            "$ref": "#/components/schemas/InsightPopulation"
+          },
+          "sol_relative": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SolRelative"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "subline": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Statement"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unusual": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UnusualInsight"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "population",
+          "glance",
+          "cards"
+        ],
+        "title": "OverviewInsights",
         "type": "object"
       },
       "Page_ReportSummary_": {
@@ -637,6 +1299,129 @@
         "title": "PoolDetail",
         "type": "object"
       },
+      "PoolInsightRow": {
+        "properties": {
+          "address": {
+            "title": "Address",
+            "type": "string"
+          },
+          "age_days": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age Days"
+          },
+          "buys_24h": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buys 24H"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "dex": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dex"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "new_pool": {
+            "title": "New Pool",
+            "type": "boolean"
+          },
+          "reserve_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reserve Usd"
+          },
+          "sells_24h": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sells 24H"
+          },
+          "thin_pool": {
+            "title": "Thin Pool",
+            "type": "boolean"
+          },
+          "turnover": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Turnover"
+          },
+          "volume_24h_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volume 24H Usd"
+          }
+        },
+        "required": [
+          "address",
+          "new_pool",
+          "thin_pool"
+        ],
+        "title": "PoolInsightRow",
+        "type": "object"
+      },
       "PoolRow": {
         "properties": {
           "address": {
@@ -761,6 +1546,46 @@
         "title": "PoolRow",
         "type": "object"
       },
+      "PoolsInsight": {
+        "properties": {
+          "answer": {
+            "$ref": "#/components/schemas/Statement"
+          },
+          "buys_led": {
+            "title": "Buys Led",
+            "type": "integer"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "n_hot": {
+            "title": "N Hot",
+            "type": "integer"
+          },
+          "n_new": {
+            "title": "N New",
+            "type": "integer"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/PoolInsightRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "answer",
+          "n",
+          "n_new",
+          "n_hot",
+          "buys_led",
+          "rows"
+        ],
+        "title": "PoolsInsight",
+        "type": "object"
+      },
       "ReportPayload": {
         "properties": {
           "components_as_of": {
@@ -786,8 +1611,11 @@
             "type": "string"
           },
           "schema_version": {
-            "const": 1,
-            "default": 1,
+            "default": 2,
+            "enum": [
+              1,
+              2
+            ],
             "title": "Schema Version",
             "type": "integer"
           },
@@ -1184,6 +2012,55 @@
         "title": "Section[EcosystemStats]",
         "type": "object"
       },
+      "Section_OverviewInsights_": {
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OverviewInsights"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "data_unavailable",
+                  "indicators_pending",
+                  "not_listed_on_coingecko"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "stale": {
+            "default": false,
+            "title": "Stale",
+            "type": "boolean"
+          }
+        },
+        "title": "Section[OverviewInsights]",
+        "type": "object"
+      },
       "Section_TokenRow_": {
         "properties": {
           "as_of": {
@@ -1433,7 +2310,173 @@
         "title": "Series",
         "type": "object"
       },
+      "ShareRow": {
+        "properties": {
+          "mint": {
+            "title": "Mint",
+            "type": "string"
+          },
+          "share": {
+            "title": "Share",
+            "type": "number"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mint",
+          "symbol",
+          "share"
+        ],
+        "title": "ShareRow",
+        "type": "object"
+      },
+      "SolRelative": {
+        "properties": {
+          "answer": {
+            "$ref": "#/components/schemas/Statement"
+          },
+          "band_pts": {
+            "title": "Band Pts",
+            "type": "number"
+          },
+          "day": {
+            "enum": [
+              "up",
+              "down",
+              "flat"
+            ],
+            "title": "Day",
+            "type": "string"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/SolRelativeGroup"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "lead": {
+            "title": "Lead",
+            "type": "string"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/SolRelativeRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "sol_change_24h_pct": {
+            "title": "Sol Change 24H Pct",
+            "type": "number"
+          }
+        },
+        "required": [
+          "lead",
+          "answer",
+          "day",
+          "sol_change_24h_pct",
+          "band_pts",
+          "n",
+          "groups",
+          "rows"
+        ],
+        "title": "SolRelative",
+        "type": "object"
+      },
+      "SolRelativeGroup": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "id": {
+            "enum": [
+              "below",
+              "with",
+              "above"
+            ],
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "more": {
+            "title": "More",
+            "type": "integer"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "top": {
+            "items": {
+              "$ref": "#/components/schemas/SolRelativeRow"
+            },
+            "title": "Top",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "note",
+          "count",
+          "top",
+          "more"
+        ],
+        "title": "SolRelativeGroup",
+        "type": "object"
+      },
+      "SolRelativeRow": {
+        "properties": {
+          "change_24h_pct": {
+            "title": "Change 24H Pct",
+            "type": "number"
+          },
+          "group": {
+            "enum": [
+              "below",
+              "with",
+              "above"
+            ],
+            "title": "Group",
+            "type": "string"
+          },
+          "mint": {
+            "title": "Mint",
+            "type": "string"
+          },
+          "rel_pts": {
+            "title": "Rel Pts",
+            "type": "number"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mint",
+          "symbol",
+          "change_24h_pct",
+          "rel_pts",
+          "group"
+        ],
+        "title": "SolRelativeRow",
+        "type": "object"
+      },
       "Statement": {
+        "description": "One sentence: a ``fact`` states numbers, an ``analysis`` interprets them. In a report,\n``refs`` are keys of ``ReportPayload.values``.",
         "properties": {
           "kind": {
             "enum": [
@@ -1480,6 +2523,113 @@
         "title": "StoredReport",
         "type": "object"
       },
+      "TokenContext": {
+        "description": "Where the token's headline figures sit among the non-stablecoin tracked tokens, plus the\ncomparison values the read uses. Rank lines are null when the token is not tracked.",
+        "properties": {
+          "change_24h": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ContextLine"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dex_volume_24h": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ContextLine"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dex_volume_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dex Volume Share"
+          },
+          "market_cap": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ContextLine"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "population": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Population"
+          },
+          "sol_change_24h_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sol Change 24H Pct"
+          },
+          "sol_change_7d_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sol Change 7D Pct"
+          },
+          "top_pool_volume_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top Pool Volume Share"
+          },
+          "tracked": {
+            "default": false,
+            "title": "Tracked",
+            "type": "boolean"
+          },
+          "volume_24h": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ContextLine"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "TokenContext",
+        "type": "object"
+      },
       "TokenDetail": {
         "properties": {
           "as_of": {
@@ -1493,6 +2643,9 @@
               }
             ],
             "title": "As Of"
+          },
+          "context": {
+            "$ref": "#/components/schemas/TokenContext"
           },
           "indicators": {
             "additionalProperties": {
@@ -1545,6 +2698,13 @@
                 "type": "null"
               }
             ]
+          },
+          "read": {
+            "items": {
+              "$ref": "#/components/schemas/Statement"
+            },
+            "title": "Read",
+            "type": "array"
           },
           "stale": {
             "default": false,
@@ -1727,6 +2887,28 @@
             "title": "Indicators",
             "type": "object"
           },
+          "is_stablecoin": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Stablecoin"
+          },
+          "is_yield_stable": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Yield Stable"
+          },
           "market": {
             "anyOf": [
               {
@@ -1871,6 +3053,212 @@
         "title": "TopPool",
         "type": "object"
       },
+      "UnusualInsight": {
+        "properties": {
+          "answer": {
+            "$ref": "#/components/schemas/Statement"
+          },
+          "base": {
+            "title": "Base",
+            "type": "integer"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/UnusualRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "thin": {
+            "title": "Thin",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "answer",
+          "n",
+          "base",
+          "thin",
+          "rows"
+        ],
+        "title": "UnusualInsight",
+        "type": "object"
+      },
+      "UnusualRow": {
+        "properties": {
+          "change_24h_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change 24H Pct"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          },
+          "liquidity_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Liquidity Usd"
+          },
+          "mint": {
+            "title": "Mint",
+            "type": "string"
+          },
+          "multiple": {
+            "title": "Multiple",
+            "type": "number"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "stablecoin": {
+            "anyOf": [
+              {
+                "enum": [
+                  "dollar",
+                  "yield"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stablecoin"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          },
+          "thin_market": {
+            "title": "Thin Market",
+            "type": "boolean"
+          },
+          "volume_24h_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volume 24H Usd"
+          },
+          "volume_vs_median": {
+            "title": "Volume Vs Median",
+            "type": "number"
+          }
+        },
+        "required": [
+          "mint",
+          "symbol",
+          "name",
+          "multiple",
+          "volume_vs_median",
+          "thin_market"
+        ],
+        "title": "UnusualRow",
+        "type": "object"
+      },
+      "UnusualTile": {
+        "properties": {
+          "bars": {
+            "items": {
+              "$ref": "#/components/schemas/MultipleRow"
+            },
+            "title": "Bars",
+            "type": "array"
+          },
+          "base": {
+            "title": "Base",
+            "type": "integer"
+          },
+          "caveat": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caveat"
+          },
+          "comparison": {
+            "title": "Comparison",
+            "type": "string"
+          },
+          "figure": {
+            "title": "Figure",
+            "type": "string"
+          },
+          "figure_note": {
+            "title": "Figure Note",
+            "type": "string"
+          },
+          "id": {
+            "const": "unusual",
+            "default": "unusual",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "const": "analysis",
+            "default": "analysis",
+            "title": "Kind",
+            "type": "string"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "thin": {
+            "title": "Thin",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "state",
+          "figure",
+          "figure_note",
+          "comparison",
+          "n",
+          "base",
+          "thin",
+          "bars"
+        ],
+        "title": "UnusualTile",
+        "type": "object"
+      },
       "ValidationError": {
         "properties": {
           "ctx": {
@@ -1966,6 +3354,24 @@
     "/api/v1/overview": {
       "get": {
         "operationId": "overview_api_v1_overview_get",
+        "parameters": [
+          {
+            "description": "Leave stablecoins out of the insight counts (default) or include them.",
+            "in": "query",
+            "name": "stablecoins",
+            "required": false,
+            "schema": {
+              "default": "exclude",
+              "description": "Leave stablecoins out of the insight counts (default) or include them.",
+              "enum": [
+                "exclude",
+                "include"
+              ],
+              "title": "Stablecoins",
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -1996,6 +3402,16 @@
               }
             },
             "description": "Unknown token or pool"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           },
           "429": {
             "content": {

@@ -229,11 +229,103 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** BreadthTile */
+        BreadthTile: {
+            /** Caveat */
+            caveat?: string | null;
+            /** Comparison */
+            comparison: string;
+            /** Down */
+            down: number;
+            /** Figure */
+            figure: string;
+            /** Figure Note */
+            figure_note: string;
+            /** Flat */
+            flat: number;
+            /**
+             * Id
+             * @default breadth
+             * @constant
+             */
+            id: "breadth";
+            /**
+             * Kind
+             * @default analysis
+             * @constant
+             */
+            kind: "analysis";
+            /** Median Change 24H Pct */
+            median_change_24h_pct?: number | null;
+            /** N */
+            n: number;
+            /** Sol Change 24H Pct */
+            sol_change_24h_pct?: number | null;
+            /** State */
+            state: string;
+            /** Up */
+            up: number;
+        };
+        /** CardTakeaway */
+        CardTakeaway: {
+            /**
+             * Id
+             * @enum {string}
+             */
+            id: "sol_price" | "sol_volume" | "change_24h" | "unusual_volume" | "biggest_gain" | "biggest_loss" | "trending_volume" | "trending_buys_sells" | "dex_liquidity";
+            statement: components["schemas"]["Statement"];
+        };
         /**
          * ChartDays
          * @enum {integer}
          */
         ChartDays: 1 | 7 | 30 | 90 | 365;
+        /** ConcentrationTile */
+        ConcentrationTile: {
+            /** Caveat */
+            caveat?: string | null;
+            /** Comparison */
+            comparison: string;
+            /** Figure */
+            figure: string;
+            /** Figure Note */
+            figure_note: string;
+            /**
+             * Id
+             * @default concentration
+             * @constant
+             */
+            id: "concentration";
+            /**
+             * Kind
+             * @default analysis
+             * @constant
+             */
+            kind: "analysis";
+            /** N */
+            n: number;
+            /** Other Count */
+            other_count: number;
+            /** Other Share */
+            other_share: number;
+            /** State */
+            state: string;
+            /** Top */
+            top: components["schemas"]["ShareRow"][];
+            /** Top5 Share */
+            top5_share: number;
+            /** Total Volume Usd */
+            total_volume_usd: number;
+        };
+        /** ContextLine */
+        ContextLine: {
+            /** Of */
+            of: number;
+            /** Rank */
+            rank: number;
+            /** Text */
+            text: string;
+        };
         /** CreatedReport */
         CreatedReport: {
             /** Slug */
@@ -259,10 +351,52 @@ export interface components {
             /** Error */
             error: string;
         };
+        /**
+         * Glance
+         * @description Each tile is null when no token has its input.
+         */
+        Glance: {
+            breadth?: components["schemas"]["BreadthTile"] | null;
+            concentration?: components["schemas"]["ConcentrationTile"] | null;
+            liquidity?: components["schemas"]["LiquidityTile"] | null;
+            unusual?: components["schemas"]["UnusualTile"] | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * InsightPopulation
+         * @description The one token set every overview count uses.
+         */
+        InsightPopulation: {
+            /** Label */
+            label: string;
+            /** Movers */
+            movers: number;
+            /**
+             * Stablecoins
+             * @enum {string}
+             */
+            stablecoins: "exclude" | "include";
+            /** Stablecoins Detected */
+            stablecoins_detected: number;
+            /** Stablecoins Excluded */
+            stablecoins_excluded: number;
+            /** Tokens */
+            tokens: number;
+            /** Tracked Tokens */
+            tracked_tokens: number;
+        };
+        /** LiquidityRow */
+        LiquidityRow: {
+            /** Liquidity Usd */
+            liquidity_usd: number;
+            /** Mint */
+            mint: string;
+            /** Symbol */
+            symbol: string;
         };
         /**
          * LiquiditySummary
@@ -281,6 +415,43 @@ export interface components {
             top_pool_share?: number | null;
             /** Total Usd */
             total_usd?: number | null;
+        };
+        /** LiquidityTile */
+        LiquidityTile: {
+            /** Caveat */
+            caveat?: string | null;
+            /** Comparison */
+            comparison: string;
+            /** Deep */
+            deep: number;
+            /** Deep Threshold Usd */
+            deep_threshold_usd: number;
+            /** Figure */
+            figure: string;
+            /** Figure Note */
+            figure_note: string;
+            /**
+             * Id
+             * @default liquidity
+             * @constant
+             */
+            id: "liquidity";
+            /**
+             * Kind
+             * @default analysis
+             * @constant
+             */
+            kind: "analysis";
+            /** Median Usd */
+            median_usd?: number | null;
+            /** N */
+            n: number;
+            /** No Data */
+            no_data: number;
+            /** Rows */
+            rows: components["schemas"]["LiquidityRow"][];
+            /** State */
+            state: string;
         };
         /** MarketQuote */
         MarketQuote: {
@@ -310,6 +481,48 @@ export interface components {
             /** Value */
             value?: number | null;
         };
+        /** MoneyInsight */
+        MoneyInsight: {
+            answer: components["schemas"]["Statement"];
+            /** N */
+            n: number;
+            /** Rows */
+            rows: components["schemas"]["MoneyRow"][];
+            /** Total Volume Usd */
+            total_volume_usd: number;
+        };
+        /** MoneyRow */
+        MoneyRow: {
+            /** Change 24H Pct */
+            change_24h_pct?: number | null;
+            /** Image Url */
+            image_url?: string | null;
+            /** Liquidity Usd */
+            liquidity_usd?: number | null;
+            /** Mint */
+            mint: string;
+            /** Name */
+            name: string;
+            /** Symbol */
+            symbol: string;
+            /** Volume 24H Usd */
+            volume_24h_usd: number;
+            /** Volume Share */
+            volume_share: number;
+            /** Volume Vs Median */
+            volume_vs_median?: number | null;
+        };
+        /** MultipleRow */
+        MultipleRow: {
+            /** Mint */
+            mint: string;
+            /** Multiple */
+            multiple: number;
+            /** Symbol */
+            symbol: string;
+            /** Thin Market */
+            thin_market: boolean;
+        };
         /** OnchainStats */
         OnchainStats: {
             /** Liquidity Usd */
@@ -326,6 +539,13 @@ export interface components {
             as_of?: string | null;
             ecosystem: components["schemas"]["Section_EcosystemStats_"];
             gainers: components["schemas"]["Section_list_TokenRow__"];
+            /**
+             * @default {
+             *       "reason": "data_unavailable",
+             *       "stale": false
+             *     }
+             */
+            insights: components["schemas"]["Section_OverviewInsights_"];
             losers: components["schemas"]["Section_list_TokenRow__"];
             sol: components["schemas"]["Section_TokenRow_"];
             /**
@@ -335,6 +555,19 @@ export interface components {
             stale: boolean;
             trending_pools: components["schemas"]["Section_list_PoolRow__"];
             unusual_volume: components["schemas"]["Section_list_TokenRow__"];
+        };
+        /** OverviewInsights */
+        OverviewInsights: {
+            /** Cards */
+            cards: components["schemas"]["CardTakeaway"][];
+            glance: components["schemas"]["Glance"];
+            headline?: components["schemas"]["Statement"] | null;
+            money?: components["schemas"]["MoneyInsight"] | null;
+            pools?: components["schemas"]["PoolsInsight"] | null;
+            population: components["schemas"]["InsightPopulation"];
+            sol_relative?: components["schemas"]["SolRelative"] | null;
+            subline?: components["schemas"]["Statement"] | null;
+            unusual?: components["schemas"]["UnusualInsight"] | null;
         };
         /** Page[ReportSummary] */
         Page_ReportSummary_: {
@@ -408,6 +641,33 @@ export interface components {
             /** Volume 24H Usd */
             volume_24h_usd?: number | null;
         };
+        /** PoolInsightRow */
+        PoolInsightRow: {
+            /** Address */
+            address: string;
+            /** Age Days */
+            age_days?: number | null;
+            /** Buys 24H */
+            buys_24h?: number | null;
+            /** Created At */
+            created_at?: string | null;
+            /** Dex */
+            dex?: string | null;
+            /** Name */
+            name?: string | null;
+            /** New Pool */
+            new_pool: boolean;
+            /** Reserve Usd */
+            reserve_usd?: number | null;
+            /** Sells 24H */
+            sells_24h?: number | null;
+            /** Thin Pool */
+            thin_pool: boolean;
+            /** Turnover */
+            turnover?: number | null;
+            /** Volume 24H Usd */
+            volume_24h_usd?: number | null;
+        };
         /** PoolRow */
         PoolRow: {
             /** Address */
@@ -433,6 +693,20 @@ export interface components {
             /** Volume 24H Usd */
             volume_24h_usd?: number | null;
         };
+        /** PoolsInsight */
+        PoolsInsight: {
+            answer: components["schemas"]["Statement"];
+            /** Buys Led */
+            buys_led: number;
+            /** N */
+            n: number;
+            /** N Hot */
+            n_hot: number;
+            /** N New */
+            n_new: number;
+            /** Rows */
+            rows: components["schemas"]["PoolInsightRow"][];
+        };
         /** ReportPayload */
         ReportPayload: {
             /** Components As Of */
@@ -453,10 +727,10 @@ export interface components {
             methodology_version: string;
             /**
              * Schema Version
-             * @default 1
-             * @constant
+             * @default 2
+             * @enum {integer}
              */
-            schema_version: 1;
+            schema_version: 1 | 2;
             /** Sections */
             sections: components["schemas"]["ReportSection"][];
             /** Sources */
@@ -575,6 +849,19 @@ export interface components {
              */
             stale: boolean;
         };
+        /** Section[OverviewInsights] */
+        Section_OverviewInsights_: {
+            /** As Of */
+            as_of?: string | null;
+            data?: components["schemas"]["OverviewInsights"] | null;
+            /** Reason */
+            reason?: ("data_unavailable" | "indicators_pending" | "not_listed_on_coingecko") | null;
+            /**
+             * Stale
+             * @default false
+             */
+            stale: boolean;
+        };
         /** Section[TokenRow] */
         Section_TokenRow_: {
             /** As Of */
@@ -646,7 +933,75 @@ export interface components {
                 number
             ][];
         };
-        /** Statement */
+        /** ShareRow */
+        ShareRow: {
+            /** Mint */
+            mint: string;
+            /** Share */
+            share: number;
+            /** Symbol */
+            symbol: string;
+        };
+        /** SolRelative */
+        SolRelative: {
+            answer: components["schemas"]["Statement"];
+            /** Band Pts */
+            band_pts: number;
+            /**
+             * Day
+             * @enum {string}
+             */
+            day: "up" | "down" | "flat";
+            /** Groups */
+            groups: components["schemas"]["SolRelativeGroup"][];
+            /** Lead */
+            lead: string;
+            /** N */
+            n: number;
+            /** Rows */
+            rows: components["schemas"]["SolRelativeRow"][];
+            /** Sol Change 24H Pct */
+            sol_change_24h_pct: number;
+        };
+        /** SolRelativeGroup */
+        SolRelativeGroup: {
+            /** Count */
+            count: number;
+            /**
+             * Id
+             * @enum {string}
+             */
+            id: "below" | "with" | "above";
+            /** Label */
+            label: string;
+            /** More */
+            more: number;
+            /** Note */
+            note: string;
+            /** Top */
+            top: components["schemas"]["SolRelativeRow"][];
+        };
+        /** SolRelativeRow */
+        SolRelativeRow: {
+            /** Change 24H Pct */
+            change_24h_pct: number;
+            /**
+             * Group
+             * @enum {string}
+             */
+            group: "below" | "with" | "above";
+            /** Mint */
+            mint: string;
+            /** Rel Pts */
+            rel_pts: number;
+            /** Symbol */
+            symbol: string;
+        };
+        /**
+         * Statement
+         * @description One sentence: a ``fact`` states numbers, an ``analysis`` interprets them. In a report,
+         *     ``refs`` are keys of ``ReportPayload.values``.
+         */
         Statement: {
             /**
              * Kind
@@ -667,10 +1022,37 @@ export interface components {
             /** Slug */
             slug: string;
         };
+        /**
+         * TokenContext
+         * @description Where the token's headline figures sit among the non-stablecoin tracked tokens, plus the
+         *     comparison values the read uses. Rank lines are null when the token is not tracked.
+         */
+        TokenContext: {
+            change_24h?: components["schemas"]["ContextLine"] | null;
+            dex_volume_24h?: components["schemas"]["ContextLine"] | null;
+            /** Dex Volume Share */
+            dex_volume_share?: number | null;
+            market_cap?: components["schemas"]["ContextLine"] | null;
+            /** Population */
+            population?: number | null;
+            /** Sol Change 24H Pct */
+            sol_change_24h_pct?: number | null;
+            /** Sol Change 7D Pct */
+            sol_change_7d_pct?: number | null;
+            /** Top Pool Volume Share */
+            top_pool_volume_share?: number | null;
+            /**
+             * Tracked
+             * @default false
+             */
+            tracked: boolean;
+            volume_24h?: components["schemas"]["ContextLine"] | null;
+        };
         /** TokenDetail */
         TokenDetail: {
             /** As Of */
             as_of?: string | null;
+            context?: components["schemas"]["TokenContext"];
             /**
              * Indicators
              * @default {}
@@ -688,6 +1070,8 @@ export interface components {
              */
             notices: string[];
             onchain?: components["schemas"]["OnchainStats"] | null;
+            /** Read */
+            read?: components["schemas"]["Statement"][];
             /**
              * Stale
              * @default false
@@ -742,6 +1126,10 @@ export interface components {
             indicators: {
                 [key: string]: components["schemas"]["Metric"];
             };
+            /** Is Stablecoin */
+            is_stablecoin?: boolean | null;
+            /** Is Yield Stable */
+            is_yield_stable?: boolean | null;
             market?: components["schemas"]["MarketQuote"] | null;
             /** Market As Of */
             market_as_of?: string | null;
@@ -771,6 +1159,76 @@ export interface components {
             sells_24h?: number | null;
             /** Volume 24H Usd */
             volume_24h_usd?: number | null;
+        };
+        /** UnusualInsight */
+        UnusualInsight: {
+            answer: components["schemas"]["Statement"];
+            /** Base */
+            base: number;
+            /** N */
+            n: number;
+            /** Rows */
+            rows: components["schemas"]["UnusualRow"][];
+            /** Thin */
+            thin: number;
+        };
+        /** UnusualRow */
+        UnusualRow: {
+            /** Change 24H Pct */
+            change_24h_pct?: number | null;
+            /** Image Url */
+            image_url?: string | null;
+            /** Liquidity Usd */
+            liquidity_usd?: number | null;
+            /** Mint */
+            mint: string;
+            /** Multiple */
+            multiple: number;
+            /** Name */
+            name: string;
+            /** Stablecoin */
+            stablecoin?: ("dollar" | "yield") | null;
+            /** Symbol */
+            symbol: string;
+            /** Thin Market */
+            thin_market: boolean;
+            /** Volume 24H Usd */
+            volume_24h_usd?: number | null;
+            /** Volume Vs Median */
+            volume_vs_median: number;
+        };
+        /** UnusualTile */
+        UnusualTile: {
+            /** Bars */
+            bars: components["schemas"]["MultipleRow"][];
+            /** Base */
+            base: number;
+            /** Caveat */
+            caveat?: string | null;
+            /** Comparison */
+            comparison: string;
+            /** Figure */
+            figure: string;
+            /** Figure Note */
+            figure_note: string;
+            /**
+             * Id
+             * @default unusual
+             * @constant
+             */
+            id: "unusual";
+            /**
+             * Kind
+             * @default analysis
+             * @constant
+             */
+            kind: "analysis";
+            /** N */
+            n: number;
+            /** State */
+            state: string;
+            /** Thin */
+            thin: number;
         };
         /** ValidationError */
         ValidationError: {
@@ -838,7 +1296,10 @@ export interface operations {
     };
     overview_api_v1_overview_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Leave stablecoins out of the insight counts (default) or include them. */
+                stablecoins?: "exclude" | "include";
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -870,6 +1331,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Rate limited; see Retry-After */

@@ -6,12 +6,12 @@ NaN or Infinity.
 """
 
 import math
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from datetime import datetime
 from typing import Any, Literal
 
 import base58
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 SOLANA_ADDRESS_MIN_LEN = 32
 SOLANA_ADDRESS_MAX_LEN = 44
@@ -51,6 +51,15 @@ class Metric(BaseModel):
     value: float | None = None
     reason: str | None = None
     source: str | None = None
+
+
+class Statement(BaseModel):
+    """One sentence: a ``fact`` states numbers, an ``analysis`` interprets them. In a report,
+    ``refs`` are keys of ``ReportPayload.values``."""
+
+    kind: Literal["fact", "analysis"]
+    text: str
+    refs: list[str] = []
 
 
 class MarketQuote(BaseModel):
@@ -107,6 +116,9 @@ class TokenRow(BaseModel):
     onchain_as_of: datetime | None = None
     # Tracked rows only: volume_vs_median and dex_volume_to_liquidity.
     indicators: dict[str, Metric] = {}
+    # CoinGecko category flags (daily registry job); None = not known for this token.
+    is_stablecoin: bool | None = None
+    is_yield_stable: bool | None = None
 
 
 class PoolRow(BaseModel):
@@ -154,6 +166,246 @@ class Section[T](BaseModel):
     stale: bool = False
 
 
+# -- insights (plain-language sentences computed from the data) -------------------------------
+
+StablecoinMode = Literal["exclude", "include"]
+SolDay = Literal["up", "down", "flat"]
+SolGroupId = Literal["below", "with", "above"]
+StableKind = Literal["dollar", "yield"]
+
+
+class InsightPopulation(BaseModel):
+    """The one token set every overview count uses."""
+
+    stablecoins: StablecoinMode
+    tracked_tokens: int  # tracked rows with market data, before any exclusion
+    stablecoins_detected: int
+    stablecoins_excluded: int  # 0 when stablecoins are included
+    tokens: int  # tracked_tokens - stablecoins_excluded (SOL included)
+    movers: int  # tokens other than SOL with a 24h change: headline, breadth, vs SOL
+    label: str  # e.g. "62 tracked tokens besides SOL, 11 stablecoins excluded"
+
+
+class GlanceTile(BaseModel):
+    kind: Literal["analysis"] = "analysis"
+    state: str
+    figure: str
+    figure_note: str
+    comparison: str
+    caveat: str | None = None
+
+
+class BreadthTile(GlanceTile):
+    id: Literal["breadth"] = "breadth"
+    up: int
+    flat: int
+    down: int
+    n: int
+    median_change_24h_pct: float | None = None
+    sol_change_24h_pct: float | None = None
+
+
+class ShareRow(BaseModel):
+    mint: str
+    symbol: str
+    share: float
+
+
+class ConcentrationTile(GlanceTile):
+    id: Literal["concentration"] = "concentration"
+    n: int
+    total_volume_usd: float
+    top5_share: float
+    top: list[ShareRow]  # at most 5, largest first
+    other_count: int
+    other_share: float
+
+
+class MultipleRow(BaseModel):
+    mint: str
+    symbol: str
+    multiple: float  # 24h volume / 7-day median day
+    thin_market: bool
+
+
+class UnusualTile(GlanceTile):
+    id: Literal["unusual"] = "unusual"
+    n: int
+    base: int  # tokens with a volume_vs_median value
+    thin: int
+    bars: list[MultipleRow]  # at most 8, largest multiple first
+
+
+class LiquidityRow(BaseModel):
+    mint: str
+    symbol: str
+    liquidity_usd: float
+
+
+class LiquidityTile(GlanceTile):
+    id: Literal["liquidity"] = "liquidity"
+    n: int
+    deep: int
+    no_data: int
+    median_usd: float | None = None
+    deep_threshold_usd: float
+    rows: list[LiquidityRow]  # every token with liquidity, largest first
+
+
+class Glance(BaseModel):
+    """Each tile is null when no token has its input."""
+
+    breadth: BreadthTile | None = None
+    concentration: ConcentrationTile | None = None
+    unusual: UnusualTile | None = None
+    liquidity: LiquidityTile | None = None
+
+
+class SolRelativeRow(BaseModel):
+    mint: str
+    symbol: str
+    change_24h_pct: float
+    rel_pts: float  # change_24h_pct - SOL's change_24h_pct
+    group: SolGroupId
+
+
+class SolRelativeGroup(BaseModel):
+    id: SolGroupId
+    label: str
+    note: str
+    count: int
+    top: list[SolRelativeRow]  # at most 5
+    more: int
+
+
+class SolRelative(BaseModel):
+    lead: str
+    answer: Statement
+    day: SolDay
+    sol_change_24h_pct: float
+    band_pts: float
+    n: int
+    groups: list[SolRelativeGroup]  # below, with, above
+    rows: list[SolRelativeRow]  # every token, for the dot chart
+
+
+class UnusualRow(BaseModel):
+    mint: str
+    symbol: str
+    name: str
+    image_url: str | None = None
+    multiple: float
+    volume_vs_median: float
+    volume_24h_usd: float | None = None
+    change_24h_pct: float | None = None
+    liquidity_usd: float | None = None
+    thin_market: bool
+    stablecoin: StableKind | None = None
+
+
+class UnusualInsight(BaseModel):
+    answer: Statement
+    n: int
+    base: int
+    thin: int
+    rows: list[UnusualRow]
+
+
+class MoneyRow(BaseModel):
+    mint: str
+    symbol: str
+    name: str
+    image_url: str | None = None
+    volume_share: float
+    volume_24h_usd: float
+    change_24h_pct: float | None = None
+    volume_vs_median: float | None = None
+    liquidity_usd: float | None = None
+
+
+class MoneyInsight(BaseModel):
+    answer: Statement
+    n: int
+    total_volume_usd: float
+    rows: list[MoneyRow]  # top 10 by volume
+
+
+class PoolInsightRow(BaseModel):
+    address: str
+    name: str | None = None
+    dex: str | None = None
+    volume_24h_usd: float | None = None
+    reserve_usd: float | None = None
+    buys_24h: int | None = None
+    sells_24h: int | None = None
+    created_at: datetime | None = None
+    age_days: float | None = None
+    new_pool: bool
+    turnover: float | None = None  # volume_24h_usd / reserve_usd
+    thin_pool: bool
+
+
+class PoolsInsight(BaseModel):
+    answer: Statement
+    n: int
+    n_new: int
+    n_hot: int
+    buys_led: int
+    rows: list[PoolInsightRow]  # by 24h volume, largest first
+
+
+CardId = Literal[
+    "sol_price",
+    "sol_volume",
+    "change_24h",
+    "unusual_volume",
+    "biggest_gain",
+    "biggest_loss",
+    "trending_volume",
+    "trending_buys_sells",
+    "dex_liquidity",
+]
+
+
+class CardTakeaway(BaseModel):
+    id: CardId
+    statement: Statement
+
+
+class OverviewInsights(BaseModel):
+    population: InsightPopulation
+    headline: Statement | None = None
+    subline: Statement | None = None
+    glance: Glance
+    sol_relative: SolRelative | None = None
+    unusual: UnusualInsight | None = None  # null until volume baselines exist
+    money: MoneyInsight | None = None
+    pools: PoolsInsight | None = None
+    cards: list[CardTakeaway]  # a card whose inputs are missing has no takeaway
+
+
+class ContextLine(BaseModel):
+    text: str
+    rank: int
+    of: int
+
+
+class TokenContext(BaseModel):
+    """Where the token's headline figures sit among the non-stablecoin tracked tokens, plus the
+    comparison values the read uses. Rank lines are null when the token is not tracked."""
+
+    tracked: bool = False
+    population: int | None = None
+    change_24h: ContextLine | None = None
+    market_cap: ContextLine | None = None
+    volume_24h: ContextLine | None = None
+    dex_volume_24h: ContextLine | None = None
+    sol_change_24h_pct: float | None = None
+    sol_change_7d_pct: float | None = None
+    top_pool_volume_share: float | None = None
+    dex_volume_share: float | None = None
+
+
 class EcosystemStats(BaseModel):
     tracked_tokens: int
     total_market_cap_usd: float | None = None
@@ -170,6 +422,7 @@ class Overview(BaseModel):
     losers: Section[list[TokenRow]]
     unusual_volume: Section[list[TokenRow]]
     trending_pools: Section[list[PoolRow]]
+    insights: Section[OverviewInsights] = Section[OverviewInsights](reason="data_unavailable")
     as_of: datetime | None = None
     stale: bool = False
 
@@ -234,7 +487,26 @@ class LiquiditySummary(BaseModel):
     top_pool_share: float | None = None
 
 
+def schema_optional(*names: str) -> Callable[[dict[str, Any]], None]:
+    """Publish fields as optional: out of ``required`` and without a ``default`` (generated
+    TypeScript treats a property with a default as always present). The API always sends them;
+    fields added later stay optional for clients and fixtures written before them."""
+
+    def edit(schema: dict[str, Any]) -> None:
+        required = schema.get("required")
+        if isinstance(required, list):
+            schema["required"] = [n for n in required if n not in names]
+        for name in names:
+            prop = (schema.get("properties") or {}).get(name)
+            if isinstance(prop, dict):
+                prop.pop("default", None)
+
+    return edit
+
+
 class TokenDetail(BaseModel):
+    model_config = ConfigDict(json_schema_extra=schema_optional("read", "context"))
+
     meta: TokenMeta
     market: MarketQuote | None = None
     onchain: OnchainStats | None = None
@@ -242,6 +514,8 @@ class TokenDetail(BaseModel):
     liquidity: LiquiditySummary | None = None
     links: TokenLinks
     notices: list[str] = []
+    read: list[Statement] = []
+    context: TokenContext = TokenContext()
     as_of: datetime | None = None
     stale: bool = False
 
@@ -262,7 +536,8 @@ class TokenBundle(BaseModel):
 
 # -- research reports ------------------------------------------------------------------------
 
-REPORT_SCHEMA_VERSION = 1
+# 2 adds an optional first "summary" section; version 1 payloads stay valid.
+REPORT_SCHEMA_VERSION = 2
 
 
 class ReportSubject(BaseModel):
@@ -271,12 +546,6 @@ class ReportSubject(BaseModel):
     name: str
     coingecko_id: str | None = None
     image_url: str | None = None
-
-
-class Statement(BaseModel):
-    kind: Literal["fact", "analysis"]
-    text: str
-    refs: list[str] = []  # keys of ReportPayload.values
 
 
 class ReportTable(BaseModel):
@@ -292,7 +561,7 @@ class ReportSection(BaseModel):
 
 
 class ReportPayload(BaseModel):
-    schema_version: Literal[1] = 1
+    schema_version: Literal[1, 2] = 2
     title: str
     subject: ReportSubject
     generated_at: datetime

@@ -1,0 +1,262 @@
+"""Token page insights: "the read" (four sentences) and the context lines that place the
+token's headline figures among the non-stablecoin tracked tokens. Pure: no I/O.
+
+SOL's changes and the comparison population come from the same tracked core snapshot that the
+overview uses, so a token page and the overview never quote different SOL figures.
+"""
+
+from collections.abc import Callable, Mapping, Sequence
+
+from app.domain.schemas import (
+    ContextLine,
+    LiquiditySummary,
+    MarketQuote,
+    Metric,
+    OnchainStats,
+    PoolRow,
+    Statement,
+    TokenContext,
+    TokenRow,
+)
+from app.insights import rules as r
+
+
+def _move(n: float) -> str:
+    return "unchanged" if n == 0 else f"{r.direction(n)} {r.p1(n)}%"
+
+
+def vs_sol(token_change: float, sol_change: float, name: str = "SOL") -> str:
+    d = r.diff(token_change, sol_change)
+    if abs(d) < r.IN_LINE_PTS:
+        return f"in line with {name} ({r.sgn(sol_change)})"
+    side = "behind" if d < 0 else "ahead of"
+    return f"{r.p1(d)} points {side} {name} ({r.sgn(sol_change)})"
+
+
+# -- context ---------------------------------------------------------------------------------
+
+
+def _tokens(n: int) -> str:
+    return f"tracked {r.plural(n, 'token', 'tokens')}"
+
+
+def change_line(value: float | None, others: Sequence[float]) -> ContextLine | None:
+    if value is None or not others:
+        return None
+    n = len(others)
+    above = sum(1 for v in others if v > value)
+    below = sum(1 for v in others if v < value)
+    if value < 0:
+        text = f"Fell more than {above} of {n} other {_tokens(n)}"
+    elif value > 0:
+        text = f"Rose more than {below} of {n} other {_tokens(n)}"
+    else:
+        text = f"Unchanged, while {above} of {n} other {_tokens(n)} rose"
+    return ContextLine(text=text, rank=above + 1, of=n + 1)
+
+
+def rank_line(
+    value: float | None, others: Sequence[float], template: Callable[[str, int], str]
+) -> ContextLine | None:
+    """Rank of ``value`` (largest first) among ``others`` plus the token itself."""
+    if value is None or not others:
+        return None
+    rank = sum(1 for v in others if v > value) + 1
+    of = len(others) + 1
+    return ContextLine(text=template(r.ordinal(rank), of), rank=rank, of=of)
+
+
+def _values(rows: Sequence[TokenRow], get: Callable[[TokenRow], float | None]) -> list[float]:
+    return [v for v in (get(row) for row in rows) if v is not None]
+
+
+def _m(field: str) -> Callable[[TokenRow], float | None]:
+    return lambda row: r.ok(getattr(row.market, field)) if row.market is not None else None
+
+
+def _dex_volume(row: TokenRow) -> float | None:
+    return r.ok(row.onchain.volume_24h_usd) if row.onchain is not None else None
+
+
+def top_pool_volume_share(
+    liquidity: LiquiditySummary | None, pools: Sequence[PoolRow] | None
+) -> float | None:
+    """The top pool (by reserves) as a share of the pools list's summed 24h volume."""
+    if liquidity is None or liquidity.top_pool is None or not pools:
+        return None
+    top = r.ok(liquidity.top_pool.volume_24h_usd)
+    total = sum(v for v in (r.ok(p.volume_24h_usd) for p in pools) if v is not None)
+    if top is None or total <= 0:
+        return None
+    return top / total
+
+
+def dex_volume_share(market: MarketQuote | None, onchain: OnchainStats | None) -> float | None:
+    """Solana DEX volume (all pools) as a share of CoinGecko's all-market volume."""
+    if market is None or onchain is None:
+        return None
+    total, dex = r.ok(market.volume_24h_usd), r.ok(onchain.volume_24h_usd)
+    if total is None or dex is None or total <= 0:
+        return None
+    return dex / total
+
+
+def token_context(
+    *,
+    mint: str,
+    market: MarketQuote | None,
+    onchain: OnchainStats | None,
+    liquidity: LiquiditySummary | None,
+    pools: Sequence[PoolRow] | None,
+    core_rows: Sequence[TokenRow],
+    sol_mint: str,
+    base_asset: bool = False,
+) -> TokenContext:
+    sol = next((row for row in core_rows if row.mint == sol_mint), None)
+    sol_market = sol.market if sol is not None and mint != sol_mint else None
+    ctx = TokenContext(
+        sol_change_24h_pct=r.ok(sol_market.change_24h_pct) if sol_market else None,
+        sol_change_7d_pct=r.ok(sol_market.change_7d_pct) if sol_market else None,
+        top_pool_volume_share=None if base_asset else top_pool_volume_share(liquidity, pools),
+        dex_volume_share=None if base_asset else dex_volume_share(market, onchain),
+    )
+    if not any(row.mint == mint for row in core_rows):
+        return ctx
+    others = [
+        row
+        for row in core_rows
+        if row.mint != mint and row.market is not None and r.stable_kind(row) is None
+    ]
+    m = market
+    ctx.tracked = True
+    ctx.population = len(others) + 1
+    ctx.change_24h = change_line(
+        r.ok(m.change_24h_pct) if m else None, _values(others, _m("change_24h_pct"))
+    )
+    ctx.market_cap = rank_line(
+        r.ok(m.market_cap_usd) if m else None,
+        _values(others, _m("market_cap_usd")),
+        lambda o, n: f"{o} largest of {n} {_tokens(n)}",
+    )
+    ctx.volume_24h = rank_line(
+        r.ok(m.volume_24h_usd) if m else None,
+        _values(others, _m("volume_24h_usd")),
+        lambda o, n: f"{o} most traded of {n} {_tokens(n)}",
+    )
+    if not base_asset:
+        ctx.dex_volume_24h = rank_line(
+            r.ok(onchain.volume_24h_usd) if onchain else None,
+            _values(others, _dex_volume),
+            lambda o, n: f"{o} by DEX volume of {n} {_tokens(n)}",
+        )
+    return ctx
+
+
+# -- the read --------------------------------------------------------------------------------
+
+
+def _price_sentence(symbol: str, market: MarketQuote | None, ctx: TokenContext) -> Statement | None:
+    if market is None:
+        return None
+    c24, c7 = r.ok(market.change_24h_pct), r.ok(market.change_7d_pct)
+    if c24 is None:
+        return None
+    refs = ["change_24h_pct"]
+    text = f"{symbol} is {_move(c24)} today"
+    if c7 is not None:
+        text += f" and {_move(c7)} over 7 days"
+        refs.append("change_7d_pct")
+    s24, s7 = ctx.sol_change_24h_pct, ctx.sol_change_7d_pct
+    if s24 is not None:
+        text += f": {vs_sol(c24, s24)} today"
+        refs.append("sol_change_24h_pct")
+        if c7 is not None and s7 is not None:
+            text += f", {vs_sol(c7, s7, 'it')} over the week"
+            refs.append("sol_change_7d_pct")
+    return Statement(kind="fact", text=text + ".", refs=refs)
+
+
+def _volume_sentence(
+    market: MarketQuote | None, indicators: Mapping[str, Metric]
+) -> Statement | None:
+    metric = indicators.get("volume_vs_median")
+    v = r.ok(metric.value) if metric is not None else None
+    if v is None:
+        return None
+    refs = ["volume_vs_median"]
+    c24 = r.ok(market.change_24h_pct) if market is not None else None
+    tail = ""
+    if c24 is not None and abs(c24) >= r.TOKEN_BIG_MOVE_PCT and v < r.VOL_BUSIER:
+        tail = f", even with a {r.p1(c24)}% price move"
+        refs.append("change_24h_pct")
+    text = f"Trading volume is {r.times(1.0 + v)} its median day: {r.vol_band(v)}{tail}."
+    return Statement(kind="analysis", text=text, refs=refs)
+
+
+def _pool_sentence(liquidity: LiquiditySummary | None, ctx: TokenContext) -> Statement | None:
+    if liquidity is None or liquidity.top_pool is None:
+        return None
+    share, vol_share = r.ok(liquidity.top_pool_share), ctx.top_pool_volume_share
+    if share is None or vol_share is None:
+        return None
+    top = liquidity.top_pool
+    dex = r.dex_name(top.dex)
+    where = f"{top.name} on {dex}" if top.name and dex else (top.name or "the top pool")
+    refs = ["top_pool_share", "top_pool_volume_share"]
+    if liquidity.pool_count == 1:
+        text = f"All on-chain liquidity and DEX volume sit in one pool, {where}."
+        return Statement(kind="analysis", text=text, refs=refs)
+    gap = r.diff(vol_share, share)
+    if gap < -r.POOL_SHARE_GAP:
+        clause = (
+            f"but it handled only {r.pct0(vol_share)} of DEX volume, so trading is spread "
+            "across pools"
+        )
+    elif gap > r.POOL_SHARE_GAP:
+        clause = (
+            f"and it handled {r.pct0(vol_share)} of DEX volume, so most trading runs through it"
+        )
+    else:
+        clause = f"and a similar {r.pct0(vol_share)} of DEX volume"
+    text = f"{r.pct0(share)} of on-chain liquidity sits in one pool, {where}, {clause}."
+    return Statement(kind="analysis", text=text, refs=refs)
+
+
+def _dex_sentence(symbol: str, ctx: TokenContext) -> Statement | None:
+    share = ctx.dex_volume_share
+    if share is None:
+        return None
+    refs = ["dex_volume_share", "volume_24h_usd", "onchain_volume_24h_usd"]
+    if share > 1.0:
+        text = (
+            f"Solana DEX volume for {symbol} was larger than CoinGecko's all-market volume, "
+            "so the two sources do not line up for this token."
+        )
+    elif share < r.DEX_SHARE_LOW:
+        text = (
+            f"Only {r.pct0(share)} of {symbol}'s 24h volume ran through Solana DEX pools; the "
+            "rest traded on other markets CoinGecko tracks."
+        )
+    elif share < r.DEX_SHARE_MID:
+        text = f"About {r.pct0(share)} of {symbol}'s 24h volume ran through Solana DEX pools."
+    else:
+        text = f"Most of {symbol}'s 24h volume, {r.pct0(share)}, ran through Solana DEX pools."
+    return Statement(kind="analysis", text=text, refs=refs)
+
+
+def token_read(
+    *,
+    symbol: str,
+    market: MarketQuote | None,
+    indicators: Mapping[str, Metric],
+    liquidity: LiquiditySummary | None,
+    context: TokenContext,
+) -> list[Statement]:
+    """Up to four sentences; one whose inputs are missing is left out."""
+    candidates = (
+        _price_sentence(symbol, market, context),
+        _volume_sentence(market, indicators),
+        _pool_sentence(liquidity, context),
+        _dex_sentence(symbol, context),
+    )
+    return [s for s in candidates if s is not None]

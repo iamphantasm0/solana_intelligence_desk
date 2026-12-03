@@ -1,0 +1,364 @@
+"""Token read and context: exact sentences, boundaries and missing inputs."""
+
+import pytest
+
+from app.domain.schemas import (
+    LiquiditySummary,
+    MarketQuote,
+    Metric,
+    OnchainStats,
+    PoolRow,
+    Statement,
+    TokenContext,
+    TokenRow,
+    TopPool,
+)
+from app.insights.token import change_line, token_context, token_read, vs_sol
+from app.reports.narrative import advice_words
+from app.services.indicators import liquidity_summary
+from tests.support import WSOL, mint
+
+M = "−"
+JUP = "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN"
+
+
+def quote(
+    c24: float | None, c7: float | None, *, mcap: float | None, vol: float | None
+) -> MarketQuote:
+    return MarketQuote(
+        coingecko_id="x",
+        price_usd=2.0,
+        change_24h_pct=c24,
+        change_7d_pct=c7,
+        market_cap_usd=mcap,
+        volume_24h_usd=vol,
+    )
+
+
+def core_row(
+    m: str,
+    sym: str,
+    c24: float | None,
+    *,
+    mcap: float | None = None,
+    vol: float | None = None,
+    dex: float | None = None,
+    c7: float | None = 1.0,
+    stable: bool | None = False,
+) -> TokenRow:
+    return TokenRow(
+        mint=m,
+        coingecko_id=sym.lower(),
+        symbol=sym,
+        name=sym,
+        market=quote(c24, c7, mcap=mcap, vol=vol),
+        onchain=OnchainStats(volume_24h_usd=dex) if dex is not None else None,
+        is_stablecoin=stable,
+        is_yield_stable=False if stable is not None else None,
+    )
+
+
+JUP_MARKET = quote(-9.6, 2.1, mcap=7.5e8, vol=38.1e6)
+JUP_ONCHAIN = OnchainStats(volume_24h_usd=3.5e6, liquidity_usd=1e6)
+
+
+def core() -> list[TokenRow]:
+    return [
+        core_row(WSOL, "SOL", -8.4, c7=-0.9, mcap=9e10, vol=5e9, dex=1e9),
+        core_row(JUP, "JUP", -9.0, mcap=7e8, vol=3e7, dex=3e6),  # the page's values win
+        core_row(mint(1), "AAA", -12.0, mcap=1e9, vol=1e7, dex=1e6),
+        core_row(mint(2), "BBB", -5.0, mcap=5e8, vol=5e7),
+        core_row(mint(3), "CCC", 3.0, mcap=1e8, vol=1e6, dex=4e6),
+        core_row(mint(4), "USDC", 0.0, mcap=9e11, vol=9e11, dex=9e11, stable=True),
+    ]
+
+
+def pools() -> list[PoolRow]:
+    return [
+        PoolRow(
+            address=f"pool{i}",
+            name=f"JUP / SOL {i}",
+            dex="raydium",
+            reserve_usd=r,
+            volume_24h_usd=1e6 / (i + 1),
+        )
+        for i, r in enumerate([463.0e3, 300.0e3, 237.0e3])
+    ]
+
+
+def jup_context(
+    rows: list[TokenRow] | None = None, ps: list[PoolRow] | None = None
+) -> TokenContext:
+    ps = pools() if ps is None else ps
+    return token_context(
+        mint=JUP,
+        market=JUP_MARKET,
+        onchain=JUP_ONCHAIN,
+        liquidity=liquidity_summary(ps),
+        pools=ps,
+        core_rows=core() if rows is None else rows,
+        sol_mint=WSOL,
+    )
+
+
+def jup_read(ctx: TokenContext, ps: list[PoolRow] | None = None) -> list[Statement]:
+    return token_read(
+        symbol="JUP",
+        market=JUP_MARKET,
+        indicators={"volume_vs_median": Metric(value=-0.21)},
+        liquidity=liquidity_summary(pools() if ps is None else ps),
+        context=ctx,
+    )
+
+
+def test_read_listed_token_exact() -> None:
+    ctx = jup_context()
+    assert ctx.sol_change_24h_pct == -8.4 and ctx.sol_change_7d_pct == -0.9
+    assert ctx.top_pool_volume_share == pytest.approx(1e6 / (1e6 + 5e5 + 1e6 / 3))
+    assert ctx.dex_volume_share == pytest.approx(3.5e6 / 38.1e6)
+    read = jup_read(ctx)
+    assert [(s.kind, s.text) for s in read] == [
+        (
+            "fact",
+            f"JUP is down 9.6% today and up 2.1% over 7 days: 1.2 points behind SOL ({M}8.4%) "
+            f"today, 3.0 points ahead of it ({M}0.9%) over the week.",
+        ),
+        (
+            "analysis",
+            "Trading volume is 0.8× its median day: about normal, even with a 9.6% price move.",
+        ),
+        (
+            "analysis",
+            "46% of on-chain liquidity sits in one pool, JUP / SOL 0 on Raydium, and a similar "
+            "55% of DEX volume.",
+        ),
+        (
+            "analysis",
+            "Only 9% of JUP's 24h volume ran through Solana DEX pools; the rest traded on other "
+            "markets CoinGecko tracks.",
+        ),
+    ]
+    assert read[0].refs == [
+        "change_24h_pct",
+        "change_7d_pct",
+        "sol_change_24h_pct",
+        "sol_change_7d_pct",
+    ]
+    assert read[2].refs == ["top_pool_share", "top_pool_volume_share"]
+    assert advice_words(s.text for s in read) == []
+
+
+def test_context_ranks_exclude_stablecoins() -> None:
+    ctx = jup_context()
+    assert ctx.tracked and ctx.population == 5  # SOL, AAA, BBB, CCC and JUP itself
+    assert ctx.change_24h is not None
+    assert ctx.change_24h.text == "Fell more than 3 of 4 other tracked tokens"
+    assert (ctx.change_24h.rank, ctx.change_24h.of) == (4, 5)
+    assert ctx.market_cap is not None and ctx.market_cap.text == "3rd largest of 5 tracked tokens"
+    assert ctx.volume_24h is not None
+    assert ctx.volume_24h.text == "3rd most traded of 5 tracked tokens"
+    assert ctx.dex_volume_24h is not None
+    assert ctx.dex_volume_24h.text == "3rd by DEX volume of 4 tracked tokens"  # BBB has no DEX data
+
+
+def test_change_line_directions() -> None:
+    others = [-3.0, 0.0, 2.0, 5.0]
+    up = change_line(2.5, others)
+    assert up is not None and up.text == "Rose more than 3 of 4 other tracked tokens"
+    assert (up.rank, up.of) == (2, 5)
+    flat = change_line(0.0, others)
+    assert flat is not None and flat.text == "Unchanged, while 2 of 4 other tracked tokens rose"
+    one = change_line(-1.0, [2.0])
+    assert one is not None and one.text == "Fell more than 1 of 1 other tracked token"
+    assert change_line(None, others) is None
+    assert change_line(1.0, []) is None
+
+
+def test_untracked_token_has_null_context_lines() -> None:
+    rows = [r for r in core() if r.mint != JUP]
+    ctx = jup_context(rows)
+    assert not ctx.tracked and ctx.population is None
+    assert ctx.change_24h is None and ctx.market_cap is None
+    assert ctx.volume_24h is None and ctx.dex_volume_24h is None
+    assert ctx.sol_change_24h_pct == -8.4  # the read still compares with SOL
+
+
+def test_no_snapshot_drops_the_sol_comparison() -> None:
+    ctx = jup_context([])
+    read = jup_read(ctx)
+    assert read[0].text == "JUP is down 9.6% today and up 2.1% over 7 days."
+    assert read[0].refs == ["change_24h_pct", "change_7d_pct"]
+
+
+@pytest.mark.parametrize(
+    ("token", "sol", "text"),
+    [
+        (-7.4, -8.4, f"1.0 points ahead of SOL ({M}8.4%)"),
+        (-7.41, -8.4, f"in line with SOL ({M}8.4%)"),
+        (-9.4, -8.4, f"1.0 points behind SOL ({M}8.4%)"),
+        (3.0, 3.0, "in line with SOL (+3.0%)"),
+    ],
+)
+def test_vs_sol_boundary(token: float, sol: float, text: str) -> None:
+    assert vs_sol(token, sol) == text
+
+
+def test_sol_page_has_no_comparison_liquidity_or_dex_share() -> None:
+    sol_market = quote(-8.4, -0.9, mcap=9e10, vol=5e9)
+    ctx = token_context(
+        mint=WSOL,
+        market=sol_market,
+        onchain=OnchainStats(volume_24h_usd=1e9),
+        liquidity=None,
+        pools=None,
+        core_rows=core(),
+        sol_mint=WSOL,
+        base_asset=True,
+    )
+    assert ctx.sol_change_24h_pct is None and ctx.dex_volume_share is None
+    assert ctx.dex_volume_24h is None and ctx.market_cap is not None
+    read = token_read(
+        symbol="SOL",
+        market=sol_market,
+        indicators={"volume_vs_median": Metric(value=0.4)},
+        liquidity=None,
+        context=ctx,
+    )
+    assert [s.text for s in read] == [
+        "SOL is down 8.4% today and down 0.9% over 7 days.",
+        "Trading volume is 1.4× its median day: busier than usual.",
+    ]
+
+
+def test_onchain_only_token_and_zero_pools() -> None:
+    onchain = OnchainStats(volume_24h_usd=2e6, liquidity_usd=9e5)
+    ctx = token_context(
+        mint=mint(9),
+        market=None,
+        onchain=onchain,
+        liquidity=liquidity_summary(pools()),
+        pools=pools(),
+        core_rows=core(),
+        sol_mint=WSOL,
+    )
+    read = token_read(
+        symbol="WARREN",
+        market=None,
+        indicators={"volume_vs_median": Metric(reason="baseline_too_low")},
+        liquidity=liquidity_summary(pools()),
+        context=ctx,
+    )
+    assert [s.refs[0] for s in read] == ["top_pool_share"]  # pool sentence only
+    empty = token_context(
+        mint=mint(9),
+        market=None,
+        onchain=None,
+        liquidity=None,
+        pools=[],
+        core_rows=[],
+        sol_mint=WSOL,
+    )
+    assert empty.top_pool_volume_share is None and empty.dex_volume_share is None
+    assert token_read(symbol="X", market=None, indicators={}, liquidity=None, context=empty) == []
+
+
+def test_null_market_values() -> None:
+    market = quote(None, None, mcap=None, vol=None)
+    ctx = token_context(
+        mint=JUP,
+        market=market,
+        onchain=None,
+        liquidity=None,
+        pools=None,
+        core_rows=core(),
+        sol_mint=WSOL,
+    )
+    assert ctx.tracked and ctx.change_24h is None and ctx.market_cap is None
+    read = token_read(
+        symbol="JUP",
+        market=market,
+        indicators={"volume_vs_median": Metric(value=None)},
+        liquidity=None,
+        context=ctx,
+    )
+    assert read == []
+
+
+def summary(share: float, pool_count: int = 3) -> LiquiditySummary:
+    return LiquiditySummary(
+        total_usd=1.0,
+        pool_count=pool_count,
+        top_pool=TopPool(address="p", name="JUP / USDC", dex="meteora-dlmm"),
+        top_pool_share=share,
+    )
+
+
+@pytest.mark.parametrize(
+    ("share", "vol_share", "clause"),
+    [
+        (0.5, 0.6, "and a similar 60% of DEX volume"),
+        (0.5, 0.4, "and a similar 40% of DEX volume"),
+        (0.5, 0.61, "and it handled 61% of DEX volume, so most trading runs through it"),
+        (
+            0.5,
+            0.39,
+            "but it handled only 39% of DEX volume, so trading is spread across pools",
+        ),
+    ],
+)
+def test_pool_sentence_gap_boundaries(share: float, vol_share: float, clause: str) -> None:
+    ctx = TokenContext(top_pool_volume_share=vol_share)
+    read = token_read(
+        symbol="JUP", market=None, indicators={}, liquidity=summary(share), context=ctx
+    )
+    assert read[0].text == (
+        f"{round(share * 100)}% of on-chain liquidity sits in one pool, JUP / USDC on Meteora "
+        f"DLMM, {clause}."
+    )
+
+
+def test_single_pool_sentence() -> None:
+    ctx = TokenContext(top_pool_volume_share=1.0)
+    read = token_read(
+        symbol="X", market=None, indicators={}, liquidity=summary(1.0, pool_count=1), context=ctx
+    )
+    assert read[0].text == (
+        "All on-chain liquidity and DEX volume sit in one pool, JUP / USDC on Meteora DLMM."
+    )
+
+
+@pytest.mark.parametrize(
+    ("share", "text"),
+    [
+        (0.2499, "Only 25% of X's 24h volume ran through Solana DEX pools; the rest traded on "
+         "other markets CoinGecko tracks."),
+        (0.25, "About 25% of X's 24h volume ran through Solana DEX pools."),
+        (0.5999, "About 60% of X's 24h volume ran through Solana DEX pools."),
+        (0.6, "Most of X's 24h volume, 60%, ran through Solana DEX pools."),
+        (1.0, "Most of X's 24h volume, 100%, ran through Solana DEX pools."),
+        (1.2, "Solana DEX volume for X was larger than CoinGecko's all-market volume, so the two "
+         "sources do not line up for this token."),
+    ],
+)  # fmt: skip
+def test_dex_share_boundaries(share: float, text: str) -> None:
+    ctx = TokenContext(dex_volume_share=share)
+    read = token_read(symbol="X", market=None, indicators={}, liquidity=None, context=ctx)
+    assert [s.text for s in read] == [text]
+
+
+def test_volume_band_tail_boundaries() -> None:
+    def text(c24: float, v: float) -> str:
+        read = token_read(
+            symbol="X",
+            market=quote(c24, None, mcap=None, vol=None),
+            indicators={"volume_vs_median": Metric(value=v)},
+            liquidity=None,
+            context=TokenContext(),
+        )
+        return read[1].text
+
+    assert text(5.0, 0.2) == (
+        "Trading volume is 1.2× its median day: about normal, even with a 5.0% price move."
+    )
+    assert text(4.99, 0.2) == "Trading volume is 1.2× its median day: about normal."
+    assert text(-6.0, 0.25) == "Trading volume is 1.2× its median day: busier than usual."

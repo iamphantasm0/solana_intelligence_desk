@@ -22,6 +22,7 @@ log = structlog.get_logger(__name__)
 
 MULTI_MAX_ADDRESSES = 50
 MARKETS_IDS_MAX = 50
+CATEGORY_PAGE_SIZE = 250  # the /coins/markets maximum
 MAX_RETRIES = 3
 BACKOFF_S = (1.0, 2.0, 4.0)
 MAX_429_SLEEP_S = 60.0
@@ -173,6 +174,22 @@ class CoinGeckoClient:
         }
         return await self._cached(
             "coins_markets_category", "/coins/markets", params, priority, force
+        )
+
+    async def coins_markets_category_members(
+        self,
+        category: str,
+        page: int = 1,
+        per_page: int = CATEGORY_PAGE_SIZE,
+        priority: Priority = "interactive",
+        *,
+        force: bool = False,
+    ) -> Cached[Any]:
+        """One page of ``/coins/markets?category=`` (market-cap order), used only to read which
+        coins belong to a category."""
+        params = {"vs_currency": "usd", "category": category, "per_page": per_page, "page": page}
+        return await self._cached(
+            "coins_markets_category_members", "/coins/markets", params, priority, force
         )
 
     async def coins_markets_ids(

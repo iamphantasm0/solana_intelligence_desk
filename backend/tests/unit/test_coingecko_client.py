@@ -285,6 +285,7 @@ CALLS: dict[str, list[Case]] = {
     "coins_list": [((), {}, "coins_list")],
     "coins_markets_category": [((), {}, "coins_markets_category")],
     "coins_markets_ids": [((["solana"],), {}, "coins_markets_ids")],
+    "coins_markets_category_members": [(("stablecoins", 2), {}, "coins_markets_category_members")],
     "onchain_tokens_multi": [
         (([MINT],), {}, "onchain_tokens_multi"),
         (([MINT],), {"watch": True}, "onchain_tokens_multi_watch"),

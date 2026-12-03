@@ -38,11 +38,12 @@ from app.domain.schemas import (
     normalise_pool,
     suppress_base_asset_onchain,
 )
+from app.insights.token import token_context, token_read
 from app.models import Token, TokenTracking
 from app.services.baselines import baseline_for, load_baselines, ondemand_baseline
 from app.services.indicators import DetailParts, compute_indicators, liquidity_summary
-from app.services.registry import resolve_mint
-from app.services.tracked import read_tracked, tracked_is_stale
+from app.services.registry import WSOL_MINT, resolve_mint
+from app.services.tracked import load_tokens, read_tracked, tracked_is_stale
 
 log = structlog.get_logger(__name__)
 
@@ -260,15 +261,38 @@ async def get_token_detail(
         await _baseline(session, client, token, top_pool, now),
         now,
     )
+    base_asset = mint in BASE_ASSET_MINTS
+    # One pool set (the pools list) feeds this summary and the on-chain indicators.
+    liquidity = None if base_asset else liquidity_summary(pools)
+    # SOL's changes and the rank population: the same tracked snapshot as the overview.
+    core_rows = await read_tracked(redis, "core", await load_tokens(session, "core"), now)
+    context = token_context(
+        mint=mint,
+        market=market,
+        onchain=onchain,
+        liquidity=liquidity,
+        pools=pools,
+        core_rows=core_rows,
+        sol_mint=WSOL_MINT,
+        base_asset=base_asset,
+    )
+    read = token_read(
+        symbol=token.symbol,
+        market=market,
+        indicators=indicators,
+        liquidity=liquidity,
+        context=context,
+    )
     return TokenDetail(
         meta=meta,
         market=market,
         onchain=onchain,
         indicators=indicators,
-        # One pool set (the pools list) feeds this summary and the on-chain indicators.
-        liquidity=None if mint in BASE_ASSET_MINTS else liquidity_summary(pools),
+        liquidity=liquidity,
         links=build_links(mint, cg_id, detail),
         notices=notices,
+        read=read,
+        context=context,
         as_of=min(as_ofs) if as_ofs else now,
         stale=stale,
     )

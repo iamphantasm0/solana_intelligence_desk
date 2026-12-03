@@ -142,3 +142,70 @@ async def test_watch_set_tiebreak_most_recent_first(session: AsyncSession) -> No
         2,
     )
     assert chosen == [mint(1), mint(0)]
+
+
+async def test_stablecoin_flags_set_for_tracked_tokens(session: AsyncSession) -> None:
+    from app.services.stablecoins import refresh_stablecoin_flags
+    from tests.conftest import load_fixture
+
+    client, _redis, _settings, _http = make_client()
+    session.add_all(
+        [
+            Token(
+                mint=mint(1),
+                coingecko_id="tether",
+                symbol="USDT",
+                name="T",
+                tracking=TokenTracking.core,
+            ),
+            Token(
+                mint=mint(2),
+                coingecko_id="usds",
+                symbol="USDS",
+                name="S",
+                tracking=TokenTracking.watch,
+            ),
+            Token(
+                mint=mint(3),
+                coingecko_id="usdy",
+                symbol="USDY",
+                name="Y",
+                tracking=TokenTracking.core,
+            ),
+            Token(
+                mint=mint(4),
+                coingecko_id="jup",
+                symbol="JUP",
+                name="J",
+                tracking=TokenTracking.core,
+            ),
+            Token(mint=mint(5), symbol="NOID", name="N", tracking=TokenTracking.core),
+            Token(mint=mint(6), coingecko_id="usd-coin", symbol="USDC", name="C"),  # untracked
+        ]
+    )
+    await session.flush()
+    pages = {
+        "stablecoins": load_fixture("coins_markets_category_stablecoins"),
+        "yield-bearing-stablecoins": [{"id": "usdy"}],
+    }
+
+    def respond(request: Any) -> Response:
+        return Response(200, json=pages[request.url.params["category"]])
+
+    with respx.mock(assert_all_called=False) as router:
+        route = router.get(f"{BASE}/coins/markets").mock(side_effect=respond)
+        flagged = await refresh_stablecoin_flags(session, client)
+    assert route.call_count == 2  # one short page per category
+    assert flagged == 3
+    got = {
+        t.symbol: (t.is_stablecoin, t.is_yield_stable)
+        for t in (await session.execute(select(Token))).scalars()
+    }
+    assert got == {
+        "USDT": (True, False),
+        "USDS": (True, False),
+        "USDY": (False, True),
+        "JUP": (False, False),
+        "NOID": (None, None),  # no CoinGecko id: unknown, the price rule applies
+        "USDC": (None, None),  # not tracked: untouched
+    }

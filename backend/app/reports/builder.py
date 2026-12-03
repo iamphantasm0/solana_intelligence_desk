@@ -13,7 +13,9 @@ from app.domain.schemas import (
     ReportSubject,
     ReportTable,
     Series,
+    Statement,
     TokenBundle,
+    TokenDetail,
 )
 from app.reports import narrative as n
 
@@ -46,6 +48,14 @@ def _values(bundle: TokenBundle) -> dict[str, float | str | None]:
                 change_24h_pct=m.change_24h_pct,
                 change_7d_pct=m.change_7d_pct,
             )
+        # Comparison values the summary (the token page's "read") refers to.
+        ctx = detail.context
+        raw.update(
+            sol_change_24h_pct=ctx.sol_change_24h_pct,
+            sol_change_7d_pct=ctx.sol_change_7d_pct,
+            top_pool_volume_share=ctx.top_pool_volume_share,
+            dex_volume_share=ctx.dex_volume_share,
+        )
         oc = detail.onchain
         if oc is not None:
             raw.update(onchain_price_usd=oc.price_usd, onchain_volume_24h_usd=oc.volume_24h_usd)
@@ -92,6 +102,14 @@ def _pools_table(bundle: TokenBundle) -> ReportTable | None:
     return ReportTable(columns=POOL_COLUMNS, rows=rows)
 
 
+def _summary(detail: TokenDetail | None, values: dict[str, float | str | None]) -> list[Statement]:
+    """The token page's read, as it was when the report was built. A sentence whose numbers are
+    not all in ``values`` is left out, so every ref resolves."""
+    if detail is None:
+        return []
+    return [s for s in detail.read if all(ref in values for ref in s.refs)]
+
+
 def build_token_report(bundle: TokenBundle, *, generated_at: datetime) -> ReportPayload:
     meta = bundle.meta
     values = _values(bundle)
@@ -118,7 +136,11 @@ def build_token_report(bundle: TokenBundle, *, generated_at: datetime) -> Report
     if meta.mint in BASE_ASSET_MINTS:
         liquidity_statements = [n.fact(BASE_ASSET_ONCHAIN_NOTICE + ".")]
 
-    sections = [
+    sections: list[ReportSection] = []
+    summary = _summary(detail, values)
+    if summary:
+        sections.append(ReportSection(id="summary", heading="Summary", statements=summary))
+    sections += [
         ReportSection(
             id="market",
             heading="Market snapshot",

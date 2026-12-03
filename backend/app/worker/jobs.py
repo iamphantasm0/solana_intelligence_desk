@@ -20,6 +20,7 @@ from app.config import Settings
 from app.models import Token
 from app.services.baselines import baselines_empty, refresh_baselines
 from app.services.registry import refresh_token_registry, refresh_watch_set
+from app.services.stablecoins import refresh_stablecoin_flags
 from app.services.tracked import (
     SetName,
     UniverseCapExceeded,
@@ -63,6 +64,8 @@ async def registry_job(ctx: dict[str, Any]) -> None:
         async with ctx["sessionmaker"]() as session:
             await refresh_token_registry(session, ctx["client"], ctx["settings"])
             await _check_universe(session, ctx["settings"])
+            # After the core set is known: flag its stablecoins (a few category calls a day).
+            await refresh_stablecoin_flags(session, ctx["client"])
 
     await _guarded(ctx, "refresh_token_registry", work)
 

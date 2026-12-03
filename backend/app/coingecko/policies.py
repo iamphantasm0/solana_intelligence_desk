@@ -17,6 +17,8 @@ POLICIES: dict[str, CachePolicy] = {
     "coins_list": CachePolicy(24 * HOUR, 7 * DAY),
     "coins_markets_category": CachePolicy(5 * MIN, 30 * MIN),
     "coins_markets_ids": CachePolicy(30 * MIN, 90 * MIN),
+    # Stablecoin category membership: read once a day by the registry job.
+    "coins_markets_category_members": CachePolicy(DAY, 48 * HOUR),
     "onchain_tokens_multi": CachePolicy(10 * MIN, 30 * MIN),
     "onchain_tokens_multi_watch": CachePolicy(30 * MIN, 90 * MIN),
     "market_chart_daily_baseline": CachePolicy(DAY, 48 * HOUR),

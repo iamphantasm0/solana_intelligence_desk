@@ -11,13 +11,17 @@ from app.domain.schemas import (
     PoolRow,
     ReportPayload,
     Series,
+    Statement,
     TokenBundle,
+    TokenContext,
     TokenDetail,
     TokenLinks,
     TokenMeta,
     to_top_pool,
 )
+from app.insights.token import token_read
 from app.reports.builder import build_token_report
+from app.reports.narrative import advice_words
 from app.services.indicators import liquidity_summary
 from tests.support import WSOL, mint
 
@@ -25,12 +29,6 @@ GEN = datetime(2026, 12, 9, 12, 0, tzinfo=UTC)
 T_DETAIL = datetime(2026, 12, 9, 11, 59, tzinfo=UTC)
 T_CHART = datetime(2026, 12, 9, 11, 40, tzinfo=UTC)  # the oldest component
 T_POOLS = datetime(2026, 12, 9, 11, 50, tzinfo=UTC)
-# "buy/sell ratio" and "buy transactions" are descriptive indicator wording, not advice.
-ADVICE = re.compile(
-    r"\b(sell signal|should|recommend\w*|safe|unsafe|risky|scam|rug|guarantee\w*|investment)\b",
-    re.IGNORECASE,
-)
-
 JUP = "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN"
 
 
@@ -222,7 +220,7 @@ def test_data_as_of_is_oldest_component() -> None:
     p = build(listed_bundle())
     assert p.data_as_of == T_CHART == min(p.components_as_of.values())
     assert [s.id for s in p.sections] == ["market", "performance", "liquidity", "activity", "notes"]
-    assert p.methodology_version == "1.1" and p.schema_version == 1
+    assert p.methodology_version == "1.2" and p.schema_version == 2
     table = p.sections[2].table
     assert table is not None and len(table.rows) <= 10 and len(table.rows) == 3
 
@@ -277,8 +275,7 @@ def test_report_sol_base_asset_notes() -> None:
 def test_report_text_has_no_advice_language() -> None:
     for bundle in (listed_bundle(), onchain_only_bundle(), sol_bundle()):
         p = build(bundle)
-        for text in [p.title, *all_texts(p)]:
-            assert not ADVICE.search(text), text
+        assert advice_words([p.title, *all_texts(p)]) == []
 
 
 def test_report_never_renders_nan_or_none() -> None:
@@ -303,3 +300,71 @@ def test_report_never_renders_nan_or_none() -> None:
     assert build_token_report(
         listed_bundle(), generated_at=GEN + timedelta(days=1)
     ).generated_at == (GEN + timedelta(days=1))
+
+
+# -- summary section (schema 2) --------------------------------------------------------------
+
+
+def read_bundle() -> TokenBundle:
+    b = listed_bundle()
+    assert b.detail is not None
+    ctx = TokenContext(
+        sol_change_24h_pct=-8.4,
+        sol_change_7d_pct=-0.9,
+        top_pool_volume_share=0.55,
+        dex_volume_share=3.5e6 / 38.1e6,
+    )
+    read = token_read(
+        symbol="JUP",
+        market=b.detail.market,
+        indicators=b.indicators,
+        liquidity=b.detail.liquidity,
+        context=ctx,
+    )
+    assert len(read) == 4
+    detail = b.detail.model_copy(update={"read": read, "context": ctx})
+    return b.model_copy(update={"detail": detail})
+
+
+def test_summary_is_the_first_section_with_the_read() -> None:
+    b = read_bundle()
+    p = build(b)
+    assert [s.id for s in p.sections] == [
+        "summary",
+        "market",
+        "performance",
+        "liquidity",
+        "activity",
+        "notes",
+    ]
+    assert p.sections[0].heading == "Summary"
+    assert b.detail is not None and p.sections[0].statements == b.detail.read
+    assert p.schema_version == 2
+    assert p.values["sol_change_24h_pct"] == -8.4
+    assert p.values["top_pool_volume_share"] == 0.55
+    statements = [s for sec in p.sections for s in sec.statements]
+    fact_refs = {r for s in statements if s.kind == "fact" for r in s.refs}
+    for st in statements:
+        assert set(st.refs) <= set(p.values), st
+        if st.kind == "analysis":
+            assert set(st.refs) & fact_refs, st
+    assert advice_words(all_texts(p)) == []
+    assert build(b).model_dump_json() == p.model_dump_json()  # still pure
+
+
+def test_summary_drops_sentences_whose_refs_are_missing() -> None:
+    b = read_bundle()
+    assert b.detail is not None
+    stray = Statement(kind="analysis", text="Unbacked.", refs=["not_a_value"])
+    detail = b.detail.model_copy(update={"read": [*b.detail.read, stray]})
+    p = build(b.model_copy(update={"detail": detail}))
+    assert "Unbacked." not in all_texts(p)
+    assert len(p.sections[0].statements) == 4
+
+
+def test_no_read_no_summary_and_old_payloads_still_load() -> None:
+    p = build(listed_bundle())
+    assert p.sections[0].id == "market"
+    old = p.model_dump(mode="json")
+    old["schema_version"] = 1
+    assert ReportPayload.model_validate(old).schema_version == 1

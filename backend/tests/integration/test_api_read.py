@@ -159,6 +159,7 @@ async def test_overview_shape(env: Env) -> None:
         "losers",
         "unusual_volume",
         "trending_pools",
+        "insights",
         "as_of",
         "stale",
     }
@@ -1003,3 +1004,144 @@ async def test_discovery_sort_by_dex_vol_liq(env: Env) -> None:
     body = (await env.http.get("/api/v1/tokens", params={"sort": "dex_vol_liq"})).json()
     assert [t["symbol"] for t in body["items"]] == ["BBB", "AAA", "CCC"]
     assert body["items"][0]["indicators"]["dex_volume_to_liquidity"]["value"] == pytest.approx(0.5)
+
+
+# -- insights ----------------------------------------------------------------------------------
+
+
+async def seed_with_stablecoin(env: Env) -> None:
+    await seed_core(env, [*seed_specs(), Spec(mint(7), "USDC", 8, change=0.01)])
+    usdc = await env.session.get(Token, mint(7))
+    assert usdc is not None
+    usdc.is_stablecoin, usdc.is_yield_stable = True, False
+    await env.session.flush()
+
+
+async def test_overview_insights_stablecoin_param(env: Env) -> None:
+    await seed_with_stablecoin(env)
+    with respx.mock(assert_all_called=False) as router:
+        mock_trending(router)
+        ex = (await env.http.get("/api/v1/overview")).json()
+        inc = (await env.http.get("/api/v1/overview", params={"stablecoins": "include"})).json()
+        bad = await env.http.get("/api/v1/overview", params={"stablecoins": "maybe"})
+        rows = (await env.http.get("/api/v1/tokens")).json()["items"]
+    assert bad.status_code == 422
+    e, i = ex["insights"]["data"], inc["insights"]["data"]
+    assert ex["insights"]["reason"] is None and ex["insights"]["as_of"] is not None
+    assert e["population"]["stablecoins"] == "exclude"
+    assert (
+        e["population"]["stablecoins_excluded"] == 1
+        and i["population"]["stablecoins_excluded"] == 0
+    )
+    assert e["population"]["label"] == "5 tracked tokens besides SOL, 1 stablecoin excluded"
+    assert (e["population"]["movers"], i["population"]["movers"]) == (5, 6)  # FFF has no change
+    assert e["headline"]["text"] == "SOL is up 2.0% today, and 3 of 5 tracked tokens rose with it."
+    assert i["headline"]["text"] == "SOL is up 2.0% today, and 3 of 6 tracked tokens rose with it."
+    for body, data in ((ex, e), (inc, i)):
+        n = data["population"]["movers"]
+        assert data["glance"]["breadth"]["n"] == n and data["sol_relative"]["n"] == n
+        # one snapshot: SOL's change is the same everywhere
+        sol_change = body["sol"]["data"]["market"]["change_24h_pct"]
+        assert data["sol_relative"]["sol_change_24h_pct"] == sol_change == 2.0
+        assert data["glance"]["breadth"]["sol_change_24h_pct"] == sol_change
+    assert [g["label"] for g in e["sol_relative"]["groups"]] == [
+        "Lagged SOL",
+        "Moved with SOL",
+        "Rose more than SOL",
+    ]
+    assert len(e["pools"]["rows"]) == 5 and e["pools"]["answer"]["text"]
+    assert {c["id"] for c in e["cards"]} >= {"biggest_gain", "change_24h", "trending_volume"}
+    assert "sol_price" not in {c["id"] for c in e["cards"]}  # the seeded SOL has no 7d change
+    flags = {r["symbol"]: r["is_stablecoin"] for r in rows}
+    assert flags["USDC"] is True and flags["AAA"] is None
+
+
+async def test_overview_insights_unavailable_when_rows_too_old(env: Env) -> None:
+    old = datetime.now(UTC) - timedelta(hours=1)
+    await seed_core(env, seed_specs(), built_at=old)
+    with respx.mock(assert_all_called=False) as router:
+        mock_trending(router)
+        body = (await env.http.get("/api/v1/overview")).json()
+    assert body["insights"]["data"] is None
+    assert body["insights"]["reason"] == "data_unavailable"
+
+
+def mock_jup_detail(router: respx.MockRouter, coin_id: str) -> None:
+    router.get(f"{BASE}/coins/{coin_id}").mock(
+        return_value=Response(200, json=load_fixture("coins_id_jupiter"))
+    )
+    router.get(f"{OC}/tokens/{JUP}").mock(
+        return_value=Response(200, json=load_fixture("onchain_token_jup"))
+    )
+    router.get(f"{OC}/tokens/{JUP}/pools").mock(
+        return_value=Response(200, json=load_fixture("onchain_token_pools_sol"))
+    )
+
+
+async def test_token_read_and_context_for_tracked_token(env: Env) -> None:
+    await seed_core(
+        env,
+        [
+            Spec(WSOL, "SOL", 1, change=-8.4, mcap=9e10),
+            Spec(JUP, "JUP", 2, change=-9.6, mcap=1e9),
+            Spec(mint(1), "AAA", 3, change=-12.0, mcap=5e8),
+            Spec(mint(2), "USDC", 4, change=0.0, mcap=9e11),
+        ],
+    )
+    usdc = await env.session.get(Token, mint(2))
+    assert usdc is not None
+    usdc.is_stablecoin = True
+    await env.session.flush()
+    with respx.mock(assert_all_called=False) as router:
+        mock_jup_detail(router, "id-jup")
+        r = await env.http.get(f"/api/v1/tokens/{JUP}")
+    assert r.status_code == 200, r.text
+    b = r.json()
+    assert b["read"][0] == {
+        "kind": "fact",
+        "text": "JUP is down 9.6% today: 1.2 points behind SOL (\u22128.4%) today.",
+        "refs": ["change_24h_pct", "sol_change_24h_pct"],
+    }
+    assert all(s["kind"] in {"fact", "analysis"} for s in b["read"])
+    ctx = b["context"]
+    assert ctx["tracked"] is True and ctx["population"] == 3  # USDC excluded
+    assert ctx["change_24h"] == {
+        "text": "Fell more than 1 of 2 other tracked tokens",
+        "rank": 2,
+        "of": 3,
+    }
+    assert ctx["market_cap"]["text"] == "2nd largest of 3 tracked tokens"
+    assert ctx["sol_change_24h_pct"] == -8.4
+
+
+async def test_token_read_untracked_and_onchain_only(env: Env, jup_token: Token) -> None:
+    env.session.add(jup_token)
+    await env.session.flush()
+    row = market_row(JUP_ID, 80)
+    with respx.mock(assert_all_called=False) as router:
+        mock_jup_detail(router, JUP_ID)
+        router.get(f"{BASE}/coins/markets").mock(return_value=Response(200, json=[row]))
+        router.get(f"{BASE}/coins/{JUP_ID}/market_chart").mock(
+            return_value=Response(
+                200, json=load_fixture("market_chart_jupiter-exchange-solana_8d_daily")
+            )
+        )
+        listed = (await env.http.get(f"/api/v1/tokens/{JUP}")).json()
+        router.get(f"{OC}/tokens/{WARREN}").mock(
+            return_value=Response(200, json=load_fixture("onchain_token_onchain_only"))
+        )
+        router.get(f"{OC}/tokens/{WARREN}/pools").mock(
+            return_value=Response(200, json=load_fixture("onchain_token_pools_onchain_only"))
+        )
+        router.get(f"{OC}/pools/{WARREN_POOL}/ohlcv/day").mock(
+            return_value=Response(200, json=many_candles(86400, 30))
+        )
+        warren = await env.http.get(f"/api/v1/tokens/{WARREN}")
+    # no tracked snapshot: no SOL comparison and no rank lines, but no error either
+    assert listed["read"][0]["text"] == "JUP is up 1.5% today and down 2.0% over 7 days."
+    assert listed["context"]["tracked"] is False
+    assert listed["context"]["change_24h"] is None and listed["context"]["market_cap"] is None
+    assert warren.status_code == 200, warren.text
+    w = warren.json()
+    assert all(s["kind"] == "analysis" for s in w["read"])  # no market data: no price fact
+    assert w["context"]["tracked"] is False and w["context"]["dex_volume_share"] is None

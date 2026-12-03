@@ -20,11 +20,14 @@ from app.domain.schemas import (
     BASE_ASSET_MINTS,
     EcosystemStats,
     Overview,
+    OverviewInsights,
     PoolRow,
     Section,
+    StablecoinMode,
     TokenRow,
     normalise_pool,
 )
+from app.insights.overview import build_overview_insights
 from app.services.indicators import attach_indicators, row_volume
 from app.services.registry import WSOL_MINT
 from app.services.tracked import (
@@ -48,6 +51,7 @@ TokenSection = Section[TokenRow]
 TokensSection = Section[list[TokenRow]]
 EcosystemSection = Section[EcosystemStats]
 PoolsSection = Section[list[PoolRow]]
+InsightsSection = Section[OverviewInsights]
 
 
 def _unavailable[S: Section](kind: type[S], as_of: datetime | None = None) -> S:  # type: ignore[type-arg]
@@ -131,7 +135,11 @@ async def _trending(client: CoinGeckoClient) -> PoolsSection:
 
 
 async def build_overview(
-    redis: Redis, session: AsyncSession, client: CoinGeckoClient, now: datetime | None = None
+    redis: Redis,
+    session: AsyncSession,
+    client: CoinGeckoClient,
+    now: datetime | None = None,
+    stablecoins: StablecoinMode = "exclude",
 ) -> Overview:
     now = now or datetime.now(UTC)
     tokens = await load_tokens(session, "core")
@@ -184,6 +192,23 @@ async def build_overview(
 
     trending = await _trending(client)
 
+    # Every sentence comes from this one snapshot of the tracked rows (SOL's change included).
+    insights: InsightsSection
+    if not market_ok:
+        insights = _unavailable(InsightsSection, market_at)
+    else:
+        insights = InsightsSection(
+            data=build_overview_insights(
+                rows,
+                sol_mint=WSOL_MINT,
+                pools=trending.data,
+                pools_as_of=trending.as_of,
+                stablecoins=stablecoins,
+            ),
+            as_of=market_at,
+            stale=market_stale,
+        )
+
     sections = (sol, ecosystem, gainers, losers, unusual, trending)
     as_ofs = [s.as_of for s in sections if s.as_of is not None]
     return Overview(
@@ -193,6 +218,7 @@ async def build_overview(
         losers=losers,
         unusual_volume=unusual,
         trending_pools=trending,
+        insights=insights,
         as_of=min(as_ofs) if as_ofs else None,
         stale=any(s.stale for s in sections),
     )

@@ -1,7 +1,7 @@
 import enum
 from datetime import datetime
 
-from sqlalchemy import DateTime, Enum, Index, Integer, String, func
+from sqlalchemy import Boolean, DateTime, Enum, Index, Integer, String, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base
@@ -42,6 +42,9 @@ class Token(Base):
         server_default=TokenTracking.none.value,
     )
     market_cap_rank: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # CoinGecko category membership, set daily for tracked tokens; None = not known.
+    is_stablecoin: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    is_yield_stable: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,

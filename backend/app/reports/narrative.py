@@ -3,11 +3,28 @@ statements interpret them neutrally and only through values that a fact also sta
 formatter accepts None and never prints NaN, None or Infinity."""
 
 import math
-from collections.abc import Mapping
+import re
+from collections.abc import Iterable, Mapping
 
 from app.domain.schemas import Statement
 
 Values = Mapping[str, float | str | None]
+
+# Words that would turn a description into advice. "Buys"/"sells" as trade counts, "buy/sell
+# ratio" and "buy transactions" are descriptive and allowed; "buy"/"sell" as a call to act is not.
+ADVICE_RE = re.compile(
+    r"\b(sell signal|buy signal|should|recommend\w*|safe|safer|safest|safely|unsafe|risky"
+    r"|scam|rug|guarantee\w*|invest\w*|opportunit\w*)\b"
+    r"|\b(?:to|you|we|now|must|could)\s+(?:buy|sell)\b"
+    r"|\b(?:buy|sell)(?:ing)?\s+(?:now|it|this|these|them|the dip)\b",
+    re.IGNORECASE,
+)
+
+
+def advice_words(texts: Iterable[str]) -> list[str]:
+    """Every advice-like phrase found in ``texts`` (empty when the wording is neutral)."""
+    return [m.group(0) for t in texts for m in ADVICE_RE.finditer(t)]
+
 
 NO_VALUE = "not available"
 NOT_ADVICE = "This report is analysis of public market data. It is not financial advice."
