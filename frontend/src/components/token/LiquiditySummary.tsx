@@ -2,7 +2,7 @@ import Link from "next/link";
 import { MetricValue } from "@/components/data/MetricValue";
 import { Card } from "@/components/ui/Card";
 import type { LiquiditySummary as Liquidity } from "@/lib/api/types";
-import { formatDex, formatShare, formatUsd } from "@/lib/format";
+import { formatDex, formatShare, formatUsd, formatUsdCompact } from "@/lib/format";
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -32,7 +32,7 @@ export function LiquiditySummary({
     <Card title="On-chain liquidity" source="GeckoTerminal" className="h-full">
       <p className="text-[13px] text-muted">{label}</p>
       <div className="num mt-0.5 text-[30px] leading-tight font-medium tracking-[-0.03em]">
-        <MetricValue value={liquidity?.total_usd} format={formatUsd} reason={missing} />
+        <MetricValue value={liquidity?.total_usd} format={formatUsdCompact} reason={missing} />
       </div>
       <dl className="mt-3.5">
         <Row label="Pools">
@@ -49,7 +49,7 @@ export function LiquiditySummary({
           )}
         </Row>
         <Row label="Top pool reserves">
-          <MetricValue value={top?.reserve_usd} format={formatUsd} reason={isBaseAsset ? missing : "no_pools"} className="num" />
+          <MetricValue value={top?.reserve_usd} format={formatUsdCompact} reason={isBaseAsset ? missing : "no_pools"} className="num" />
         </Row>
         <Row label="Top pool share of liquidity">
           <MetricValue

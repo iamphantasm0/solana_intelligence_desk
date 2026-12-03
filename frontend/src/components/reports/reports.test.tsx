@@ -66,6 +66,27 @@ describe("ReportSection", () => {
   });
 });
 
+describe("ReportSection pool amounts", () => {
+  it("shows reserves and volume as compact dollars", () => {
+    render(
+      <ReportSection
+        section={{
+          id: "pools",
+          heading: "Liquidity & pools",
+          statements: [],
+          table: {
+            columns: ["Pool", "Reserves (USD)", "24h volume (USD)"],
+            rows: [["STRK / USDC", 121_707.12, 451_674.03]],
+          },
+        }}
+      />,
+    );
+    expect(screen.getByText("$122K")).toBeInTheDocument();
+    expect(screen.getByText("$452K")).toBeInTheDocument();
+    expect(screen.queryByText("$121,707.12")).toBeNull();
+  });
+});
+
 describe("ReportSection summary", () => {
   it("sets a v2 summary section as a card with its statements", () => {
     render(

@@ -201,6 +201,32 @@ describe("reading cards", () => {
   });
 });
 
+describe("question tables", () => {
+  it("shows compact dollars, and a dash for zero", () => {
+    render(
+      <PoolsSection
+        data={{
+          answer: { kind: "fact", text: "Pools.", refs: [] },
+          n: 2,
+          n_new: 0,
+          n_hot: 0,
+          buys_led: 0,
+          rows: [
+            { address: "p1", name: "A / SOL", dex: "raydium", volume_24h_usd: 837_300, reserve_usd: 160_830, buys_24h: 1, sells_24h: 1, created_at: null, age_days: 30, new_pool: false, turnover: 5, thin_pool: false },
+            { address: "p2", name: "B / SOL", dex: "orca", volume_24h_usd: 472_590_000, reserve_usd: 0, buys_24h: 1, sells_24h: 1, created_at: null, age_days: 30, new_pool: false, turnover: 1, thin_pool: false },
+          ],
+        }}
+      />,
+    );
+    const a = screen.getByRole("link", { name: "A / SOL" }).closest("tr")!;
+    expect(within(a).getByText("$837K")).toBeInTheDocument();
+    expect(within(a).getByText("$161K")).toBeInTheDocument();
+    const b = screen.getByRole("link", { name: "B / SOL" }).closest("tr")!;
+    expect(within(b).getByText("$472.59M")).toBeInTheDocument();
+    expect(within(b).getByText("—")).toBeInTheDocument();
+  });
+});
+
 describe("null sections", () => {
   it("shows Unavailable for each missing tile", () => {
     render(<GlanceTiles glance={insights.glance} />);
