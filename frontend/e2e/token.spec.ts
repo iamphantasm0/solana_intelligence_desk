@@ -7,6 +7,15 @@ test("token page shows price, chart, pools, attribution", async ({ page }) => {
   await expect(page.getByText("Price", { exact: true }).first()).toBeVisible();
   await expect(page.getByText(/\$0\.\d+/).first()).toBeVisible();
 
+  // The read: computed sentences, each marked Fact or Analysis.
+  const read = page.getByRole("region", { name: "The read" });
+  await expect(read.getByRole("heading", { name: "The read", level: 2 })).toBeVisible();
+  await expect(read.locator('[data-kind="fact"]').first()).toContainText("JUP is");
+  await expect(read.locator('[data-chip="analysis"]').first()).toBeVisible();
+
+  // Token pages belong to no nav item.
+  await expect(page.getByRole("navigation", { name: "Main" }).locator('[aria-current="page"]')).toHaveCount(0);
+
   const chart = page.getByTestId("price-chart");
   await expect(chart.locator("canvas").first()).toBeVisible();
   await expect(page.getByTestId("chart-source")).toContainText("CoinGecko market chart");

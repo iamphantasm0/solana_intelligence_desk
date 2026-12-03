@@ -4,6 +4,7 @@ import type { PoolRow, TokenDetail } from "@/lib/api/types";
 import { DEFAULT_RANGE, parseRange, rangeSearch, rangeToDays } from "@/lib/chart-range";
 import { PoolsTable } from "./PoolsTable";
 import { RangeTabsView } from "./RangeTabs";
+import { TheRead } from "./TheRead";
 import { TokenHeader } from "./TokenHeader";
 
 const detail = (notices: string[]): TokenDetail => ({
@@ -63,5 +64,27 @@ describe("TokenHeader", () => {
     expect(screen.queryByRole("note")).toBeNull();
     expect(screen.getByText("Meme")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Copy mint address" })).toBeInTheDocument();
+  });
+});
+
+describe("TheRead", () => {
+  it("lists the read with Fact and Analysis chips", () => {
+    render(
+      <TheRead
+        statements={[
+          { kind: "fact", text: "JUP is down 3.9% today.", refs: [] },
+          { kind: "analysis", text: "Trading volume is 0.9× its median day: about normal.", refs: [] },
+        ]}
+        asOf="2026-12-03T08:00:00Z"
+      />,
+    );
+    expect(screen.getByRole("heading", { name: "The read" })).toBeInTheDocument();
+    expect(screen.getByText("JUP is down 3.9% today.").closest("li")).toHaveAttribute("data-kind", "fact");
+    expect(document.querySelectorAll('[data-chip="analysis"]')).toHaveLength(1);
+  });
+
+  it("renders nothing without statements", () => {
+    const { container } = render(<TheRead statements={[]} />);
+    expect(container).toBeEmptyDOMElement();
   });
 });

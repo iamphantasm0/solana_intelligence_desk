@@ -67,32 +67,59 @@ export function Sparkline({
 }
 
 /**
- * Small vertical bars, baseline at the bottom. `tones` picks each bar's colour (default
- * all `tone`). `reference` draws a horizontal rule at that value (e.g. a median).
+ * Small vertical bars with 2px-rounded tops. Positive values rise from the baseline; with any
+ * negative value the baseline moves to the middle and negatives hang below it.
+ * `tones` colours each bar, `hollow` outlines bars instead of filling them, `titles` gives each
+ * bar a hover tooltip, `reference` draws a rule at that value and `log` uses a log scale.
  */
 export function MiniBars({
   values,
   tone = "series",
   tones,
+  hollow,
+  titles,
   reference,
+  log = false,
+  height = 64,
+  gap,
+  maxBarWidth,
   label,
   className,
 }: {
   values: number[];
   tone?: Tone;
   tones?: Tone[];
+  hollow?: boolean[];
+  titles?: string[];
   reference?: number | null;
+  log?: boolean;
+  height?: number;
+  gap?: number;
+  maxBarWidth?: number;
   label?: string;
   className?: string;
 }) {
-  const vals = values.map((v) => (Number.isFinite(v) ? Math.max(0, v) : 0));
+  const vals = values.map((v) => (Number.isFinite(v) ? v : 0));
   if (vals.length === 0) return null;
   const w = 300;
-  const h = 64;
-  const gap = vals.length > 10 ? 5 : 8;
-  const max = Math.max(...vals, reference ?? 0, 1e-9);
-  const bw = (w - gap * (vals.length - 1)) / vals.length;
-  const refY = reference != null && Number.isFinite(reference) ? h - (reference / max) * (h - 2) : null;
+  const h = height;
+  const g = gap ?? (vals.length > 24 ? 1 : vals.length > 10 ? 4 : 8);
+  const neg = vals.some((v) => v < 0);
+  const zero = neg ? h / 2 : h;
+  const room = neg ? h / 2 - 1 : h - 2;
+  const pos = vals.map((v) => Math.abs(v)).filter((v) => v > 0);
+  let scale: (v: number) => number;
+  if (log && pos.length) {
+    const lo = Math.log10(Math.min(...pos, reference ?? Infinity));
+    const hi = Math.log10(Math.max(...pos, reference ?? 0));
+    scale = (v) => (v > 0 ? 0.06 + 0.94 * ((Math.log10(v) - lo) / (hi - lo || 1)) : 0);
+  } else {
+    const max = Math.max(...vals.map(Math.abs), reference ?? 0, 1e-12);
+    scale = (v) => Math.abs(v) / max;
+  }
+  const bw = Math.min(maxBarWidth ?? Infinity, (w - g * (vals.length - 1)) / vals.length);
+  const step = vals.length > 1 ? (w - bw) / (vals.length - 1) : 0;
+  const refY = reference != null && Number.isFinite(reference) ? zero - scale(reference) * room : null;
   return (
     <svg
       viewBox={`0 0 ${w} ${h}`}
@@ -103,26 +130,59 @@ export function MiniBars({
       aria-label={label}
       aria-hidden={label ? undefined : true}
       focusable="false"
-      className={cn("block", className)}
+      className={cn("block overflow-visible", className)}
     >
       {vals.map((v, i) => {
-        const bh = Math.max(1, (v / max) * (h - 2));
+        const bh = Math.max(1.5, scale(v) * room);
+        const y = v >= 0 ? zero - bh : zero;
+        const color = toneVar(tones?.[i] ?? tone);
+        const open = hollow?.[i];
         return (
           <rect
             key={i}
-            x={(i * (bw + gap)).toFixed(2)}
-            y={(h - bh).toFixed(2)}
+            x={(i * step).toFixed(2)}
+            y={y.toFixed(2)}
             width={bw.toFixed(2)}
             height={bh.toFixed(2)}
-            rx={2}
-            style={{ fill: toneVar(tones?.[i] ?? tone) }}
-          />
+            rx={Math.min(2, bw / 2)}
+            style={open ? { fill: "none", stroke: color } : { fill: color }}
+            strokeWidth={open ? 1.5 : undefined}
+            vectorEffect={open ? "non-scaling-stroke" : undefined}
+          >
+            {titles?.[i] && <title>{titles[i]}</title>}
+          </rect>
         );
       })}
       {refY != null && (
-        <line x1={0} x2={w} y1={refY} y2={refY} style={{ stroke: "var(--text)" }} strokeOpacity={0.6} strokeWidth={1} vectorEffect="non-scaling-stroke" />
+        <line
+          x1={0}
+          x2={w}
+          y1={refY}
+          y2={refY}
+          style={{ stroke: "var(--text)" }}
+          strokeOpacity={0.6}
+          strokeWidth={1}
+          vectorEffect="non-scaling-stroke"
+        />
       )}
     </svg>
+  );
+}
+
+/** Names under a row of bars, one per bar, truncated to fit. */
+export function BarNames({ names }: { names: string[] }) {
+  return (
+    <div
+      aria-hidden="true"
+      className="num mt-1.5 grid overflow-hidden text-center text-[10.5px] text-muted"
+      style={{ gridTemplateColumns: `repeat(${names.length}, minmax(0, 1fr))` }}
+    >
+      {names.map((n, i) => (
+        <span key={i} className="truncate">
+          {n}
+        </span>
+      ))}
+    </div>
   );
 }
 

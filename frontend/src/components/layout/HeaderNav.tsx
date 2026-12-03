@@ -14,9 +14,12 @@ const NAV = [
   { href: "/methodology", label: "Methodology" },
 ];
 
-function isCurrent(pathname: string, href: string): boolean {
+/**
+ * A nav item is current only on its own pages. Token and pool pages belong to no nav item, so
+ * nothing is highlighted there: `aria-current="page"` on Discover would announce the wrong page.
+ */
+export function isCurrent(pathname: string, href: string): boolean {
   if (href === "/") return pathname === "/";
-  if (href === "/discover") return pathname.startsWith("/discover") || pathname.startsWith("/token") || pathname.startsWith("/pool");
   return pathname.startsWith(href);
 }
 

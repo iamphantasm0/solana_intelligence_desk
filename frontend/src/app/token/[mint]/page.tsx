@@ -70,8 +70,17 @@ export default async function TokenPage({ params }: PageProps<"/token/[mint]">) 
     <div>
       <TokenHeader detail={detail} />
       {/* "The read" and the rank context lines come from the backend: pass them in when the API provides them. */}
-      <TheRead statements={null} asOf={detail.as_of} />
-      <StatsGrid detail={detail} pools={poolsPromise} />
+      <TheRead statements={detail.read} asOf={detail.as_of} />
+      <StatsGrid
+        detail={detail}
+        pools={poolsPromise}
+        context={{
+          price: detail.context?.change_24h?.text,
+          market_cap: detail.context?.market_cap?.text,
+          volume: detail.context?.volume_24h?.text,
+          dex_volume: detail.context?.dex_volume_24h?.text,
+        }}
+      />
       <PriceChart mint={mint} />
       <IndicatorsPanel indicators={detail.indicators} detail={detail} />
       <div className="mt-3 grid items-start gap-3 lg:grid-cols-[320px_minmax(0,1fr)]">

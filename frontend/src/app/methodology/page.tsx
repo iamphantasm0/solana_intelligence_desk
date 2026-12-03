@@ -78,6 +78,9 @@ const INDICATORS: Indicator[] = [
 
 const LABEL = "text-xs font-medium text-muted";
 const H2 = "font-serif text-[28px] leading-[1.12] sm:text-[32px]";
+const H3 = "pt-2 text-[15px] font-semibold";
+const P = "text-[13px] leading-relaxed text-muted";
+const LIST = "list-disc space-y-1.5 pl-5 text-[13px] text-muted";
 
 export default function MethodologyPage() {
   return (
@@ -103,6 +106,11 @@ export default function MethodologyPage() {
             </a>
           </li>
           <li>
+            <a href="#insights" className="rounded-sm hover:text-fg">
+              Insight sentences
+            </a>
+          </li>
+          <li>
             <a href="#sol" className="rounded-sm hover:text-fg">
               The SOL base asset
             </a>
@@ -123,7 +131,7 @@ export default function MethodologyPage() {
       <article className="max-w-[68ch] space-y-12">
         <header className="space-y-3">
           <h1 className="font-serif text-[40px] leading-[1.05] sm:text-[54px]">Methodology</h1>
-          <p className="text-sm text-muted">Methodology v1.1</p>
+          <p className="text-sm text-muted">Methodology v1.2</p>
           <p className="text-[15.5px] leading-relaxed">
             Each indicator below is <AnalysisChip /> of public market data. It describes
             how a token&apos;s trading behaves. It is not a safety rating, a prediction
@@ -218,9 +226,144 @@ export default function MethodologyPage() {
           </ul>
         </section>
 
+        <section id="insights" className="scroll-mt-24 space-y-4 border-t border-line pt-8">
+          <h2 className={H2}>Insight sentences</h2>
+          <p className="leading-relaxed text-muted">
+            The overview and token pages say what the numbers mean, not only what they are. Every
+            sentence comes from a fixed rule with named thresholds; none is generated text. A sentence
+            whose inputs are missing is left out, never guessed. Facts state numbers; analysis
+            interprets them in neutral words. No sentence uses advice words such as invest, recommend,
+            safe, risky or should, and a test checks every sentence against that list.
+          </p>
+
+          <h3 className={H3}>One snapshot, one population</h3>
+          <ul className={LIST}>
+            <li>
+              Every overview sentence is computed from one snapshot of the tracked tokens, SOL included, so
+              SOL&apos;s change is the same everywhere on the page. If the market part of the snapshot is
+              too old, the sentences are left out.
+            </li>
+            <li>
+              <strong className="text-fg">Population:</strong> tracked tokens with market data, minus
+              stablecoins unless you switch them on. The page states the count it covers.
+            </li>
+            <li>
+              <strong className="text-fg">Movers:</strong> the population&apos;s tokens other than SOL
+              that have a 24h change. The headline, breadth, the SOL comparison and the gain and loss cards
+              all count movers, so they quote the same total.
+            </li>
+          </ul>
+
+          <h3 className={H3}>Stablecoins</h3>
+          <p className={P}>
+            A token is a stablecoin when CoinGecko lists it in its stablecoins category, and a
+            yield-bearing dollar token when it is in the yield-bearing stablecoins category. When neither
+            category could be read, a price fallback applies: price between $0.95 and $1.50, 7-day change
+            within 1% and 24h change within 2%. Up to $1.05 it is a dollar stablecoin, above that a
+            yield-bearing dollar token. Euro, franc and gold tokens are not caught by the fallback.
+          </p>
+
+          <h3 className={H3}>Headline and subline</h3>
+          <p className={P}>
+            SOL&apos;s 24h change below <code className="num text-[12.5px] text-fg">−0.5%</code> is a down day, above <code className="num text-[12.5px] text-fg">+0.5%</code> an up
+            day, otherwise flat. A token fell or rose when its own change passes the same 0.5% line. On a
+            down day the headline counts how many tracked tokens fell with SOL (&quot;but only …&quot;
+            when fewer than half did); an up day mirrors it. The subline gives the median move and how many
+            tokens traded at least twice their usual daily volume.
+          </p>
+
+          <h3 className={H3}>At a glance</h3>
+          <ul className={LIST}>
+            <li>
+              <strong className="text-fg">Breadth:</strong> at least 70% down reads &quot;Broad
+              decline&quot;, at least 70% up &quot;Broad rally&quot;, at least 55% &quot;Most tokens
+              fell&quot; or &quot;rose&quot;, otherwise &quot;Mixed day&quot;.
+            </li>
+            <li>
+              <strong className="text-fg">Concentration:</strong> the top five tokens&apos; share of
+              24h volume. At least 60% &quot;Trading concentrated&quot;, at least 40% &quot;fairly
+              concentrated&quot;, otherwise &quot;spread out&quot;.
+            </li>
+            <li>
+              <strong className="text-fg">Unusual activity:</strong> volume vs median of <code className="num text-[12.5px] text-fg">1.0</code> or
+              more on at least <code className="num text-[12.5px] text-fg">$100,000</code> of 24h volume. A <em>thin market</em> has under{" "}
+              <code className="num text-[12.5px] text-fg">$250,000</code> of on-chain liquidity, or none recorded.
+            </li>
+            <li>
+              <strong className="text-fg">Liquidity depth:</strong> deep means more than{" "}
+              <code className="num text-[12.5px] text-fg">$1,000,000</code> of on-chain liquidity. The figure is the median.
+            </li>
+          </ul>
+
+          <h3 className={H3}>Did tokens follow SOL?</h3>
+          <p className={P}>
+            For each mover, its 24h change minus SOL&apos;s. Within <code className="num text-[12.5px] text-fg">2.0</code> points it moved with
+            SOL; above or below that it joins the group either side. At least 60% with SOL reads
+            &quot;Mostly, yes.&quot;, at least 30% &quot;Partly.&quot;, otherwise &quot;Mostly
+            not.&quot; The group names follow the day: &quot;Fell further than SOL&quot; and &quot;Held up
+            better than SOL&quot; on a down day, &quot;Lagged SOL&quot; and &quot;Rose more than SOL&quot; on
+            an up day, &quot;Underperformed&quot; and &quot;Outperformed&quot; on a flat one.
+          </p>
+
+          <h3 className={H3}>Sections and cards</h3>
+          <ul className={LIST}>
+            <li>
+              <strong className="text-fg">Trending pools:</strong> a pool is <em>new</em> when it was
+              created at most 7 days before the data time, and a <em>thin pool</em> when its 24h volume is
+              at least 20× its reserves.
+            </li>
+            <li>
+              <strong className="text-fg">SOL volume:</strong> bands on volume vs median: <code className="num text-[12.5px] text-fg">1.0</code>{" "}
+              or more far busier, <code className="num text-[12.5px] text-fg">0.25</code> or more busier, above <code className="num text-[12.5px] text-fg">−0.25</code> about normal,
+              otherwise quieter.
+            </li>
+            <li>
+              <strong className="text-fg">Biggest gain and loss:</strong> movers above +5% and below
+              −10%.
+            </li>
+            <li>
+              <strong className="text-fg">Buys against sells:</strong> summed buys over sells across the
+              trending pools. <code className="num text-[12.5px] text-fg">1.1</code> or more &quot;Buys outnumbered sells&quot;,{" "}
+              <code className="num text-[12.5px] text-fg">0.91</code> or less &quot;Sells outnumbered buys&quot;, otherwise about even.
+            </li>
+          </ul>
+
+          <h3 className={H3}>Token page: the read</h3>
+          <ol className="list-decimal space-y-1.5 pl-5 text-[13px] text-muted">
+            <li>
+              <strong className="text-fg">Price against SOL</strong> (fact): the token&apos;s 24h and
+              7-day change and the gap to SOL in points; under 1 point reads &quot;in line with SOL&quot;.
+            </li>
+            <li>
+              <strong className="text-fg">Volume against usual</strong> (analysis): the bands above.
+            </li>
+            <li>
+              <strong className="text-fg">Top pool</strong> (analysis): the top pool&apos;s share of
+              liquidity against its share of DEX volume, more than 10 points apart or similar.
+            </li>
+            <li>
+              <strong className="text-fg">DEX share</strong> (analysis): Solana DEX volume over
+              all-market volume. Under 25% &quot;Only …&quot;, under 60% &quot;About …&quot;, otherwise
+              &quot;Most …&quot;.
+            </li>
+          </ol>
+          <p className={P}>
+            The lines under the big figures rank the token among the other non-stablecoin tracked tokens
+            (&quot;Fell more than 55 of 62 other tracked tokens&quot;, &quot;9th largest of 66 tracked
+            tokens&quot;). Tokens outside the tracked set have no rank lines.
+          </p>
+
+          <h3 className={H3}>Reports</h3>
+          <p className={P}>
+            Reports built from methodology 1.2 start with a Summary section: the token&apos;s read at
+            build time. Earlier reports are never rewritten and keep their original sections.
+          </p>
+        </section>
+
         <section id="changelog" className="scroll-mt-24 space-y-3 border-t border-line pt-8">
           <h2 className={H2}>Changelog</h2>
           <ul className="list-disc space-y-1.5 pl-5 text-[13px] text-muted">
+            <li>1.2: insight sentences on the overview and token pages; stablecoin flags; reports gain a Summary section (schema version 2)</li>
             <li>1.1: volume vs median requires a 7-day median of at least $10k</li>
             <li>1.0: first release</li>
           </ul>

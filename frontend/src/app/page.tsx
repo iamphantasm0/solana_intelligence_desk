@@ -1,96 +1,75 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
-import { CoinGeckoAttribution } from "@/components/attribution/CoinGeckoAttribution";
+import { Unavailable } from "@/components/data/Unavailable";
+import { GlanceTiles } from "@/components/overview/GlanceTiles";
+import { Lede, asOfLine } from "@/components/overview/Lede";
+import { MoneySection, PoolsSection, UnusualSection } from "@/components/overview/QuestionSections";
+import { ReadingCards } from "@/components/overview/ReadingCards";
+import { SectionBoundary } from "@/components/overview/SectionBoundary";
+import { SolSection } from "@/components/overview/SolSection";
+import { StablecoinToggle, stablecoinMode } from "@/components/overview/StablecoinToggle";
+import { BandHeader } from "@/components/ui/Headings";
 import { apiServer } from "@/lib/api/server";
 import type { Overview } from "@/lib/api/types";
-import { PanelSkeleton } from "@/components/overview/Panel";
-import { SectionBoundary } from "@/components/overview/SectionBoundary";
-import {
-  EcosystemSection,
-  MoversSection,
-  PoolsSection,
-  SolHeroSection,
-  UnusualVolumeSection,
-} from "@/components/overview/sections";
-import { BandHeader } from "@/components/ui/Headings";
 
 export const metadata: Metadata = { title: "Solana ecosystem overview" };
 
-function Slot({
-  title,
-  rows,
-  className,
-  children,
-}: {
-  title: string;
-  rows?: number;
-  className?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className={className}>
-      <SectionBoundary title={title}>
-        <Suspense fallback={<PanelSkeleton title={title} rows={rows} className="h-full" />}>{children}</Suspense>
-      </SectionBoundary>
-    </div>
-  );
-}
-
 /*
- * The overview is a stack of bands: the lede, then "At a glance" tiles, then question-led
- * sections. New insight sections slot in as further <section> bands in reading order.
+ * The overview reads top to bottom as the mockup does: the day's headline, "At a glance" tiles,
+ * "Did tokens just follow SOL today?", the nine reading cards, then the unusual, money and pools
+ * questions. Every sentence and the number beside it come from `insights`, so they agree.
  */
-export default function Home() {
-  // One request; each section awaits the same promise inside its own Suspense boundary.
-  const overview = apiServer<Overview>("/api/v1/overview");
-  return (
-    <div>
-      <section aria-labelledby="headline" className="mt-8 mb-10 max-w-[1010px] sm:mt-[52px]">
-        <h1
-          id="headline"
-          className="font-serif text-[34px] leading-[1.08] tracking-[-0.01em] text-balance sm:text-[42px] lg:text-[54px]"
-        >
+export default async function Home({ searchParams }: PageProps<"/">) {
+  const mode = stablecoinMode((await searchParams).stablecoins);
+  const res = await apiServer<Overview>(`/api/v1/overview${mode === "include" ? "?stablecoins=include" : ""}`);
+  if (!res.ok) {
+    return (
+      <div className="mt-8 sm:mt-[52px]">
+        <h1 id="page-h" className="font-serif text-[34px] leading-[1.08] sm:text-[42px] lg:text-[54px]">
           Solana ecosystem overview
         </h1>
-        <p className="mt-3.5 max-w-[72ch] text-base text-muted">
-          SOL, market breadth, unusual volume, movers and trending pools across the Solana tokens this desk tracks.
-        </p>
-        <div aria-hidden="true" className="mt-6 mb-3 h-px w-[132px]" style={{ background: "var(--grad)" }} />
-        <CoinGeckoAttribution variant="inline" onchain />
-      </section>
+        <Unavailable reason="data_unavailable" className="mt-8" />
+      </div>
+    );
+  }
+  const ov = res.data;
+  const insights = ov.insights;
+  const d = insights?.data;
+  const onchainAsOf = ov.trending_pools?.as_of ?? ov.sol?.data?.onchain_as_of ?? null;
+
+  return (
+    <div>
+      <Lede insights={insights} onchainAsOf={onchainAsOf} />
 
       <section aria-labelledby="glance-h">
-        <BandHeader id="glance-h" title="At a glance" />
-        <div className="grid gap-3 lg:grid-cols-3">
-          <Slot title="SOL" rows={3}>
-            <SolHeroSection overview={overview} />
-          </Slot>
-          <Slot title="Ecosystem" rows={3} className="lg:col-span-2">
-            <EcosystemSection overview={overview} />
-          </Slot>
-        </div>
+        <BandHeader id="glance-h" title="At a glance" aside={d ? <StablecoinToggle population={d.population} /> : undefined} />
+        <SectionBoundary title="At a glance">
+          {d ? <GlanceTiles glance={d.glance} /> : <Unavailable reason={insights?.reason ?? "data_unavailable"} />}
+        </SectionBoundary>
       </section>
 
-      <div className="mt-[68px]">
-        <Slot title="Unusual volume" rows={2}>
-          <UnusualVolumeSection overview={overview} />
-        </Slot>
-      </div>
+      <SectionBoundary title="Did tokens just follow SOL today?">
+        <SolSection data={d?.sol_relative} population={d?.population} asOf={insights?.as_of} />
+      </SectionBoundary>
 
-      <section aria-labelledby="movers-h" className="mt-[68px]">
-        <BandHeader id="movers-h" title="Movers and trending pools" />
-        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-          <Slot title="Top gainers">
-            <MoversSection overview={overview} kind="gainers" />
-          </Slot>
-          <Slot title="Top losers">
-            <MoversSection overview={overview} kind="losers" />
-          </Slot>
-          <Slot title="Trending pools" className="md:col-span-2 lg:col-span-1">
-            <PoolsSection overview={overview} />
-          </Slot>
-        </div>
-      </section>
+      <SectionBoundary title="Market and on-chain readings">
+        <ReadingCards
+          insights={insights}
+          sol={ov.sol?.data}
+          gainers={ov.gainers?.data}
+          losers={ov.losers?.data}
+          asOf={asOfLine(insights?.as_of ?? ov.as_of, onchainAsOf)}
+        />
+      </SectionBoundary>
+
+      <SectionBoundary title="Where is trading unusually active?">
+        <UnusualSection data={d?.unusual} />
+      </SectionBoundary>
+      <SectionBoundary title="Where is the money trading?">
+        <MoneySection data={d?.money} />
+      </SectionBoundary>
+      <SectionBoundary title="Which pools are trending?">
+        <PoolsSection data={d?.pools} />
+      </SectionBoundary>
     </div>
   );
 }

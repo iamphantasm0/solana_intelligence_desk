@@ -66,6 +66,38 @@ describe("ReportSection", () => {
   });
 });
 
+describe("ReportSection summary", () => {
+  it("sets a v2 summary section as a card with its statements", () => {
+    render(
+      <ReportSection
+        section={{
+          id: "summary",
+          heading: "Summary",
+          statements: [
+            { kind: "fact", text: "JUP is down 3.9% today.", refs: [] },
+            { kind: "analysis", text: "Trading volume is about normal.", refs: [] },
+          ],
+          table: null,
+        }}
+      />,
+    );
+    const sec = screen.getByRole("heading", { level: 2, name: "Summary" }).closest("section")!;
+    expect(sec).toHaveAttribute("data-section", "summary");
+    expect(sec.querySelectorAll("li")).toHaveLength(2);
+  });
+
+  it("renders a v1 section without the summary treatment", () => {
+    render(
+      <ReportSection
+        section={{ id: "market", heading: "Market", statements: [{ kind: "fact", text: "Price is $1.", refs: [] }], table: null }}
+      />,
+    );
+    const sec = screen.getByRole("heading", { level: 2, name: "Market" }).closest("section")!;
+    expect(sec).not.toHaveAttribute("data-section");
+    expect(screen.getByText("Price is $1.")).toBeInTheDocument();
+  });
+});
+
 describe("ShareBar", () => {
   it("copies the absolute URL and builds the X intent", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);

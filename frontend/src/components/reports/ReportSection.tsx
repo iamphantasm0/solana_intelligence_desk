@@ -6,7 +6,31 @@ import { Statement } from "./Statement";
 
 type Cell = string | number | null;
 
+/**
+ * Schema v2 reports open with a "summary" section: the token's read at generation time. It is set
+ * as a card, like "The read" on the token page. v1 reports have no such section and render as before.
+ */
+function SummarySection({ section }: { section: SectionT }) {
+  return (
+    <section
+      aria-labelledby={`sec-${section.id}`}
+      data-section="summary"
+      className={`report-section ${cardClass} space-y-4 px-[18px] py-[18px] sm:px-6 sm:py-[22px]`}
+    >
+      <h2 id={`sec-${section.id}`} className="font-serif text-[28px] leading-[1.12] sm:text-[32px]">
+        {section.heading}
+      </h2>
+      <ul className="grid gap-x-8 gap-y-[18px] md:grid-cols-2">
+        {section.statements.map((s, i) => (
+          <Statement key={i} statement={s} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export function ReportSection({ section }: { section: SectionT }) {
+  if (section.id === "summary" && section.statements.length > 0 && !section.table) return <SummarySection section={section} />;
   const table = section.table;
   const columns: Column<Cell[]>[] =
     table?.columns.map((header, i) => ({
