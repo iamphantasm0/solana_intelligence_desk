@@ -15,8 +15,14 @@ from httpx import ASGITransport, AsyncClient, Response
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.limits import UPSTREAM_MISS, RateLimit, rate_limited, read_rate_limit
-from app.coingecko import CoinGeckoClient, get_coingecko
+from app.api.limits import (
+    UPSTREAM_MISS,
+    RateLimit,
+    rate_limited,
+    read_rate_limit,
+    upstream_miss_exempt,
+)
+from app.coingecko import CoinGeckoClient, build_client, get_coingecko
 from app.db import get_session
 from app.domain.schemas import MarketQuote, OnchainStats
 from app.main import create_app
@@ -25,7 +31,7 @@ from app.redis import get_redis
 from app.services import tracked
 from app.services.baselines import refresh_baselines
 from tests.conftest import load_fixture
-from tests.support import BASE, WSOL, make_client, market_row, mint
+from tests.support import BASE, WSOL, make_client, make_settings, market_row, mint
 
 pytestmark = [
     pytest.mark.integration,
@@ -567,6 +573,132 @@ async def test_random_mints_capped_per_ip(env: Env, monkeypatch: pytest.MonkeyPa
     assert codes.count(429) == len(mints) - UPSTREAM_MISS.limit
     assert limited.status_code == 429 and limited.json() == {"error": "rate_limited"}
     assert int(limited.headers["retry-after"]) >= 1
+
+
+TOKEN_RE = rf"^{OC}/tokens/[^/?]+(\?.*)?$"
+TOKEN_POOLS_RE = rf"^{OC}/tokens/[^/?]+/pools"
+
+
+def pin_limiter_clock(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep every request in one fixed rate-limit window."""
+    monkeypatch.setattr("app.api.limits.time", SimpleNamespace(time=lambda: 1_800_000_030.0))
+
+
+async def add_tokens(env: Env, mints: Sequence[str], tracking: TokenTracking) -> None:
+    for i, m in enumerate(mints):
+        env.session.add(Token(mint=m, symbol=f"T{i}", name=f"T{i}", tracking=tracking))
+    await env.session.flush()
+
+
+async def charged_misses(env: Env) -> int:
+    keys = await env.redis.keys(f"rl:{UPSTREAM_MISS.name}:*")
+    values = await env.redis.mget(keys) if keys else []
+    return sum(int(v or 0) for v in values)
+
+
+async def test_tracked_mints_exempt_from_per_ip_miss_cap(
+    env: Env, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pin_limiter_clock(monkeypatch)
+    core = [mint(100 + i) for i in range(15)]
+    watch = [mint(200 + i) for i in range(15)]
+    await add_tokens(env, core, TokenTracking.core)
+    await add_tokens(env, watch, TokenTracking.watch)
+    with respx.mock(assert_all_called=False) as router:
+        token = router.get(url__regex=TOKEN_RE).mock(
+            return_value=Response(200, json=load_fixture("onchain_token_onchain_only"))
+        )
+        pools = router.get(url__regex=TOKEN_POOLS_RE).mock(
+            return_value=Response(200, json=load_fixture("onchain_token_pools_onchain_only"))
+        )
+        router.get(f"{OC}/pools/{WARREN_POOL}/ohlcv/hour").mock(
+            return_value=Response(200, json=many_candles(3600, 100))
+        )
+        codes: list[int] = []
+        for m in [*core, *watch]:
+            codes.append((await env.http.get(f"/api/v1/tokens/{m}")).status_code)
+            codes.append((await env.http.get(f"/api/v1/tokens/{m}/pools")).status_code)
+            codes.append(
+                (await env.http.get(f"/api/v1/tokens/{m}/chart", params={"days": 1})).status_code
+            )
+    # 30 tokens x (token + pools) plus one pool chart: far over 20 misses from one IP
+    assert (token.call_count, pools.call_count) == (30, 30)
+    assert token.call_count + pools.call_count > UPSTREAM_MISS.limit
+    assert set(codes) == {200}
+    assert await charged_misses(env) == 0
+    assert upstream_miss_exempt.get() is False  # nothing leaked into the caller's context
+
+
+async def test_untracked_mints_still_capped_after_tracked_requests(
+    env: Env, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pin_limiter_clock(monkeypatch)
+    tracked_mints = [mint(300 + i) for i in range(5)]
+    untracked = [mint(400 + i) for i in range(UPSTREAM_MISS.limit + 5)]
+    await add_tokens(env, tracked_mints, TokenTracking.core)
+    await add_tokens(env, untracked, TokenTracking.none)
+    with respx.mock(assert_all_called=False) as router:
+        router.get(url__regex=TOKEN_POOLS_RE).mock(
+            return_value=Response(200, json=load_fixture("onchain_token_pools_onchain_only"))
+        )
+        codes: list[int] = []
+        # interleave: each untracked request directly follows an exempt one
+        for i, m in enumerate(untracked):
+            if i < len(tracked_mints):
+                tracked_r = await env.http.get(f"/api/v1/tokens/{tracked_mints[i]}/pools")
+                assert tracked_r.status_code == 200
+            codes.append((await env.http.get(f"/api/v1/tokens/{m}/pools")).status_code)
+    assert codes[: UPSTREAM_MISS.limit] == [200] * UPSTREAM_MISS.limit
+    assert codes[UPSTREAM_MISS.limit :] == [429] * 5
+    assert await charged_misses(env) == len(untracked)
+
+
+async def test_exempt_flag_does_not_leak_to_next_request(
+    env: Env, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A pool page right after a tracked token page is still charged to the IP."""
+    pin_limiter_clock(monkeypatch)
+    await add_tokens(env, [mint(600)], TokenTracking.core)
+    with respx.mock(assert_all_called=False) as router:
+        router.get(url__regex=TOKEN_POOLS_RE).mock(
+            return_value=Response(200, json=load_fixture("onchain_token_pools_onchain_only"))
+        )
+        router.get(f"{OC}/pools/{POOL}").mock(
+            return_value=Response(200, json=load_fixture("onchain_pool_include"))
+        )
+        tracked_r = await env.http.get(f"/api/v1/tokens/{mint(600)}/pools")
+        assert tracked_r.status_code == 200 and await charged_misses(env) == 0
+        pool_r = await env.http.get(f"/api/v1/pools/{POOL}")
+    assert pool_r.status_code == 200
+    assert await charged_misses(env) == 1
+    assert upstream_miss_exempt.get() is False
+
+
+async def test_tracked_mints_still_bound_by_global_hourly_cap(env: Env) -> None:
+    cap = 3
+    http = httpx.AsyncClient()
+    cg = build_client(make_settings(CG_INTERACTIVE_HOURLY_CAP=cap), env.redis, http)
+    cg._sleep = _no_sleep
+
+    async def _cg() -> CoinGeckoClient:
+        return cg
+
+    env.app.dependency_overrides[get_coingecko] = _cg
+    tracked_mints = [mint(500 + i) for i in range(cap + 2)]
+    await add_tokens(env, tracked_mints, TokenTracking.core)
+    try:
+        with respx.mock(assert_all_called=False) as router:
+            pools = router.get(url__regex=TOKEN_POOLS_RE).mock(
+                return_value=Response(200, json=load_fixture("onchain_token_pools_onchain_only"))
+            )
+            codes = [
+                (await env.http.get(f"/api/v1/tokens/{m}/pools")).status_code for m in tracked_mints
+            ]
+    finally:
+        await http.aclose()
+    assert pools.call_count == cap
+    assert codes == [200] * cap + [503] * 2  # refused by BudgetGuard, not the per-IP cap
+    assert await charged_misses(env) == 0
 
 
 async def test_unknown_mint_second_request_served_from_negative_cache(env: Env) -> None:

@@ -14,7 +14,13 @@ import httpx
 import structlog
 from redis.asyncio import Redis
 
-from app.api.limits import UPSTREAM_MISS, RateLimitExceeded, current_client_ip, hit
+from app.api.limits import (
+    UPSTREAM_MISS,
+    RateLimitExceeded,
+    current_client_ip,
+    hit,
+    upstream_miss_exempt,
+)
 from app.coingecko.errors import UpstreamBadRequest, UpstreamUnavailable
 from app.coingecko.policies import POLICIES
 from app.coingecko.ratelimit import ClientUpstreamQuotaExceeded, Priority, UpstreamBudgetExceeded
@@ -70,9 +76,10 @@ async def _read(redis: Redis, key: str) -> _Entry | None:
 
 
 async def _charge_miss(redis: Redis) -> None:
-    """Charge one upstream miss to the current request's client IP (interactive callers)."""
+    """Charge one upstream miss to the current request's client IP (interactive callers).
+    Requests for tracked tokens are exempt (see ``api.limits.upstream_miss_exempt``)."""
     ip = current_client_ip.get()
-    if ip is None:
+    if ip is None or upstream_miss_exempt.get():
         return
     try:
         await hit(redis, UPSTREAM_MISS, ip)

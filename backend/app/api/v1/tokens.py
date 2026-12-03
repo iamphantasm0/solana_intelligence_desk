@@ -7,13 +7,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import valid_mint
 from app.api.errors import ERROR_RESPONSES
-from app.api.limits import public_cache, read_rate_limit
+from app.api.limits import exempt_upstream_misses, public_cache, read_rate_limit
 from app.coingecko import CoinGeckoClient, get_coingecko
 from app.db import get_session
 from app.domain.schemas import Page, PoolRow, Series, TokenDetail, TokenRow
 from app.redis import get_redis
 from app.services.discovery import MAX_PER_PAGE, Order, SortKey, list_tokens
 from app.services.tokens import get_token_chart, get_token_detail, get_token_pools
+from app.services.tracked import is_tracked
 
 router = APIRouter(
     prefix="/api/v1/tokens",
@@ -52,7 +53,10 @@ async def tokens(
 async def token_detail(
     mint: Mint, redis: Annotated[Redis, Depends(get_redis)], session: Session, client: Client
 ) -> TokenDetail:
-    return await get_token_detail(redis, session, client, mint)
+    # Tracked tokens are a fixed, small set: their upstream misses are not charged per IP.
+    # Unknown mints still are (the abuse case the per-IP cap exists for).
+    with exempt_upstream_misses(await is_tracked(session, mint)):
+        return await get_token_detail(redis, session, client, mint)
 
 
 @router.get("/{mint}/chart", response_model=Series)
@@ -62,9 +66,13 @@ async def token_chart(
     client: Client,
     days: ChartDays = ChartDays.d7,
 ) -> Series:
-    return await get_token_chart(session, client, mint, cast(Literal[1, 7, 30, 90, 365], int(days)))
+    with exempt_upstream_misses(await is_tracked(session, mint)):
+        return await get_token_chart(
+            session, client, mint, cast(Literal[1, 7, 30, 90, 365], int(days))
+        )
 
 
 @router.get("/{mint}/pools", response_model=list[PoolRow])
 async def token_pools(mint: Mint, session: Session, client: Client) -> list[PoolRow]:
-    return await get_token_pools(session, client, mint)
+    with exempt_upstream_misses(await is_tracked(session, mint)):
+        return await get_token_pools(session, client, mint)
