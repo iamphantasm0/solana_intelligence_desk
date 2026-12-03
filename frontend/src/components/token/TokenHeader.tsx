@@ -2,6 +2,7 @@ import { AsOfBadge } from "@/components/data/AsOfBadge";
 import { TokenIcon } from "@/components/data/TokenIcon";
 import type { TokenDetail } from "@/lib/api/types";
 import { shortAddress } from "@/lib/format";
+import { CategoryChips } from "./CategoryChips";
 import { CopyButton } from "./CopyButton";
 import { ExternalLinks } from "./ExternalLinks";
 
@@ -30,15 +31,7 @@ export function TokenHeader({ detail }: { detail: TokenDetail }) {
           <AsOfBadge asOf={detail.as_of} stale={detail.stale} />
         </div>
       </div>
-      {meta.categories.length > 0 && (
-        <ul className="flex flex-wrap gap-1.5" aria-label="Categories">
-          {meta.categories.map((c) => (
-            <li key={c} className="rounded-full border border-line px-2.5 py-0.5 text-xs text-muted">
-              {c}
-            </li>
-          ))}
-        </ul>
-      )}
+      <CategoryChips categories={meta.categories} />
       {notices.length > 0 && (
         <div
           role="note"
