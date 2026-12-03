@@ -1,0 +1,4488 @@
+{
+  "components": {
+    "schemas": {
+      "BreadthTile": {
+        "properties": {
+          "caveat": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caveat"
+          },
+          "comparison": {
+            "title": "Comparison",
+            "type": "string"
+          },
+          "down": {
+            "title": "Down",
+            "type": "integer"
+          },
+          "figure": {
+            "title": "Figure",
+            "type": "string"
+          },
+          "figure_note": {
+            "title": "Figure Note",
+            "type": "string"
+          },
+          "flat": {
+            "title": "Flat",
+            "type": "integer"
+          },
+          "id": {
+            "const": "breadth",
+            "default": "breadth",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "const": "analysis",
+            "default": "analysis",
+            "title": "Kind",
+            "type": "string"
+          },
+          "median_change_24h_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Change 24H Pct"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "sol_change_24h_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sol Change 24H Pct"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "up": {
+            "title": "Up",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "state",
+          "figure",
+          "figure_note",
+          "comparison",
+          "up",
+          "flat",
+          "down",
+          "n"
+        ],
+        "title": "BreadthTile",
+        "type": "object"
+      },
+      "CardTakeaway": {
+        "properties": {
+          "id": {
+            "enum": [
+              "sol_price",
+              "sol_volume",
+              "change_24h",
+              "unusual_volume",
+              "biggest_gain",
+              "biggest_loss",
+              "trending_volume",
+              "trending_buys_sells",
+              "dex_liquidity"
+            ],
+            "title": "Id",
+            "type": "string"
+          },
+          "statement": {
+            "$ref": "#/components/schemas/Statement"
+          }
+        },
+        "required": [
+          "id",
+          "statement"
+        ],
+        "title": "CardTakeaway",
+        "type": "object"
+      },
+      "ChartDays": {
+        "enum": [
+          1,
+          7,
+          30,
+          90,
+          365
+        ],
+        "title": "ChartDays",
+        "type": "integer"
+      },
+      "ConcentrationTile": {
+        "properties": {
+          "caveat": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caveat"
+          },
+          "comparison": {
+            "title": "Comparison",
+            "type": "string"
+          },
+          "figure": {
+            "title": "Figure",
+            "type": "string"
+          },
+          "figure_note": {
+            "title": "Figure Note",
+            "type": "string"
+          },
+          "id": {
+            "const": "concentration",
+            "default": "concentration",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "const": "analysis",
+            "default": "analysis",
+            "title": "Kind",
+            "type": "string"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "other_count": {
+            "title": "Other Count",
+            "type": "integer"
+          },
+          "other_share": {
+            "title": "Other Share",
+            "type": "number"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "top": {
+            "items": {
+              "$ref": "#/components/schemas/ShareRow"
+            },
+            "title": "Top",
+            "type": "array"
+          },
+          "top5_share": {
+            "title": "Top5 Share",
+            "type": "number"
+          },
+          "total_volume_usd": {
+            "title": "Total Volume Usd",
+            "type": "number"
+          }
+        },
+        "required": [
+          "state",
+          "figure",
+          "figure_note",
+          "comparison",
+          "n",
+          "total_volume_usd",
+          "top5_share",
+          "top",
+          "other_count",
+          "other_share"
+        ],
+        "title": "ConcentrationTile",
+        "type": "object"
+      },
+      "ContextLine": {
+        "properties": {
+          "of": {
+            "title": "Of",
+            "type": "integer"
+          },
+          "rank": {
+            "title": "Rank",
+            "type": "integer"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "rank",
+          "of"
+        ],
+        "title": "ContextLine",
+        "type": "object"
+      },
+      "CreatedReport": {
+        "properties": {
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug"
+        ],
+        "title": "CreatedReport",
+        "type": "object"
+      },
+      "EcosystemStats": {
+        "properties": {
+          "advancers": {
+            "title": "Advancers",
+            "type": "integer"
+          },
+          "decliners": {
+            "title": "Decliners",
+            "type": "integer"
+          },
+          "median_change_24h_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Change 24H Pct"
+          },
+          "total_market_cap_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Market Cap Usd"
+          },
+          "total_volume_24h_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Volume 24H Usd"
+          },
+          "tracked_tokens": {
+            "title": "Tracked Tokens",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "tracked_tokens",
+          "advancers",
+          "decliners"
+        ],
+        "title": "EcosystemStats",
+        "type": "object"
+      },
+      "ErrorBody": {
+        "properties": {
+          "error": {
+            "title": "Error",
+            "type": "string"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "title": "ErrorBody",
+        "type": "object"
+      },
+      "Glance": {
+        "description": "Each tile is null when no token has its input.",
+        "properties": {
+          "breadth": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BreadthTile"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "concentration": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConcentrationTile"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "liquidity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LiquidityTile"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unusual": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UnusualTile"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "Glance",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "InsightPopulation": {
+        "description": "The one token set every overview count uses.",
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "movers": {
+            "title": "Movers",
+            "type": "integer"
+          },
+          "stablecoins": {
+            "enum": [
+              "exclude",
+              "include"
+            ],
+            "title": "Stablecoins",
+            "type": "string"
+          },
+          "stablecoins_detected": {
+            "title": "Stablecoins Detected",
+            "type": "integer"
+          },
+          "stablecoins_excluded": {
+            "title": "Stablecoins Excluded",
+            "type": "integer"
+          },
+          "tokens": {
+            "title": "Tokens",
+            "type": "integer"
+          },
+          "tracked_tokens": {
+            "title": "Tracked Tokens",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "stablecoins",
+          "tracked_tokens",
+          "stablecoins_detected",
+          "stablecoins_excluded",
+          "tokens",
+          "movers",
+          "label"
+        ],
+        "title": "InsightPopulation",
+        "type": "object"
+      },
+      "LiquidityRow": {
+        "properties": {
+          "liquidity_usd": {
+            "title": "Liquidity Usd",
+            "type": "number"
+          },
+          "mint": {
+            "title": "Mint",
+            "type": "string"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mint",
+          "symbol",
+          "liquidity_usd"
+        ],
+        "title": "LiquidityRow",
+        "type": "object"
+      },
+      "LiquiditySummary": {
+        "description": "Liquidity of the token's pools list (``tokens/{mint}/pools``), the same pool set that\nfeeds ``top_pool_share`` and ``buy_sell_ratio``. ``total_usd`` is the sum of those pools'\nreserves, not the token-level ``total_reserve_in_usd``.",
+        "properties": {
+          "pool_count": {
+            "default": 0,
+            "title": "Pool Count",
+            "type": "integer"
+          },
+          "top_pool": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TopPool"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "top_pool_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top Pool Share"
+          },
+          "total_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Usd"
+          }
+        },
+        "title": "LiquiditySummary",
+        "type": "object"
+      },
+      "LiquidityTile": {
+        "properties": {
+          "caveat": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caveat"
+          },
+          "comparison": {
+            "title": "Comparison",
+            "type": "string"
+          },
+          "deep": {
+            "title": "Deep",
+            "type": "integer"
+          },
+          "deep_threshold_usd": {
+            "title": "Deep Threshold Usd",
+            "type": "number"
+          },
+          "figure": {
+            "title": "Figure",
+            "type": "string"
+          },
+          "figure_note": {
+            "title": "Figure Note",
+            "type": "string"
+          },
+          "id": {
+            "const": "liquidity",
+            "default": "liquidity",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "const": "analysis",
+            "default": "analysis",
+            "title": "Kind",
+            "type": "string"
+          },
+          "median_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Usd"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "no_data": {
+            "title": "No Data",
+            "type": "integer"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/LiquidityRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "figure",
+          "figure_note",
+          "comparison",
+          "n",
+          "deep",
+          "no_data",
+          "deep_threshold_usd",
+          "rows"
+        ],
+        "title": "LiquidityTile",
+        "type": "object"
+      },
+      "MarketQuote": {
+        "properties": {
+          "change_24h_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change 24H Pct"
+          },
+          "change_7d_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change 7D Pct"
+          },
+          "coingecko_id": {
+            "title": "Coingecko Id",
+            "type": "string"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          },
+          "market_cap_rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Market Cap Rank"
+          },
+          "market_cap_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Market Cap Usd"
+          },
+          "price_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Usd"
+          },
+          "volume_24h_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volume 24H Usd"
+          }
+        },
+        "required": [
+          "coingecko_id"
+        ],
+        "title": "MarketQuote",
+        "type": "object"
+      },
+      "Metric": {
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "title": "Metric",
+        "type": "object"
+      },
+      "MoneyInsight": {
+        "properties": {
+          "answer": {
+            "$ref": "#/components/schemas/Statement"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/MoneyRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "total_volume_usd": {
+            "title": "Total Volume Usd",
+            "type": "number"
+          }
+        },
+        "required": [
+          "answer",
+          "n",
+          "total_volume_usd",
+          "rows"
+        ],
+        "title": "MoneyInsight",
+        "type": "object"
+      },
+      "MoneyRow": {
+        "properties": {
+          "change_24h_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change 24H Pct"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          },
+          "liquidity_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Liquidity Usd"
+          },
+          "mint": {
+            "title": "Mint",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          },
+          "volume_24h_usd": {
+            "title": "Volume 24H Usd",
+            "type": "number"
+          },
+          "volume_share": {
+            "title": "Volume Share",
+            "type": "number"
+          },
+          "volume_vs_median": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volume Vs Median"
+          }
+        },
+        "required": [
+          "mint",
+          "symbol",
+          "name",
+          "volume_share",
+          "volume_24h_usd"
+        ],
+        "title": "MoneyRow",
+        "type": "object"
+      },
+      "MultipleRow": {
+        "properties": {
+          "mint": {
+            "title": "Mint",
+            "type": "string"
+          },
+          "multiple": {
+            "title": "Multiple",
+            "type": "number"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          },
+          "thin_market": {
+            "title": "Thin Market",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "mint",
+          "symbol",
+          "multiple",
+          "thin_market"
+        ],
+        "title": "MultipleRow",
+        "type": "object"
+      },
+      "OnchainStats": {
+        "properties": {
+          "liquidity_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Liquidity Usd"
+          },
+          "price_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Usd"
+          },
+          "top_pool": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TopPool"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "volume_24h_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volume 24H Usd"
+          }
+        },
+        "title": "OnchainStats",
+        "type": "object"
+      },
+      "Overview": {
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "ecosystem": {
+            "$ref": "#/components/schemas/Section_EcosystemStats_"
+          },
+          "gainers": {
+            "$ref": "#/components/schemas/Section_list_TokenRow__"
+          },
+          "insights": {
+            "$ref": "#/components/schemas/Section_OverviewInsights_",
+            "default": {
+              "reason": "data_unavailable",
+              "stale": false
+            }
+          },
+          "losers": {
+            "$ref": "#/components/schemas/Section_list_TokenRow__"
+          },
+          "sol": {
+            "$ref": "#/components/schemas/Section_TokenRow_"
+          },
+          "stale": {
+            "default": false,
+            "title": "Stale",
+            "type": "boolean"
+          },
+          "trending_pools": {
+            "$ref": "#/components/schemas/Section_list_PoolRow__"
+          },
+          "unusual_volume": {
+            "$ref": "#/components/schemas/Section_list_TokenRow__"
+          }
+        },
+        "required": [
+          "sol",
+          "ecosystem",
+          "gainers",
+          "losers",
+          "unusual_volume",
+          "trending_pools"
+        ],
+        "title": "Overview",
+        "type": "object"
+      },
+      "OverviewInsights": {
+        "properties": {
+          "cards": {
+            "items": {
+              "$ref": "#/components/schemas/CardTakeaway"
+            },
+            "title": "Cards",
+            "type": "array"
+          },
+          "glance": {
+            "$ref": "#/components/schemas/Glance"
+          },
+          "headline": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Statement"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "money": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyInsight"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pools": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PoolsInsight"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "population": {
+            "$ref": "#/components/schemas/InsightPopulation"
+          },
+          "sol_relative": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SolRelative"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "subline": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Statement"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unusual": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UnusualInsight"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "population",
+          "glance",
+          "cards"
+        ],
+        "title": "OverviewInsights",
+        "type": "object"
+      },
+      "Page_ReportSummary_": {
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReportSummary"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "per_page": {
+            "title": "Per Page",
+            "type": "integer"
+          },
+          "stale": {
+            "default": false,
+            "title": "Stale",
+            "type": "boolean"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "per_page",
+          "total"
+        ],
+        "title": "Page[ReportSummary]",
+        "type": "object"
+      },
+      "Page_TokenRow_": {
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TokenRow"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "per_page": {
+            "title": "Per Page",
+            "type": "integer"
+          },
+          "stale": {
+            "default": false,
+            "title": "Stale",
+            "type": "boolean"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "per_page",
+          "total"
+        ],
+        "title": "Page[TokenRow]",
+        "type": "object"
+      },
+      "PoolDetail": {
+        "properties": {
+          "address": {
+            "title": "Address",
+            "type": "string"
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "base_mint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Mint"
+          },
+          "base_symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Symbol"
+          },
+          "buys_24h": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buys 24H"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "dex": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dex"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "price_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Usd"
+          },
+          "quote_mint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quote Mint"
+          },
+          "quote_symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quote Symbol"
+          },
+          "reserve_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reserve Usd"
+          },
+          "sells_24h": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sells 24H"
+          },
+          "stale": {
+            "default": false,
+            "title": "Stale",
+            "type": "boolean"
+          },
+          "volume_24h_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volume 24H Usd"
+          }
+        },
+        "required": [
+          "address"
+        ],
+        "title": "PoolDetail",
+        "type": "object"
+      },
+      "PoolInsightRow": {
+        "properties": {
+          "address": {
+            "title": "Address",
+            "type": "string"
+          },
+          "age_days": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age Days"
+          },
+          "buys_24h": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buys 24H"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "dex": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dex"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "new_pool": {
+            "title": "New Pool",
+            "type": "boolean"
+          },
+          "reserve_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reserve Usd"
+          },
+          "sells_24h": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sells 24H"
+          },
+          "thin_pool": {
+            "title": "Thin Pool",
+            "type": "boolean"
+          },
+          "turnover": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Turnover"
+          },
+          "volume_24h_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volume 24H Usd"
+          }
+        },
+        "required": [
+          "address",
+          "new_pool",
+          "thin_pool"
+        ],
+        "title": "PoolInsightRow",
+        "type": "object"
+      },
+      "PoolRow": {
+        "properties": {
+          "address": {
+            "title": "Address",
+            "type": "string"
+          },
+          "base_mint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Mint"
+          },
+          "buys_24h": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buys 24H"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "dex": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dex"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "price_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Usd"
+          },
+          "quote_mint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quote Mint"
+          },
+          "reserve_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reserve Usd"
+          },
+          "sells_24h": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sells 24H"
+          },
+          "volume_24h_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volume 24H Usd"
+          }
+        },
+        "required": [
+          "address"
+        ],
+        "title": "PoolRow",
+        "type": "object"
+      },
+      "PoolsInsight": {
+        "properties": {
+          "answer": {
+            "$ref": "#/components/schemas/Statement"
+          },
+          "buys_led": {
+            "title": "Buys Led",
+            "type": "integer"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "n_hot": {
+            "title": "N Hot",
+            "type": "integer"
+          },
+          "n_new": {
+            "title": "N New",
+            "type": "integer"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/PoolInsightRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "answer",
+          "n",
+          "n_new",
+          "n_hot",
+          "buys_led",
+          "rows"
+        ],
+        "title": "PoolsInsight",
+        "type": "object"
+      },
+      "ReportPayload": {
+        "properties": {
+          "components_as_of": {
+            "additionalProperties": {
+              "format": "date-time",
+              "type": "string"
+            },
+            "title": "Components As Of",
+            "type": "object"
+          },
+          "data_as_of": {
+            "format": "date-time",
+            "title": "Data As Of",
+            "type": "string"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "methodology_version": {
+            "title": "Methodology Version",
+            "type": "string"
+          },
+          "schema_version": {
+            "default": 2,
+            "enum": [
+              1,
+              2
+            ],
+            "title": "Schema Version",
+            "type": "integer"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/ReportSection"
+            },
+            "title": "Sections",
+            "type": "array"
+          },
+          "sources": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Sources",
+            "type": "object"
+          },
+          "subject": {
+            "$ref": "#/components/schemas/ReportSubject"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "values": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Values",
+            "type": "object"
+          }
+        },
+        "required": [
+          "title",
+          "subject",
+          "generated_at",
+          "data_as_of",
+          "components_as_of",
+          "methodology_version",
+          "sources",
+          "values",
+          "sections"
+        ],
+        "title": "ReportPayload",
+        "type": "object"
+      },
+      "ReportSection": {
+        "properties": {
+          "heading": {
+            "title": "Heading",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "statements": {
+            "items": {
+              "$ref": "#/components/schemas/Statement"
+            },
+            "title": "Statements",
+            "type": "array"
+          },
+          "table": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportTable"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "heading",
+          "statements"
+        ],
+        "title": "ReportSection",
+        "type": "object"
+      },
+      "ReportSubject": {
+        "properties": {
+          "coingecko_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coingecko Id"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          },
+          "mint": {
+            "title": "Mint",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mint",
+          "symbol",
+          "name"
+        ],
+        "title": "ReportSubject",
+        "type": "object"
+      },
+      "ReportSummary": {
+        "properties": {
+          "data_as_of": {
+            "format": "date-time",
+            "title": "Data As Of",
+            "type": "string"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "subject": {
+            "$ref": "#/components/schemas/ReportSubject"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "title",
+          "subject",
+          "generated_at",
+          "data_as_of"
+        ],
+        "title": "ReportSummary",
+        "type": "object"
+      },
+      "ReportTable": {
+        "properties": {
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "rows": {
+            "items": {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "columns",
+          "rows"
+        ],
+        "title": "ReportTable",
+        "type": "object"
+      },
+      "SearchPool": {
+        "properties": {
+          "address": {
+            "title": "Address",
+            "type": "string"
+          },
+          "dex": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dex"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "reserve_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reserve Usd"
+          }
+        },
+        "required": [
+          "address"
+        ],
+        "title": "SearchPool",
+        "type": "object"
+      },
+      "SearchResults": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "address",
+              "text"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "pools": {
+            "items": {
+              "$ref": "#/components/schemas/SearchPool"
+            },
+            "title": "Pools",
+            "type": "array"
+          },
+          "query": {
+            "title": "Query",
+            "type": "string"
+          },
+          "tokens": {
+            "items": {
+              "$ref": "#/components/schemas/SearchToken"
+            },
+            "title": "Tokens",
+            "type": "array"
+          }
+        },
+        "required": [
+          "query",
+          "kind",
+          "tokens",
+          "pools"
+        ],
+        "title": "SearchResults",
+        "type": "object"
+      },
+      "SearchToken": {
+        "properties": {
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          },
+          "market_cap_rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Market Cap Rank"
+          },
+          "mint": {
+            "title": "Mint",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          },
+          "tracking": {
+            "enum": [
+              "core",
+              "watch",
+              "none"
+            ],
+            "title": "Tracking",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mint",
+          "symbol",
+          "name",
+          "tracking"
+        ],
+        "title": "SearchToken",
+        "type": "object"
+      },
+      "Section_EcosystemStats_": {
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EcosystemStats"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "data_unavailable",
+                  "indicators_pending",
+                  "not_listed_on_coingecko"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "stale": {
+            "default": false,
+            "title": "Stale",
+            "type": "boolean"
+          }
+        },
+        "title": "Section[EcosystemStats]",
+        "type": "object"
+      },
+      "Section_OverviewInsights_": {
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OverviewInsights"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "data_unavailable",
+                  "indicators_pending",
+                  "not_listed_on_coingecko"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "stale": {
+            "default": false,
+            "title": "Stale",
+            "type": "boolean"
+          }
+        },
+        "title": "Section[OverviewInsights]",
+        "type": "object"
+      },
+      "Section_TokenRow_": {
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TokenRow"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "data_unavailable",
+                  "indicators_pending",
+                  "not_listed_on_coingecko"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "stale": {
+            "default": false,
+            "title": "Stale",
+            "type": "boolean"
+          }
+        },
+        "title": "Section[TokenRow]",
+        "type": "object"
+      },
+      "Section_list_PoolRow__": {
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PoolRow"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "data_unavailable",
+                  "indicators_pending",
+                  "not_listed_on_coingecko"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "stale": {
+            "default": false,
+            "title": "Stale",
+            "type": "boolean"
+          }
+        },
+        "title": "Section[list[PoolRow]]",
+        "type": "object"
+      },
+      "Section_list_TokenRow__": {
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/TokenRow"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "data_unavailable",
+                  "indicators_pending",
+                  "not_listed_on_coingecko"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "stale": {
+            "default": false,
+            "title": "Stale",
+            "type": "boolean"
+          }
+        },
+        "title": "Section[list[TokenRow]]",
+        "type": "object"
+      },
+      "Series": {
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "market_caps": {
+            "anyOf": [
+              {
+                "items": {
+                  "maxItems": 2,
+                  "minItems": 2,
+                  "prefixItems": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "type": "array"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Market Caps"
+          },
+          "prices": {
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            "title": "Prices",
+            "type": "array"
+          },
+          "source": {
+            "enum": [
+              "coingecko_market_chart",
+              "onchain_pool_ohlcv"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "stale": {
+            "default": false,
+            "title": "Stale",
+            "type": "boolean"
+          },
+          "volumes": {
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            "title": "Volumes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "prices",
+          "volumes",
+          "source"
+        ],
+        "title": "Series",
+        "type": "object"
+      },
+      "ShareRow": {
+        "properties": {
+          "mint": {
+            "title": "Mint",
+            "type": "string"
+          },
+          "share": {
+            "title": "Share",
+            "type": "number"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mint",
+          "symbol",
+          "share"
+        ],
+        "title": "ShareRow",
+        "type": "object"
+      },
+      "SolRelative": {
+        "properties": {
+          "answer": {
+            "$ref": "#/components/schemas/Statement"
+          },
+          "band_pts": {
+            "title": "Band Pts",
+            "type": "number"
+          },
+          "day": {
+            "enum": [
+              "up",
+              "down",
+              "flat"
+            ],
+            "title": "Day",
+            "type": "string"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/SolRelativeGroup"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "lead": {
+            "title": "Lead",
+            "type": "string"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/SolRelativeRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "sol_change_24h_pct": {
+            "title": "Sol Change 24H Pct",
+            "type": "number"
+          }
+        },
+        "required": [
+          "lead",
+          "answer",
+          "day",
+          "sol_change_24h_pct",
+          "band_pts",
+          "n",
+          "groups",
+          "rows"
+        ],
+        "title": "SolRelative",
+        "type": "object"
+      },
+      "SolRelativeGroup": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "id": {
+            "enum": [
+              "below",
+              "with",
+              "above"
+            ],
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "more": {
+            "title": "More",
+            "type": "integer"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "top": {
+            "items": {
+              "$ref": "#/components/schemas/SolRelativeRow"
+            },
+            "title": "Top",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "note",
+          "count",
+          "top",
+          "more"
+        ],
+        "title": "SolRelativeGroup",
+        "type": "object"
+      },
+      "SolRelativeRow": {
+        "properties": {
+          "change_24h_pct": {
+            "title": "Change 24H Pct",
+            "type": "number"
+          },
+          "group": {
+            "enum": [
+              "below",
+              "with",
+              "above"
+            ],
+            "title": "Group",
+            "type": "string"
+          },
+          "mint": {
+            "title": "Mint",
+            "type": "string"
+          },
+          "rel_pts": {
+            "title": "Rel Pts",
+            "type": "number"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mint",
+          "symbol",
+          "change_24h_pct",
+          "rel_pts",
+          "group"
+        ],
+        "title": "SolRelativeRow",
+        "type": "object"
+      },
+      "Statement": {
+        "description": "One sentence: a ``fact`` states numbers, an ``analysis`` interprets them. In a report,\n``refs`` are keys of ``ReportPayload.values``.",
+        "properties": {
+          "kind": {
+            "enum": [
+              "fact",
+              "analysis"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "refs": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Refs",
+            "type": "array"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "text"
+        ],
+        "title": "Statement",
+        "type": "object"
+      },
+      "StoredReport": {
+        "properties": {
+          "payload": {
+            "$ref": "#/components/schemas/ReportPayload"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "payload"
+        ],
+        "title": "StoredReport",
+        "type": "object"
+      },
+      "TokenContext": {
+        "description": "Where the token's headline figures sit among the non-stablecoin tracked tokens, plus the\ncomparison values the read uses. Rank lines are null when the token is not tracked.",
+        "properties": {
+          "change_24h": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ContextLine"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dex_volume_24h": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ContextLine"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dex_volume_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dex Volume Share"
+          },
+          "market_cap": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ContextLine"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "population": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Population"
+          },
+          "sol_change_24h_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sol Change 24H Pct"
+          },
+          "sol_change_7d_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sol Change 7D Pct"
+          },
+          "top_pool_volume_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top Pool Volume Share"
+          },
+          "tracked": {
+            "default": false,
+            "title": "Tracked",
+            "type": "boolean"
+          },
+          "volume_24h": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ContextLine"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "TokenContext",
+        "type": "object"
+      },
+      "TokenDetail": {
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "context": {
+            "$ref": "#/components/schemas/TokenContext"
+          },
+          "indicators": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Metric"
+            },
+            "default": {},
+            "title": "Indicators",
+            "type": "object"
+          },
+          "links": {
+            "$ref": "#/components/schemas/TokenLinks"
+          },
+          "liquidity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LiquiditySummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "market": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MarketQuote"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "$ref": "#/components/schemas/TokenMeta"
+          },
+          "notices": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Notices",
+            "type": "array"
+          },
+          "onchain": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OnchainStats"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "read": {
+            "items": {
+              "$ref": "#/components/schemas/Statement"
+            },
+            "title": "Read",
+            "type": "array"
+          },
+          "stale": {
+            "default": false,
+            "title": "Stale",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "meta",
+          "links"
+        ],
+        "title": "TokenDetail",
+        "type": "object"
+      },
+      "TokenLinks": {
+        "properties": {
+          "coingecko": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coingecko"
+          },
+          "explorer_solscan": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Explorer Solscan"
+          },
+          "geckoterminal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Geckoterminal"
+          },
+          "homepage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Homepage"
+          },
+          "telegram": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Telegram"
+          },
+          "twitter": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Twitter"
+          }
+        },
+        "title": "TokenLinks",
+        "type": "object"
+      },
+      "TokenMeta": {
+        "properties": {
+          "categories": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
+          "coingecko_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coingecko Id"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          },
+          "mint": {
+            "title": "Mint",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mint",
+          "symbol",
+          "name"
+        ],
+        "title": "TokenMeta",
+        "type": "object"
+      },
+      "TokenRow": {
+        "properties": {
+          "coingecko_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coingecko Id"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          },
+          "indicators": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Metric"
+            },
+            "default": {},
+            "title": "Indicators",
+            "type": "object"
+          },
+          "is_stable_value": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Stable Value"
+          },
+          "is_stablecoin": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Stablecoin"
+          },
+          "is_yield_stable": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Yield Stable"
+          },
+          "market": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MarketQuote"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "market_as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Market As Of"
+          },
+          "mint": {
+            "title": "Mint",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "onchain": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OnchainStats"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "onchain_as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Onchain As Of"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mint",
+          "symbol",
+          "name"
+        ],
+        "title": "TokenRow",
+        "type": "object"
+      },
+      "TopPool": {
+        "properties": {
+          "address": {
+            "title": "Address",
+            "type": "string"
+          },
+          "buys_24h": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buys 24H"
+          },
+          "dex": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dex"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "reserve_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reserve Usd"
+          },
+          "sells_24h": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sells 24H"
+          },
+          "volume_24h_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volume 24H Usd"
+          }
+        },
+        "required": [
+          "address"
+        ],
+        "title": "TopPool",
+        "type": "object"
+      },
+      "UnusualInsight": {
+        "properties": {
+          "answer": {
+            "$ref": "#/components/schemas/Statement"
+          },
+          "base": {
+            "title": "Base",
+            "type": "integer"
+          },
+          "market_wide": {
+            "title": "Market Wide",
+            "type": "boolean"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "reference_multiple": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Multiple"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/UnusualRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "thin": {
+            "title": "Thin",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "answer",
+          "n",
+          "base",
+          "thin",
+          "rows"
+        ],
+        "title": "UnusualInsight",
+        "type": "object"
+      },
+      "UnusualRow": {
+        "properties": {
+          "change_24h_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change 24H Pct"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          },
+          "liquidity_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Liquidity Usd"
+          },
+          "mint": {
+            "title": "Mint",
+            "type": "string"
+          },
+          "multiple": {
+            "title": "Multiple",
+            "type": "number"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "stablecoin": {
+            "anyOf": [
+              {
+                "enum": [
+                  "dollar",
+                  "yield",
+                  "value"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stablecoin"
+          },
+          "standout": {
+            "title": "Standout",
+            "type": "boolean"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          },
+          "thin_market": {
+            "title": "Thin Market",
+            "type": "boolean"
+          },
+          "volume_24h_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volume 24H Usd"
+          },
+          "volume_vs_median": {
+            "title": "Volume Vs Median",
+            "type": "number"
+          }
+        },
+        "required": [
+          "mint",
+          "symbol",
+          "name",
+          "multiple",
+          "volume_vs_median",
+          "thin_market"
+        ],
+        "title": "UnusualRow",
+        "type": "object"
+      },
+      "UnusualTile": {
+        "properties": {
+          "bars": {
+            "items": {
+              "$ref": "#/components/schemas/MultipleRow"
+            },
+            "title": "Bars",
+            "type": "array"
+          },
+          "base": {
+            "title": "Base",
+            "type": "integer"
+          },
+          "caveat": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caveat"
+          },
+          "comparison": {
+            "title": "Comparison",
+            "type": "string"
+          },
+          "figure": {
+            "title": "Figure",
+            "type": "string"
+          },
+          "figure_note": {
+            "title": "Figure Note",
+            "type": "string"
+          },
+          "id": {
+            "const": "unusual",
+            "default": "unusual",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "const": "analysis",
+            "default": "analysis",
+            "title": "Kind",
+            "type": "string"
+          },
+          "market_wide": {
+            "title": "Market Wide",
+            "type": "boolean"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "thin": {
+            "title": "Thin",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "state",
+          "figure",
+          "figure_note",
+          "comparison",
+          "n",
+          "base",
+          "thin",
+          "bars"
+        ],
+        "title": "UnusualTile",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "Solana Intelligence Desk API",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1/health/live": {
+      "get": {
+        "operationId": "live_api_v1_health_live_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Live Api V1 Health Live Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Live",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/api/v1/health/ready": {
+      "get": {
+        "operationId": "ready_api_v1_health_ready_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Ready",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/api/v1/overview": {
+      "get": {
+        "operationId": "overview_api_v1_overview_get",
+        "parameters": [
+          {
+            "description": "Leave stablecoins out of the insight counts (default) or include them.",
+            "in": "query",
+            "name": "stablecoins",
+            "required": false,
+            "schema": {
+              "default": "exclude",
+              "description": "Leave stablecoins out of the insight counts (default) or include them.",
+              "enum": [
+                "exclude",
+                "include"
+              ],
+              "title": "Stablecoins",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Overview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Cross-origin request refused"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unknown token or pool"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Rate limited; see Retry-After"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Upstream rejected the request"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Upstream unavailable"
+          }
+        },
+        "summary": "Overview",
+        "tags": [
+          "overview"
+        ]
+      }
+    },
+    "/api/v1/pools/{address}": {
+      "get": {
+        "operationId": "pool_detail_api_v1_pools__address__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "address",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "title": "Address",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoolDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Cross-origin request refused"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unknown token or pool"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Rate limited; see Retry-After"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Upstream rejected the request"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Upstream unavailable"
+          }
+        },
+        "summary": "Pool Detail",
+        "tags": [
+          "pools"
+        ]
+      }
+    },
+    "/api/v1/pools/{address}/ohlcv": {
+      "get": {
+        "operationId": "pool_ohlcv_api_v1_pools__address__ohlcv_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "address",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "title": "Address",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Series"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Cross-origin request refused"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unknown token or pool"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Rate limited; see Retry-After"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Upstream rejected the request"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Upstream unavailable"
+          }
+        },
+        "summary": "Pool Ohlcv",
+        "tags": [
+          "pools"
+        ]
+      }
+    },
+    "/api/v1/reports": {
+      "get": {
+        "operationId": "list_reports_api_v1_reports_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "per_page",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Per Page",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_ReportSummary_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Cross-origin request refused"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unknown token or pool"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Rate limited; see Retry-After"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Upstream rejected the request"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Upstream unavailable"
+          }
+        },
+        "summary": "List Reports",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/reports/token/{mint}": {
+      "post": {
+        "operationId": "create_token_report_api_v1_reports_token__mint__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mint",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "title": "Mint",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Cross-origin request refused"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unknown token or pool"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Rate limited; see Retry-After"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Upstream rejected the request"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Upstream unavailable"
+          }
+        },
+        "summary": "Create Token Report",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/reports/{slug}": {
+      "get": {
+        "operationId": "get_report_api_v1_reports__slug__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoredReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Cross-origin request refused"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unknown token or pool"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Rate limited; see Retry-After"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Upstream rejected the request"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Upstream unavailable"
+          }
+        },
+        "summary": "Get Report",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/search": {
+      "get": {
+        "operationId": "search_route_api_v1_search_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "maxLength": 256,
+              "title": "Q",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResults"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Cross-origin request refused"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unknown token or pool"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Rate limited; see Retry-After"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Upstream rejected the request"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Upstream unavailable"
+          }
+        },
+        "summary": "Search Route",
+        "tags": [
+          "search"
+        ]
+      }
+    },
+    "/api/v1/tokens": {
+      "get": {
+        "operationId": "tokens_api_v1_tokens_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "market_cap",
+              "enum": [
+                "market_cap",
+                "volume_24h",
+                "change_24h",
+                "volume_vs_median",
+                "dex_vol_liq"
+              ],
+              "title": "Sort",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "order",
+            "required": false,
+            "schema": {
+              "default": "desc",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "title": "Order",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "per_page",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Per Page",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_TokenRow_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Cross-origin request refused"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unknown token or pool"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Rate limited; see Retry-After"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Upstream rejected the request"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Upstream unavailable"
+          }
+        },
+        "summary": "Tokens",
+        "tags": [
+          "tokens"
+        ]
+      }
+    },
+    "/api/v1/tokens/{mint}": {
+      "get": {
+        "operationId": "token_detail_api_v1_tokens__mint__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mint",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "title": "Mint",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Cross-origin request refused"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unknown token or pool"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Rate limited; see Retry-After"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Upstream rejected the request"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Upstream unavailable"
+          }
+        },
+        "summary": "Token Detail",
+        "tags": [
+          "tokens"
+        ]
+      }
+    },
+    "/api/v1/tokens/{mint}/chart": {
+      "get": {
+        "operationId": "token_chart_api_v1_tokens__mint__chart_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mint",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "title": "Mint",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ChartDays",
+              "default": 7
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Series"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Cross-origin request refused"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unknown token or pool"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Rate limited; see Retry-After"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Upstream rejected the request"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Upstream unavailable"
+          }
+        },
+        "summary": "Token Chart",
+        "tags": [
+          "tokens"
+        ]
+      }
+    },
+    "/api/v1/tokens/{mint}/pools": {
+      "get": {
+        "operationId": "token_pools_api_v1_tokens__mint__pools_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mint",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "title": "Mint",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PoolRow"
+                  },
+                  "title": "Response Token Pools Api V1 Tokens  Mint  Pools Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Cross-origin request refused"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unknown token or pool"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Rate limited; see Retry-After"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Upstream rejected the request"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Upstream unavailable"
+          }
+        },
+        "summary": "Token Pools",
+        "tags": [
+          "tokens"
+        ]
+      }
+    }
+  }
+}

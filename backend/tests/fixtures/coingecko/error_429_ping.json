@@ -1,0 +1,21 @@
+{
+ "status": 429,
+ "body": "Throttled\n",
+ "headers": {
+  "date": "Wed, 02 Dec 2026 18:08:44 GMT",
+  "content-length": "10",
+  "connection": "keep-alive",
+  "x-ratelimit-limit": "500",
+  "x-ratelimit-remaining": "0",
+  "x-ratelimit-reset": "2026-12-02 18:09:00 +0000",
+  "vary": "Origin",
+  "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
+  "cross-origin-resource-policy": "cross-origin",
+  "cross-origin-opener-policy": "same-origin",
+  "permissions-policy": "accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()",
+  "cf-cache-status": "BYPASS",
+  "server": "cloudflare",
+  "cf-ray": "a63c47532b8476cc-LHR"
+ },
+ "after_requests": 506
+}

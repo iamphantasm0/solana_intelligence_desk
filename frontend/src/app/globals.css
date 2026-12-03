@@ -1,0 +1,202 @@
+@import "tailwindcss";
+
+/*
+ * Solana Intelligence Desk design tokens: "gecko-sol" (mockup D).
+ * Flat, calm surfaces: no glows, gradient washes, blur or glass. The Solana gradient
+ * (--grad) is used in two places only: the wordmark ring and one hairline under the
+ * overview headline. Documented in docs/design-system.md.
+ */
+:root {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --bg: #0d1217;
+  --surface: #151c23;
+  --raised: #1c252e;
+  --line: #26303a;
+  --line-soft: #1e262e;
+
+  /* Text */
+  --text: #e9eef2;
+  --muted: #8f9ba7;
+
+  /* Accent: text, links and focus use --accent; the primary button and active states use the fill. */
+  --accent: #b6b0ff;
+  --accent-fill: #9945ff;
+  --on-accent: #ffffff;
+
+  /* Direction: gains and losses only, always paired with an arrow or sign */
+  --up: #4bcc00;
+  --down: #ff5d6e;
+
+  /* Chart roles */
+  --series: #64a8f2; /* volume, share, the highlighted bar */
+  --mid: #6b7785; /* neutral marks: past days, "moved with SOL" */
+  --dim: #2a3542; /* tracks and remainders */
+
+  --grad: linear-gradient(90deg, #9945ff, #64a8f2 55%, #14f195);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-line-soft: var(--line-soft);
+  --color-fg: var(--text);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-fill: var(--accent-fill);
+  --color-on-accent: var(--on-accent);
+  --color-up: var(--up);
+  --color-down: var(--down);
+  --color-series: var(--series);
+  --color-mid: var(--mid);
+  --color-dim: var(--dim);
+  --font-sans: var(--font-instrument-sans), system-ui, sans-serif;
+  --font-serif: var(--font-instrument-serif), Georgia, serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+}
+
+html {
+  background: var(--bg);
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--accent-fill) 40%, transparent);
+}
+
+/* Figures: mono with tabular numbers. */
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Data tables (shared by every table on the site) ---- */
+.tbl {
+  width: 100%;
+  border-collapse: collapse;
+}
+.tbl th {
+  white-space: nowrap;
+  text-align: left;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--muted);
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.tbl td {
+  white-space: nowrap;
+  text-align: left;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line-soft);
+  font-size: 13.5px;
+}
+.tbl tbody tr:last-child td {
+  border-bottom: 0;
+}
+.tbl th[data-numeric],
+.tbl td[data-numeric] {
+  text-align: right;
+}
+.tbl td[data-numeric] {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.tbl th:first-child,
+.tbl td:first-child {
+  padding-left: 20px;
+}
+.tbl th:last-child,
+.tbl td:last-child {
+  padding-right: 20px;
+}
+.tbl tbody tr:hover td {
+  background: color-mix(in srgb, var(--raised) 60%, transparent);
+}
+
+/* Underlined text links on dark (attribution, meta links). */
+.link-u {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, var(--text) 45%, transparent);
+}
+.link-u:hover {
+  text-decoration-color: var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Print: reports read as plain light documents. The tokens are overridden here, so
+   components print on white without their own print rules. */
+@media print {
+  :root {
+    color-scheme: light;
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --raised: #f3f4f6;
+    --line: #bbbbbb;
+    --line-soft: #dddddd;
+    --text: #111111;
+    --muted: #444444;
+    --accent: #4b1fa8;
+    --accent-fill: #4b1fa8;
+    --up: #1d6b00;
+    --down: #b3122a;
+    --series: #1f5fae;
+    --mid: #666666;
+    --dim: #dddddd;
+  }
+  html,
+  body {
+    background: #ffffff !important;
+    color: #111111;
+  }
+  * {
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+  [data-print="hide"] {
+    display: none !important;
+  }
+  main {
+    padding: 0 !important;
+  }
+  .report-statement,
+  .report-section tr,
+  .report-section table {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .report-section > h2 {
+    break-after: avoid;
+  }
+  a {
+    color: inherit;
+    text-decoration: underline;
+  }
+}

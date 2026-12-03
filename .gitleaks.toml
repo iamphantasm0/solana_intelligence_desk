@@ -1,0 +1,9 @@
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Fixtures contain public base58 addresses; .env.example holds placeholders only"
+paths = [
+  '''backend/tests/fixtures/''',
+  '''\.env\.example$''',
+]

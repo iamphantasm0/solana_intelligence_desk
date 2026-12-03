@@ -1,0 +1,73 @@
+# LOCAL DEVELOPMENT ONLY (never used on the VPS). Layer on top of docker-compose.yml:
+#   docker compose -f infra/docker-compose.yml -f infra/docker-compose.dev.yml up --build -d
+#   docker compose -f infra/docker-compose.yml -f infra/docker-compose.dev.yml run --rm migrate
+#   docker compose -f infra/docker-compose.yml -f infra/docker-compose.dev.yml down      # no -v
+# No env file flag is needed. api/migrate read ../backend/.env (holds the dev CoinGecko key;
+# never copied into an image).
+
+services:
+  # Local single-origin proxy. Port 8080 is fine here because this is the developer machine;
+  # on the VPS 8080 belongs to another app and the host Caddy does this job.
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    volumes:
+      - ./Caddyfile.dev:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+      - api
+
+  api:
+    env_file: !override
+      - ../backend/.env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://sid:sid@postgres:5432/sid
+      REDIS_URL: redis://redis:6379/0
+      ENV: dev
+      # The origin the browser uses (dev Caddy); mutations must send exactly this Origin.
+      PUBLIC_BASE_URL: http://localhost:8080
+
+  worker:
+    # Opt-in locally: the worker spends real CoinGecko quota with the dev key. Start it with
+    #   docker compose -f infra/docker-compose.yml -f infra/docker-compose.dev.yml --profile worker up -d worker
+    # or run single jobs: ... run --rm worker python -m app.worker.run_job <job>
+    profiles: ["worker"]
+    env_file: !override
+      - ../backend/.env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://sid:sid@postgres:5432/sid
+      REDIS_URL: redis://redis:6379/0
+      ENV: dev
+
+  migrate:
+    env_file: !override
+      - ../backend/.env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://sid:sid@postgres:5432/sid
+      REDIS_URL: redis://redis:6379/0
+      ENV: dev
+
+  postgres:
+    env_file: !reset []
+    environment:
+      POSTGRES_USER: sid
+      POSTGRES_PASSWORD: sid
+      POSTGRES_DB: sid
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      # Creates the throwaway sid_test database on a fresh volume (scripts/check.sh also creates
+      # it when missing). Integration tests only ever touch databases whose name ends in _test.
+      - ./postgres-init:/docker-entrypoint-initdb.d:ro
+
+  redis:
+    ports:
+      - "127.0.0.1:6379:6379"
+
+volumes:
+  caddy_data:
+  caddy_config:

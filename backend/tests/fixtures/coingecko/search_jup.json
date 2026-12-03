@@ -1,0 +1,67 @@
+{
+ "coins": [
+  {
+   "id": "jupiter-exchange-solana",
+   "name": "Jupiter",
+   "api_symbol": "jupiter-exchange-solana",
+   "symbol": "JUP",
+   "market_cap_rank": 77,
+   "thumb": "https://coin-images.coingecko.com/coins/images/34188/thumb/jup.png",
+   "large": "https://coin-images.coingecko.com/coins/images/34188/large/jup.png"
+  },
+  {
+   "id": "jupusd",
+   "name": "JupUSD",
+   "api_symbol": "jupusd",
+   "symbol": "JUPUSD",
+   "market_cap_rank": 473,
+   "thumb": "https://coin-images.coingecko.com/coins/images/70636/thumb/icon.png",
+   "large": "https://coin-images.coingecko.com/coins/images/70636/large/icon.png"
+  },
+  {
+   "id": "solv-protocol-solvbtc-jupiter",
+   "name": "Solv Protocol SolvBTC Jupiter",
+   "api_symbol": "solv-protocol-solvbtc-jupiter",
+   "symbol": "SOLVBTC.JUP",
+   "market_cap_rank": 3596,
+   "thumb": "https://coin-images.coingecko.com/coins/images/54834/thumb/solvBTC_Jupiter.png",
+   "large": "https://coin-images.coingecko.com/coins/images/54834/large/solvBTC_Jupiter.png"
+  },
+  {
+   "id": "jupiter",
+   "name": "Jupiter Project",
+   "api_symbol": "jupiter",
+   "symbol": "JUP",
+   "market_cap_rank": 4973,
+   "thumb": "https://coin-images.coingecko.com/coins/images/10351/thumb/logo512.png",
+   "large": "https://coin-images.coingecko.com/coins/images/10351/large/logo512.png"
+  },
+  {
+   "id": "jupiter-cat",
+   "name": "Jupiter Cat",
+   "api_symbol": "jupiter-cat",
+   "symbol": "JUPCAT",
+   "market_cap_rank": 5680,
+   "thumb": "https://coin-images.coingecko.com/coins/images/102178482/thumb/IMG_2199.jpeg",
+   "large": "https://coin-images.coingecko.com/coins/images/102178482/large/IMG_2199.jpeg"
+  }
+ ],
+ "rwas": [],
+ "exchanges": [
+  {
+   "id": "jup-lend-amm",
+   "name": "Jup Lend AMM",
+   "market_type": "spot",
+   "thumb": "https://coin-images.coingecko.com/markets/images/22381/thumb/open-uri20261013-56-qdbd1o.",
+   "large": "https://coin-images.coingecko.com/markets/images/22381/large/open-uri20261013-56-qdbd1o."
+  }
+ ],
+ "icos": [],
+ "categories": [
+  {
+   "id": "jupiter-dtf",
+   "name": "Jupiter DTF Launchpad"
+  }
+ ],
+ "nfts": []
+}

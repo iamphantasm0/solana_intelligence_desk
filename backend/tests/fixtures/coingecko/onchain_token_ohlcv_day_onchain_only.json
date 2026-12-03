@@ -1,0 +1,38 @@
+{
+ "data": {
+  "id": "e7978615-05ae-4507-b797-f06a681f26a6",
+  "type": "ohlcv_request_response",
+  "attributes": {
+   "ohlcv_list": [
+    [
+     1796169600,
+     0.014127530948262697,
+     0.15596323724281017,
+     2.9983997155052262e-06,
+     0.059817676034756934
+    ],
+    [
+     1796083200,
+     0.0015539612527363448,
+     0.015715499452550605,
+     0.00021324558333666042,
+     0.014127530948262697
+    ]
+   ]
+  }
+ },
+ "meta": {
+  "base": {
+   "name": "Warren Currency",
+   "symbol": "Warren",
+   "coingecko_coin_id": null,
+   "address": "F48FcVZSX7yj17mN8ig4GQKY6gM4QK3gzRgxTrTegam4"
+  },
+  "quote": {
+   "name": "Berkshire Hathaway xStock",
+   "symbol": "BRK.Bx",
+   "coingecko_coin_id": "berkshire-hathaway-xstock",
+   "address": "Xs6B6zawENwAbWVi7w92rjazLuAr5Az59qgWKcNb45x"
+  }
+ }
+}

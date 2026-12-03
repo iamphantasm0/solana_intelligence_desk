@@ -1,0 +1,112 @@
+# Production stack for the SHARED VPS (also hosts a live app, Cypra). Rules:
+#   - publish only on 127.0.0.1, never on 8080/3000/80/443;
+#   - project name is fixed to `sid` (volumes become sid_pgdata, sid_redisdata);
+#   - the host Caddy (systemd) does TLS and path routing: /api/* -> 127.0.0.1:8310, rest -> 127.0.0.1:3310.
+# Images are built on the VPS from the checked-out source (no registry). Deploy with
+# infra/scripts/deploy.sh. Local development layers docker-compose.dev.yml on top:
+#   docker compose -f infra/docker-compose.yml -f infra/docker-compose.dev.yml up --build -d
+name: sid
+
+x-restart: &restart
+  restart: unless-stopped
+
+services:
+  web:
+    <<: *restart
+    build:
+      context: ../frontend
+    image: sid-web:${IMAGE_TAG:-dev}
+    mem_limit: 512m
+    environment:
+      INTERNAL_API_URL: http://api:8000
+    ports:
+      - "127.0.0.1:${SID_WEB_PORT:-3310}:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+
+  api:
+    <<: *restart
+    build:
+      context: ../backend
+    image: sid-api:${IMAGE_TAG:-dev}
+    mem_limit: 512m
+    env_file: ${SID_ENV_FILE:-/opt/sid/.env}
+    environment:
+      REDIS_URL: redis://redis:6379/0
+    ports:
+      - "127.0.0.1:${SID_API_PORT:-8310}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  worker:
+    <<: *restart
+    build:
+      context: ../backend
+    image: sid-api:${IMAGE_TAG:-dev}
+    mem_limit: 384m
+    command: ["arq", "app.worker.settings.WorkerSettings"]
+    env_file: ${SID_ENV_FILE:-/opt/sid/.env}
+    environment:
+      REDIS_URL: redis://redis:6379/0
+    # The api image's HEALTHCHECK probes the HTTP server, which the worker does not run.
+    healthcheck:
+      disable: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  migrate:
+    build:
+      context: ../backend
+    image: sid-api:${IMAGE_TAG:-dev}
+    mem_limit: 256m
+    command: ["alembic", "upgrade", "head"]
+    profiles: ["migrate"]
+    env_file: ${SID_ENV_FILE:-/opt/sid/.env}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    <<: *restart
+    image: postgres:16-alpine
+    mem_limit: 512m
+    # Only the three POSTGRES_* values, interpolated from `--env-file /opt/sid/.env` (deploy.sh
+    # passes it); the rest of .env (API keys) is not exposed to this container.
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: ${POSTGRES_DB:?}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    <<: *restart
+    image: redis:7-alpine
+    mem_limit: 256m
+    # Mostly a rebuildable cache, so cap memory. volatile-ttl evicts only keys that have a TTL
+    # (soonest-expiring first), so keys without one (arq queues) and long-TTL budget counters go
+    # last. Every cache entry sets a TTL. Evicting a session only means signing in again.
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "200mb", "--maxmemory-policy", "volatile-ttl"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:
+  redisdata:
