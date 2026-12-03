@@ -27,10 +27,12 @@ POLICIES: dict[str, CachePolicy] = {
     "market_chart_1d": CachePolicy(5 * MIN, 30 * MIN),
     "market_chart_long": CachePolicy(30 * MIN, 6 * HOUR),
     "trending_pools": CachePolicy(2 * MIN, 15 * MIN),
-    "onchain_token": CachePolicy(60, 15 * MIN),
+    # On-chain token and pool data: fresh for 60 s, but a token page may fall back to values up
+    # to 2 h old (flagged stale) when the upstream refuses, instead of showing nothing.
+    "onchain_token": CachePolicy(60, 2 * HOUR),
     "onchain_token_info": CachePolicy(HOUR, 7 * DAY),
-    "onchain_token_pools": CachePolicy(60, 15 * MIN),
-    "onchain_pool": CachePolicy(60, 15 * MIN),
+    "onchain_token_pools": CachePolicy(60, 2 * HOUR),
+    "onchain_pool": CachePolicy(60, 2 * HOUR),
     "pool_ohlcv_hour": CachePolicy(5 * MIN, HOUR),
     "onchain_token_trades": CachePolicy(30, 5 * MIN),
     "search": CachePolicy(5 * MIN, HOUR),

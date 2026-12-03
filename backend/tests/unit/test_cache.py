@@ -307,3 +307,22 @@ async def test_exempt_flag_reset_on_error() -> None:
     assert upstream_miss_exempt.get() is False
     with exempt_upstream_misses(False):
         assert upstream_miss_exempt.get() is False
+
+
+@pytest.mark.parametrize("name", ["onchain_token", "onchain_token_pools", "onchain_pool"])
+async def test_onchain_token_data_served_stale_for_two_hours(
+    redis: fakeredis.FakeAsyncRedis, name: str
+) -> None:
+    """On-chain token and pool data keep a 60 s fresh TTL but a 2 h stale window, so a token
+    page degrades to stale values instead of 'unavailable' when the upstream refuses."""
+    assert (POLICIES[name].fresh_ttl, POLICIES[name].max_stale) == (60, 2 * 3600)
+    clock = Clock()
+    await cached_fetch(redis, name, {"m": "x"}, fetcher_of(1, []), clock=clock)
+    assert await redis.ttl(cache_key(name, {"m": "x"})) == 2 * 3600
+
+    async def refused() -> Any:
+        raise UpstreamBudgetExceeded("budget")
+
+    clock.now += timedelta(minutes=90)
+    r = await cached_fetch(redis, name, {"m": "x"}, refused, clock=clock, priority="interactive")
+    assert r.stale and r.data == 1 and r.as_of == T0
