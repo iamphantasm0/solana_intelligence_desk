@@ -63,8 +63,8 @@ cat <<NEXT
 
 Next steps:
   1. Create a DNS A record for the SID domain pointing at this server (before the Caddy reload).
-  2. Edit $SID_DIR/.env: COINGECKO_API_KEY, POSTGRES_PASSWORD (same value inside DATABASE_URL),
-     DATABASE_URL host must be 'postgres', PUBLIC_DOMAIN / PUBLIC_BASE_URL, ENV=prod.
+  2. Edit $SID_DIR/.env: COINGECKO_API_KEY, POSTGRES_PASSWORD (openssl rand -hex 24),
+     PUBLIC_DOMAIN / PUBLIC_BASE_URL, ENV=prod. Compose builds DATABASE_URL itself.
   3. First deploy:  cd $APP_DIR && infra/scripts/deploy.sh
   4. Add the host Caddy site block (manual, see docs/runbook.md): infra/caddy/sid.caddy
 NEXT

@@ -10,6 +10,18 @@ name: sid
 x-restart: &restart
   restart: unless-stopped
 
+# Rotate container logs here rather than in the host's /etc/docker/daemon.json (shared host).
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+# Built from the POSTGRES_* values (interpolated from `--env-file /opt/sid/.env`), so the password
+# lives in one place. `environment:` wins over env_file, so a DATABASE_URL in .env is ignored.
+# The password must be URL-safe (deploy.sh checks): use `openssl rand -hex 24`.
+x-database-url: &database-url postgresql+asyncpg://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@postgres:5432/${POSTGRES_DB:?}
+
 services:
   web:
     <<: *restart
@@ -17,6 +29,7 @@ services:
       context: ../frontend
     image: sid-web:${IMAGE_TAG:-dev}
     mem_limit: 512m
+    logging: *logging
     environment:
       INTERNAL_API_URL: http://api:8000
     ports:
@@ -31,8 +44,10 @@ services:
       context: ../backend
     image: sid-api:${IMAGE_TAG:-dev}
     mem_limit: 512m
+    logging: *logging
     env_file: ${SID_ENV_FILE:-/opt/sid/.env}
     environment:
+      DATABASE_URL: *database-url
       REDIS_URL: redis://redis:6379/0
     ports:
       - "127.0.0.1:${SID_API_PORT:-8310}:8000"
@@ -48,9 +63,11 @@ services:
       context: ../backend
     image: sid-api:${IMAGE_TAG:-dev}
     mem_limit: 384m
+    logging: *logging
     command: ["arq", "app.worker.settings.WorkerSettings"]
     env_file: ${SID_ENV_FILE:-/opt/sid/.env}
     environment:
+      DATABASE_URL: *database-url
       REDIS_URL: redis://redis:6379/0
     # The api image's HEALTHCHECK probes the HTTP server, which the worker does not run.
     healthcheck:
@@ -66,9 +83,12 @@ services:
       context: ../backend
     image: sid-api:${IMAGE_TAG:-dev}
     mem_limit: 256m
+    logging: *logging
     command: ["alembic", "upgrade", "head"]
     profiles: ["migrate"]
     env_file: ${SID_ENV_FILE:-/opt/sid/.env}
+    environment:
+      DATABASE_URL: *database-url
     depends_on:
       postgres:
         condition: service_healthy
@@ -77,6 +97,7 @@ services:
     <<: *restart
     image: postgres:16-alpine
     mem_limit: 512m
+    logging: *logging
     # Only the three POSTGRES_* values, interpolated from `--env-file /opt/sid/.env` (deploy.sh
     # passes it); the rest of .env (API keys) is not exposed to this container.
     environment:
@@ -95,6 +116,7 @@ services:
     <<: *restart
     image: redis:7-alpine
     mem_limit: 256m
+    logging: *logging
     # Mostly a rebuildable cache, so cap memory. volatile-ttl evicts only keys that have a TTL
     # (soonest-expiring first), so keys without one (arq queues) and long-TTL budget counters go
     # last. Every cache entry sets a TTL. Evicting a session only means signing in again.

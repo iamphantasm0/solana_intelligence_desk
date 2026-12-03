@@ -58,6 +58,25 @@ for p in "$WEB_PORT" "$API_PORT"; do
   { [ "$p" -ne 8080 ] && [ "$p" -ne 3000 ]; } || die "port $p is reserved for another app on this host"
 done
 
+# Required settings: print names and OK/MISSING only, never values. Fail closed.
+missing=0
+for key in COINGECKO_API_KEY POSTGRES_PASSWORD PUBLIC_DOMAIN PUBLIC_BASE_URL ENV; do
+  val="$(env_value "$key")"
+  case "$val" in
+    "" | replace-me | change-me) log "  $key: MISSING"; missing=1 ;;
+    *) log "  $key: OK" ;;
+  esac
+done
+unset val
+[ "$missing" -eq 0 ] || die "fill the MISSING settings in $ENV_FILE"
+[ "$(env_value ENV)" = prod ] || die "ENV in $ENV_FILE must be prod"
+
+# Compose builds DATABASE_URL from POSTGRES_PASSWORD, so it must be URL-safe and not the placeholder.
+PG_PASSWORD="$(env_value POSTGRES_PASSWORD)"
+[[ "$PG_PASSWORD" =~ ^[A-Za-z0-9._~-]+$ ]] || die "POSTGRES_PASSWORD in $ENV_FILE must be set and URL-safe (use: openssl rand -hex 24)"
+[ "$PG_PASSWORD" != change-me ] || die "POSTGRES_PASSWORD in $ENV_FILE is still the placeholder (use: openssl rand -hex 24)"
+unset PG_PASSWORD
+
 PUBLIC_DOMAIN="$(env_value PUBLIC_DOMAIN)"
 
 api_ready() { curl -fsS --max-time 5 "http://127.0.0.1:${API_PORT}/api/v1/health/ready" >/dev/null 2>&1; }
