@@ -4,7 +4,7 @@ import { DataTable, type Column } from "@/components/data/DataTable";
 import { MetricValue } from "@/components/data/MetricValue";
 import { Card } from "@/components/ui/Card";
 import type { PoolRow } from "@/lib/api/types";
-import { DASH, formatNumber, formatUsd } from "@/lib/format";
+import { DASH, formatDex, formatNumber, formatUsd } from "@/lib/format";
 
 const opened = (iso: string | null | undefined) => {
   if (!iso) return DASH;
@@ -22,7 +22,7 @@ const columns: Column<PoolRow>[] = [
         <Link href={`/pool/${p.address}`} className="font-medium hover:underline">
           {p.name ?? "Unnamed pool"}
         </Link>
-        {p.dex && <span className="ml-1.5 text-muted">{p.dex}</span>}
+        {p.dex && <span className="ml-1.5 text-muted">{formatDex(p.dex)}</span>}
       </>
     ),
   },

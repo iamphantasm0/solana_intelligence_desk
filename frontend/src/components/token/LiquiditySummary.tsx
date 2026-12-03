@@ -2,7 +2,7 @@ import Link from "next/link";
 import { MetricValue } from "@/components/data/MetricValue";
 import { Card } from "@/components/ui/Card";
 import type { LiquiditySummary as Liquidity } from "@/lib/api/types";
-import { formatShare, formatUsd } from "@/lib/format";
+import { formatDex, formatShare, formatUsd } from "@/lib/format";
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -42,7 +42,7 @@ export function LiquiditySummary({
           {top ? (
             <Link href={`/pool/${top.address}`} className="link-u">
               {top.name ?? "Unnamed pool"}
-              {top.dex ? `, ${top.dex}` : ""}
+              {top.dex ? `, ${formatDex(top.dex)}` : ""}
             </Link>
           ) : (
             <MetricValue value={null} format={formatUsd} reason={isBaseAsset ? missing : "no_pools"} />

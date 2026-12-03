@@ -1126,6 +1126,8 @@ export interface components {
             indicators: {
                 [key: string]: components["schemas"]["Metric"];
             };
+            /** Is Stable Value */
+            is_stable_value?: boolean | null;
             /** Is Stablecoin */
             is_stablecoin?: boolean | null;
             /** Is Yield Stable */
@@ -1165,8 +1167,12 @@ export interface components {
             answer: components["schemas"]["Statement"];
             /** Base */
             base: number;
+            /** Market Wide */
+            market_wide?: boolean;
             /** N */
             n: number;
+            /** Reference Multiple */
+            reference_multiple?: number | null;
             /** Rows */
             rows: components["schemas"]["UnusualRow"][];
             /** Thin */
@@ -1187,7 +1193,9 @@ export interface components {
             /** Name */
             name: string;
             /** Stablecoin */
-            stablecoin?: ("dollar" | "yield") | null;
+            stablecoin?: ("dollar" | "yield" | "value") | null;
+            /** Standout */
+            standout?: boolean;
             /** Symbol */
             symbol: string;
             /** Thin Market */
@@ -1223,6 +1231,8 @@ export interface components {
              * @constant
              */
             kind: "analysis";
+            /** Market Wide */
+            market_wide?: boolean;
             /** N */
             n: number;
             /** State */

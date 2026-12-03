@@ -14,7 +14,7 @@ import { SeriesChart } from "@/components/token/SeriesChart";
 import { apiServer } from "@/lib/api/server";
 import type { PoolDetail } from "@/lib/api/types";
 import { BASE58_MINT } from "@/lib/chart-range";
-import { DASH, formatRelativeTime, formatUsd, shortAddress } from "@/lib/format";
+import { DASH, formatDex, formatRelativeTime, formatUsd, shortAddress } from "@/lib/format";
 import { formatUtc } from "@/lib/report-format";
 
 export async function generateMetadata({ params }: PageProps<"/pool/[address]">): Promise<Metadata> {
@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: PageProps<"/pool/[address]">)
   const res = await apiServer<PoolDetail>(`/api/v1/pools/${address}`);
   if (!res.ok) return { title: "Pool research" };
   const title = `${res.data.name ?? shortAddress(address)} pool`;
-  const description = `${res.data.dex ?? "DEX"} pool on Solana: price, reserve, 24h volume and trades.`;
+  const description = `${formatDex(res.data.dex) ?? "DEX"} pool on Solana: price, reserve, 24h volume and trades.`;
   return { title, description, openGraph: { title, description } };
 }
 
@@ -50,7 +50,7 @@ export default async function PoolPage({ params }: PageProps<"/pool/[address]">)
         title={p.name ?? "Unnamed pool"}
         lede={
           <>
-            {p.dex ?? "Unknown DEX"} pool on Solana, address{" "}
+            {formatDex(p.dex) ?? "Unknown DEX"} pool on Solana, address{" "}
             <span title={p.address} className="num text-fg">
               {shortAddress(p.address, 6, 6)}
             </span>

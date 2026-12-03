@@ -21,7 +21,7 @@ from app.domain.schemas import (
 )
 from app.insights.token import token_read
 from app.reports.builder import build_token_report
-from app.reports.narrative import advice_words
+from app.reports.narrative import advice_words, fmt_fraction_pct, fmt_pct, fmt_usd
 from app.services.indicators import liquidity_summary
 from tests.support import WSOL, mint
 
@@ -368,3 +368,34 @@ def test_no_read_no_summary_and_old_payloads_still_load() -> None:
     old = p.model_dump(mode="json")
     old["schema_version"] = 1
     assert ReportPayload.model_validate(old).schema_version == 1
+
+
+def test_report_wording_matches_the_page() -> None:
+    p = build(read_bundle())
+    texts = all_texts(p)
+    # the true minus sign everywhere, never a hyphen before a number
+    assert not [t for t in texts if re.search(r"(^|[\s(])-\d", t)], texts
+    assert any("−4.2%" in t for t in texts)
+    by_id = {s.id: s for s in p.sections}
+    liquidity = [s.text for s in by_id["liquidity"].statements]
+    assert "The largest pool is JUP / SOL 0 on Raydium, with $463.0K in reserves." in liquidity
+    # the pools section and the Summary state the same top-pool share the same way
+    assert "Liquidity is spread across pools: the top pool holds 46% of on-chain liquidity." in (
+        liquidity
+    )
+    assert any(t.startswith("46% of on-chain liquidity sits in one pool") for t in texts)
+    activity = [s.text for s in by_id["activity"].statements]
+    assert activity[:2] == [
+        "24h volume is 0.8× its median day of the last 7 days (CoinGecko aggregate volume, all "
+        "markets).",
+        "Trading volume is about normal.",
+    ]
+    table = by_id["liquidity"].table
+    assert table is not None and {row[1] for row in table.rows} == {"Raydium"}
+
+
+def test_narrative_formatters_use_the_minus_sign() -> None:
+    assert fmt_pct(-4.2, signed=True) == "−4.2%" and fmt_pct(-4.2) == "−4.2%"
+    assert fmt_pct(4.2, signed=True) == "+4.2%"
+    assert fmt_fraction_pct(-0.21, signed=True) == "−21%"
+    assert fmt_usd(-1500.0) == "−$1.5K"

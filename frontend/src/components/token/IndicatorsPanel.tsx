@@ -6,7 +6,7 @@ import { cardClass } from "@/components/ui/Card";
 import { SectionHeader } from "@/components/ui/Headings";
 import { SegBar, SegLegend } from "@/components/ui/viz";
 import type { Metric, TokenDetail } from "@/lib/api/types";
-import { DASH, formatRatio, formatShare, formatUsd, formatVsMedian } from "@/lib/format";
+import { DASH, formatDex, formatRatio, formatShare, formatUsd, formatVsMedian } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import { VolumeDays } from "./VolumeDays";
 
@@ -104,7 +104,7 @@ const DEFS: Def[] = [
         text: top ? (
           <>
             {top.name ?? "The top pool"}
-            {top.dex ? ` on ${top.dex}` : ""} holds the largest slice of liquidity
+            {top.dex ? ` on ${formatDex(top.dex)}` : ""} holds the largest slice of liquidity
             {volShare != null ? ` and ${formatShare(volShare)} of DEX volume.` : "."}
           </>
         ) : (

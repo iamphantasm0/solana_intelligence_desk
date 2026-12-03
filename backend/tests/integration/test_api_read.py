@@ -1033,7 +1033,7 @@ async def test_overview_insights_stablecoin_param(env: Env) -> None:
         e["population"]["stablecoins_excluded"] == 1
         and i["population"]["stablecoins_excluded"] == 0
     )
-    assert e["population"]["label"] == "5 tracked tokens besides SOL, 1 stablecoin excluded"
+    assert e["population"]["label"] == "5 tracked tokens besides SOL, 1 stable-value token excluded"
     assert (e["population"]["movers"], i["population"]["movers"]) == (5, 6)  # FFF has no change
     assert e["headline"]["text"] == "SOL is up 2.0% today, and 3 of 5 tracked tokens rose with it."
     assert i["headline"]["text"] == "SOL is up 2.0% today, and 3 of 6 tracked tokens rose with it."
@@ -1099,7 +1099,7 @@ async def test_token_read_and_context_for_tracked_token(env: Env) -> None:
     b = r.json()
     assert b["read"][0] == {
         "kind": "fact",
-        "text": "JUP is down 9.6% today: 1.2 points behind SOL (\u22128.4%) today.",
+        "text": "JUP is down 9.6% today: 1.2 points behind SOL today (\u22128.4%).",
         "refs": ["change_24h_pct", "sol_change_24h_pct"],
     }
     assert all(s["kind"] in {"fact", "analysis"} for s in b["read"])

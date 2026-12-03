@@ -17,6 +17,7 @@ from app.domain.schemas import (
     TokenBundle,
     TokenDetail,
 )
+from app.insights.rules import dex_name
 from app.reports import narrative as n
 
 NO_MARKET_NOTICE = "Market-cap data not available from CoinGecko"
@@ -91,7 +92,7 @@ def _pools_table(bundle: TokenBundle) -> ReportTable | None:
     rows: list[list[str | float | None]] = [
         [
             p.name or p.address,
-            p.dex,
+            dex_name(p.dex) or p.dex,
             n.num(p.reserve_usd),
             n.num(p.volume_24h_usd),
             n.num(p.buys_24h),

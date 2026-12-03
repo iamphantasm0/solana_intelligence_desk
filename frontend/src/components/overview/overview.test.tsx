@@ -48,7 +48,7 @@ const solRel: SolRelative = {
 };
 
 const population = {
-  label: "6 tracked tokens besides SOL, 2 stablecoins excluded",
+  label: "6 tracked tokens besides SOL, 2 stable-value tokens excluded",
   movers: 6,
   stablecoins: "exclude",
   stablecoins_detected: 2,
@@ -104,7 +104,7 @@ describe("SOL dot chart", () => {
     expect(within(below).getByRole("heading", { name: "Fell further than SOL" })).toBeInTheDocument();
     expect(within(below).getByText("AAA")).toBeInTheDocument();
     expect(within(above).getByText("and 1 more")).toBeInTheDocument();
-    expect(screen.getByText(/stablecoins excluded/)).toBeInTheDocument();
+    expect(screen.getByText(/stable-value tokens excluded/)).toBeInTheDocument();
   });
 
   it("has a table view listing every token with its group", () => {
@@ -121,19 +121,19 @@ describe("SOL dot chart", () => {
 describe("stablecoin toggle", () => {
   it("excludes by default and submits include", () => {
     const { container } = render(<StablecoinToggle population={population} />);
-    const sw = screen.getByRole("switch", { name: "Include stablecoins" });
+    const sw = screen.getByRole("switch", { name: "Include stable-value tokens" });
     expect(sw).toHaveAttribute("aria-checked", "false");
     const input = container.querySelector('input[name="stablecoins"]') as HTMLInputElement;
     expect(input.value).toBe("include");
     expect(container.querySelector("form")).toHaveAttribute("action", "/");
-    expect(screen.getByTestId("stablecoin-note")).toHaveTextContent("2 stablecoins excluded");
+    expect(screen.getByTestId("stablecoin-note")).toHaveTextContent("2 stable-value tokens excluded");
   });
 
   it("is on when stablecoins are included and submits exclude", () => {
     const { container } = render(<StablecoinToggle population={{ ...population, stablecoins: "include", stablecoins_excluded: 0 }} />);
     expect(screen.getByRole("switch")).toHaveAttribute("aria-checked", "true");
     expect((container.querySelector('input[name="stablecoins"]') as HTMLInputElement).value).toBe("exclude");
-    expect(screen.getByTestId("stablecoin-note")).toHaveTextContent("Stablecoins included");
+    expect(screen.getByTestId("stablecoin-note")).toHaveTextContent("Stable-value tokens included");
   });
 
   it("reads the URL parameter", () => {

@@ -179,6 +179,20 @@ async def test_stablecoin_flags_set_for_tracked_tokens(session: AsyncSession) ->
                 name="J",
                 tracking=TokenTracking.core,
             ),
+            Token(
+                mint=mint(7),
+                coingecko_id="hashnote-usyc",
+                symbol="USYC",
+                name="U",
+                tracking=TokenTracking.core,
+            ),
+            Token(
+                mint=mint(8),
+                coingecko_id="ondo-us-dollar-yield",
+                symbol="OUSG",
+                name="O",
+                tracking=TokenTracking.core,
+            ),
             Token(mint=mint(5), symbol="NOID", name="N", tracking=TokenTracking.core),
             Token(mint=mint(6), coingecko_id="usd-coin", symbol="USDC", name="C"),  # untracked
         ]
@@ -187,25 +201,31 @@ async def test_stablecoin_flags_set_for_tracked_tokens(session: AsyncSession) ->
     pages = {
         "stablecoins": load_fixture("coins_markets_category_stablecoins"),
         "yield-bearing-stablecoins": [{"id": "usdy"}],
+        "tokenized-treasuries": [{"id": "hashnote-usyc"}],
+        "tokenized-money-market-fund-mmfs": [{"id": "ondo-us-dollar-yield"}],
     }
 
     def respond(request: Any) -> Response:
-        return Response(200, json=pages[request.url.params["category"]])
+        return Response(200, json=pages.get(request.url.params["category"], []))
 
     with respx.mock(assert_all_called=False) as router:
         route = router.get(f"{BASE}/coins/markets").mock(side_effect=respond)
         flagged = await refresh_stablecoin_flags(session, client)
-    assert route.call_count == 2  # one short page per category
-    assert flagged == 3
+    assert route.call_count == 7  # one short page per category: 2 stablecoin + 5 stable-value
+    categories = {c.request.url.params["category"] for c in route.calls}
+    assert categories >= {"tokenized-treasuries", "tokenized-private-credit"}
+    assert flagged == 5
     got = {
-        t.symbol: (t.is_stablecoin, t.is_yield_stable)
+        t.symbol: (t.is_stablecoin, t.is_yield_stable, t.is_stable_value)
         for t in (await session.execute(select(Token))).scalars()
     }
     assert got == {
-        "USDT": (True, False),
-        "USDS": (True, False),
-        "USDY": (False, True),
-        "JUP": (False, False),
-        "NOID": (None, None),  # no CoinGecko id: unknown, the price rule applies
-        "USDC": (None, None),  # not tracked: untouched
+        "USDT": (True, False, False),
+        "USDS": (True, False, False),
+        "USDY": (False, True, False),
+        "USYC": (False, False, True),
+        "OUSG": (False, False, True),
+        "JUP": (False, False, False),
+        "NOID": (None, None, None),  # no CoinGecko id: unknown, the behaviour rules apply
+        "USDC": (None, None, None),  # not tracked: untouched
     }

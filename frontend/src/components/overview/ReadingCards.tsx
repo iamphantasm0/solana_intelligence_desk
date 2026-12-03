@@ -207,7 +207,7 @@ export function buildCards({
                     <Legend
                       items={[
                         ["series", "Token"],
-                        ...(unBars.some((r) => r.stablecoin) ? ([["mid", "Stablecoin"]] as [Tone, string][]) : []),
+                        ...(unBars.some((r) => r.stablecoin) ? ([["mid", "Stable value"]] as [Tone, string][]) : []),
                         ...(unBars.some((r) => r.thin_market) ? ([["dim", "Hollow: thin market"]] as [Tone, string][]) : []),
                       ]}
                     />

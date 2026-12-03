@@ -1,7 +1,7 @@
 import { DataTable, type Column } from "@/components/data/DataTable";
 import { cardClass } from "@/components/ui/Card";
 import type { ReportSection as SectionT } from "@/lib/api/types";
-import { DASH, formatNumber, formatUsd } from "@/lib/format";
+import { DASH, formatDex, formatNumber, formatUsd } from "@/lib/format";
 import { Statement } from "./Statement";
 
 type Cell = string | number | null;
@@ -40,7 +40,8 @@ export function ReportSection({ section }: { section: SectionT }) {
       cell: (row) => {
         const v = row[i];
         if (v == null || v === "") return DASH;
-        if (typeof v !== "number") return v;
+        // Older reports stored the raw DEX id ("raydium-clmm"); show its display name.
+        if (typeof v !== "number") return header === "DEX" ? (formatDex(v) ?? v) : v;
         // Columns labelled "(USD)" hold dollar amounts; the rest are counts or ratios.
         return /\(USD\)/.test(header) ? formatUsd(v, { compact: true }) : formatNumber(v, { maximumFractionDigits: 2 });
       },

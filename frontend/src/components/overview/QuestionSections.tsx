@@ -8,7 +8,7 @@ import { Flag } from "@/components/ui/Flag";
 import { QuestionHeader } from "@/components/ui/Headings";
 import { SegBar } from "@/components/ui/viz";
 import type { MoneyInsight, PoolsInsight, UnusualInsight } from "@/lib/api/types";
-import { DASH, formatCompact, formatPct, formatRatio, formatShare, formatUsd } from "@/lib/format";
+import { DASH, formatCompact, formatDex, formatPct, formatRatio, formatShare, formatUsd } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
 const pct = (n: number | null | undefined) => formatPct(n, { sign: true, digits: 1 });
@@ -90,7 +90,7 @@ export function UnusualSection({ data }: { data: UnusualInsight | null | undefin
       testId="unusual-section"
       question="Where is trading unusually active?"
       answer={data?.answer.text}
-      note="Unusual means 24h volume at least twice the token's 7-day median day, on at least $100K of volume. Thin means under $250K of liquidity across Solana DEX pools."
+      note="Unusual means 24h volume at least twice the token's 7-day median day, on at least $100K of volume. Thin means a known liquidity under $250K across Solana DEX pools; a token with no liquidity figure is not flagged."
       onchain
     >
       {!data ? null : data.rows.length === 0 ? (
@@ -124,7 +124,7 @@ export function UnusualSection({ data }: { data: UnusualInsight | null | undefin
                   {r.thin_market ? (
                     <Flag title="Under $250K of on-chain liquidity">Thin market</Flag>
                   ) : r.stablecoin ? (
-                    <Flag title="Matches the stablecoin rule">Stablecoin</Flag>
+                    <Flag title="A stablecoin or another stable-value token, such as a tokenized treasury fund">Stable value</Flag>
                   ) : null}
                 </td>
               </tr>
@@ -234,7 +234,7 @@ export function PoolsSection({ data }: { data: PoolsInsight | null | undefined }
                   <Link href={`/pool/${p.address}`} className="font-medium hover:underline">
                     {p.name ?? "Unnamed pool"}
                   </Link>
-                  {p.dex && <span className="ml-1.5 text-muted">{p.dex}</span>}
+                  {p.dex && <span className="ml-1.5 text-muted">{formatDex(p.dex)}</span>}
                 </td>
                 <td data-numeric="">
                   {poolAge(p.age_days)}

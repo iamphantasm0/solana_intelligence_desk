@@ -97,10 +97,10 @@ class Population:
         n = len(self.movers)
         base = f"{n} tracked {r.plural(n, 'token', 'tokens')} besides SOL"
         if self.mode == "include":
-            return f"{base}, stablecoins included"
+            return f"{base}, stable-value tokens included"
         if self.excluded == 0:
-            return f"{base}, stablecoins excluded"
-        word = r.plural(self.excluded, "stablecoin", "stablecoins")
+            return f"{base}, stable-value tokens excluded"
+        word = r.plural(self.excluded, "stable-value token", "stable-value tokens")
         return f"{base}, {self.excluded} {word} excluded"
 
 
@@ -217,6 +217,10 @@ def headline(sol_change: float | None, b: Breadth) -> Statement | None:
 class Unusual:
     rows: list[UnusualRow]
     base: int
+    sol_multiple: float | None = None  # SOL's multiple when it has a volume baseline
+    sol_unusual: bool = False
+    reference: float | None = None  # SOL's multiple, else the median multiple of the base
+    market_wide: bool = False
 
     @property
     def n(self) -> int:
@@ -226,13 +230,49 @@ class Unusual:
     def thin(self) -> int:
         return sum(1 for u in self.rows if u.thin_market)
 
+    @property
+    def standouts(self) -> list[UnusualRow]:
+        return [x for x in self.rows if x.standout]
 
-def unusual_rows(tokens: Sequence[TokenRow]) -> Unusual:
-    base = sum(1 for t in tokens if _vvm(t) is not None)
-    flagged: list[tuple[TokenRow, float]] = [
-        (t, v) for t in tokens if (v := _vvm(t)) is not None and is_unusual(v, _basis_volume(t))
-    ]
+
+def join_and(items: Sequence[str]) -> str:
+    if len(items) <= 1:
+        return "".join(items)
+    return f"{', '.join(items[:-1])} and {items[-1]}"
+
+
+def unusual_rows(tokens: Sequence[TokenRow], sol_mint: str = "") -> Unusual:
+    """Unusual: ``volume_vs_median >= 1.0`` on at least $100K. Market-wide when at least 3 tokens
+    are unusual and they are 40% of the base or include SOL; then a standout is a non-SOL token
+    at least twice the reference multiple (SOL's, else the base's median). Thin only when
+    liquidity is known."""
+    base_rows = [(t, v) for t in tokens if (v := _vvm(t)) is not None]
+    base = len(base_rows)
+    flagged = [(t, v) for t, v in base_rows if is_unusual(v, _basis_volume(t))]
     flagged.sort(key=lambda p: p[1], reverse=True)
+    sol = next(((t, v) for t, v in base_rows if t.mint == sol_mint), None)
+    sol_multiple = 1.0 + sol[1] if sol is not None else None
+    sol_unusual = sol is not None and is_unusual(sol[1], _basis_volume(sol[0]))
+    market_wide = len(flagged) >= r.SURGE_MIN_TOKENS and (
+        len(flagged) / base >= r.SURGE_SHARE or sol_unusual
+    )
+    reference = (
+        sol_multiple if sol_multiple is not None else r.median(1.0 + v for _, v in base_rows)
+    )
+
+    def standout(t: TokenRow, multiple: float) -> bool:
+        return (
+            market_wide
+            and t.mint != sol_mint
+            and reference is not None
+            and reference > 0
+            and multiple >= r.STANDOUT_FACTOR * reference
+        )
+
+    def thin(t: TokenRow) -> bool:
+        liq = _liq(t)
+        return t.mint != sol_mint and liq is not None and liq < r.THIN_LIQUIDITY_USD
+
     rows = [
         UnusualRow(
             mint=t.mint,
@@ -244,58 +284,94 @@ def unusual_rows(tokens: Sequence[TokenRow]) -> Unusual:
             volume_24h_usd=_basis_volume(t),
             change_24h_pct=_chg(t),
             liquidity_usd=_liq(t),
-            thin_market=(_liq(t) or 0.0) < r.THIN_LIQUIDITY_USD,
-            stablecoin=r.stable_kind(t),
+            thin_market=thin(t),
+            stablecoin=r.stable_kind(t) if t.mint != sol_mint else None,
+            standout=standout(t, 1.0 + v),
         )
         for t, v in flagged
     ]
-    return Unusual(rows, base)
+    return Unusual(rows, base, sol_multiple, sol_unusual, reference, market_wide)
+
+
+def surge_sentence(u: Unusual, *, daily: bool = False) -> str:
+    usual = "usual daily volume" if daily else "usual volume"
+    text = (
+        f"Volume surged across the market: {u.n} of {u.base} tokens traded at least twice "
+        f"their {usual}"
+    )
+    if u.sol_unusual and u.sol_multiple is not None:
+        return f"{text}, SOL included ({r.times(u.sol_multiple)})."
+    if u.sol_multiple is not None:
+        return f"{text}; SOL was at {r.times(u.sol_multiple)}."
+    return f"{text}."
+
+
+def standouts_sentence(u: Unusual) -> str:
+    named = u.standouts[: r.STANDOUTS_NAMED]
+    if not named:
+        return "No token stood far above the rest."
+    ref = "SOL's multiple" if u.sol_multiple is not None else "the typical multiple"
+    names = join_and([f"{x.symbol} ({r.times(x.multiple)})" for x in named])
+    more = len(u.standouts) - len(named)
+    tail = f", and {more} more" if more else ""
+    return f"Standing out even so, at least twice {ref}: {names}{tail}."
+
+
+def _thin_sentence(u: Unusual) -> str:
+    if u.thin:
+        if u.n == 1:
+            return "It has under $250K of on-chain liquidity, so a few large trades can move it."
+        return (
+            f"{r.cap_word(u.thin)} of them {r.plural(u.thin, 'has', 'have')} under $250K of "
+            f"on-chain liquidity, so a few large trades can move {r.plural(u.thin, 'it', 'them')}."
+        )
+    return ""
 
 
 def unusual_answer(u: Unusual) -> str:
     if u.n == 0:
         return "No tracked token traded at twice its usual volume."
-    one = u.n == 1
+    if u.market_wide:
+        parts = [surge_sentence(u), standouts_sentence(u), _thin_sentence(u)]
+        return " ".join(p for p in parts if p)
     text = (
         f"{u.n} {r.plural(u.n, 'token', 'tokens')} traded at least twice "
         f"{r.plural(u.n, 'its', 'their')} usual volume."
     )
     if u.thin:
-        if one:
-            return (
-                f"{text} It has under $250K of on-chain liquidity, so a few large trades "
-                "can move it."
-            )
-        return (
-            f"{text} {r.cap_word(u.thin)} of them {r.plural(u.thin, 'has', 'have')} under $250K "
-            f"of on-chain liquidity, so a few large trades can move "
-            f"{r.plural(u.thin, 'it', 'them')}."
-        )
-    if one:
+        return f"{text} {_thin_sentence(u)}"
+    if u.n == 1:
+        if u.rows[0].liquidity_usd is None:
+            return text + " Its on-chain liquidity is not reported."
         return text + " It has at least $250K of on-chain liquidity."
-    return text + " All have at least $250K of on-chain liquidity."
+    return text + " None of them has under $250K of on-chain liquidity."
 
 
 def unusual_tile(u: Unusual) -> UnusualTile | None:
     if u.base == 0:
         return None
+    caveat: str | None = None
     if u.n == 0:
         state = "Volume near normal everywhere"
         compare = "No token reached twice its median day."
-        caveat = None
     else:
-        state = f"{u.n} {r.plural(u.n, 'token', 'tokens')} trading far above normal"
         lead = u.rows[0]
-        compare = f"{lead.symbol} leads at {r.times(lead.multiple)} its median day."
+        if u.market_wide:
+            state = "Volume surged across the market"
+            compare = f"{lead.symbol} leads at {r.times(lead.multiple)}"
+            compare += (
+                f", against SOL at {r.times(u.sol_multiple)}."
+                if u.sol_multiple is not None and lead.symbol != "SOL"
+                else " its median day."
+            )
+        else:
+            state = f"{u.n} {r.plural(u.n, 'token', 'tokens')} trading far above normal"
+            compare = f"{lead.symbol} leads at {r.times(lead.multiple)} its median day."
         if u.thin:
             caveat = (
                 f"{u.thin} of {u.n} {r.plural(u.thin, 'trades', 'trade')} on thin on-chain "
                 "liquidity, under $250K."
             )
-        elif u.n == 1:
-            caveat = "It has at least $250K of on-chain liquidity."
-        else:
-            caveat = "All of them have at least $250K of on-chain liquidity."
     return UnusualTile(
         state=state,
         figure=str(u.n),
@@ -311,27 +387,32 @@ def unusual_tile(u: Unusual) -> UnusualTile | None:
             )
             for x in u.rows[: r.UNUSUAL_BARS]
         ],
+        market_wide=u.market_wide,
     )
 
 
-def subline(pop: Population, b: Breadth, u: Unusual) -> Statement | None:
+def subline(b: Breadth, u: Unusual) -> Statement | None:
+    """Median move and the unusual-volume count. The population is stated by its own label."""
     parts: list[str] = []
     if b.median is not None:
-        parts.append(f"Median move {r.sgn(b.median)} across {pop.label}.")
+        parts.append(f"Median move {r.sgn(b.median)}.")
     if u.base:
-        y = sum(1 for x in u.rows if x.stablecoin == "yield")
+        stable = sum(1 for x in u.rows if x.stablecoin)
         if u.n == 0:
             parts.append("No token traded at twice its usual daily volume.")
+        elif u.market_wide:
+            parts.append(surge_sentence(u, daily=True))
         else:
             text = (
                 f"{u.n} {r.plural(u.n, 'token', 'tokens')} traded at least twice "
                 f"{r.plural(u.n, 'its', 'their')} usual daily volume"
             )
-            if y and u.n == 1:
-                text += ", a yield-bearing dollar token"
-            elif y:
-                kind = r.plural(y, "token", "tokens")
-                text += f", {r.word(y)} of them yield-bearing dollar {kind}"
+            if stable and u.n == 1:
+                text += ", a stable-value token"
+            elif stable == 1:
+                text += ", one of them a stable-value token"
+            elif stable:
+                text += f", {r.word(stable)} of them stable-value tokens"
             parts.append(text + ".")
     return _fact(" ".join(parts)) if parts else None
 
@@ -368,27 +449,47 @@ def concentration_state(top5: float) -> str:
     return "Trading spread out"
 
 
+def whole_pcts(lead: float, top: float) -> tuple[int, int, int]:
+    """(lead, next, rest) whole percentages that add up to 100: the lead's share, the rest of
+    the top group, and everything after it."""
+    lead_p, top_p = round(lead * 100), round(top * 100)
+    return lead_p, top_p - lead_p, 100 - top_p
+
+
+def lead_phrase(symbol: str, share: float, pct: str, what: str = "") -> str:
+    """ "X alone took 58%" from 40%; below that "X took the largest share, 30%"."""
+    if share >= r.ALONE_SHARE:
+        return f"{symbol} alone took {pct}{what}"
+    return f"{symbol} took the largest share{what}, {pct}"
+
+
+def concentration_compare(c: Concentration) -> str:
+    lead, _, share = c.rows[0]
+    if c.n == 1:
+        return f"{lead.symbol} took all of the 24h volume."
+    shown = min(r.GLANCE_TOP, c.n)
+    lead_p, next_p, rest_p = whole_pcts(share, c.top5)
+    head = lead_phrase(lead.symbol, share, f"{lead_p}%")
+    if c.n <= r.GLANCE_TOP:
+        k = c.n - 1
+        return f"{head}; the remaining {k} {r.plural(k, 'token', 'tokens')} took {100 - lead_p}%."
+    rest = c.n - shown
+    return (
+        f"{head}; the next {r.word(shown - 1)} took {next_p}%, and the remaining {rest} "
+        f"{r.plural(rest, 'token', 'tokens')} shared {rest_p}%."
+    )
+
+
 def concentration_tile(c: Concentration) -> ConcentrationTile | None:
     if c.n == 0:
         return None
-    lead, _, share = c.rows[0]
     shown = min(r.GLANCE_TOP, c.n)
     other = c.n - shown
-    if other > 0:
-        compare = (
-            f"{lead.symbol} alone took {r.pct0(share)}. The other {other} "
-            f"{r.plural(other, 'token', 'tokens')} shared {r.pct0(1 - c.top5)}."
-        )
-    else:
-        compare = (
-            f"{lead.symbol} alone took {r.pct0(share)} across {c.n} "
-            f"{r.plural(c.n, 'token', 'tokens')}."
-        )
     return ConcentrationTile(
         state=concentration_state(c.top5),
         figure=fmt_fraction_pct(c.top5),
         figure_note=f"of 24h volume in {shown} {r.plural(shown, 'token', 'tokens')}",
-        comparison=compare,
+        comparison=concentration_compare(c),
         n=c.n,
         total_volume_usd=c.total,
         top5_share=c.top5,
@@ -402,11 +503,11 @@ def money(c: Concentration) -> MoneyInsight | None:
     if c.n == 0:
         return None
     lead, _, share = c.rows[0]
-    text = (
-        f"{lead.symbol} alone took {r.pct0(share)} of 24h volume across {c.n} tracked "
-        f"{r.plural(c.n, 'token', 'tokens')}"
-    )
-    text += f", and the top five took {r.pct0(c.top5)}." if c.n > r.GLANCE_TOP else "."
+    lead_p, _, _ = whole_pcts(share, c.top5)
+    across = f"across the {c.n} {r.plural(c.n, 'token', 'tokens')} with reported volume"
+    sep = " " if share >= r.ALONE_SHARE else ", "
+    text = f"{lead_phrase(lead.symbol, share, f'{lead_p}%', ' of 24h volume')}{sep}{across}"
+    text += f", and the top five took {round(c.top5 * 100)}%." if c.n > r.GLANCE_TOP else "."
     return MoneyInsight(
         answer=_analysis(text),
         n=c.n,
@@ -663,23 +764,30 @@ def cards(
     if b.median is not None:
         med = r.sgn(b.median)
         if pop.mode == "include":
-            text = f"Including stablecoins, the median token moved {med}."
+            text = f"Including stable-value tokens, the median token moved {med}."
         elif pop.excluded:
-            text = (
-                f"Without the {pop.excluded} {r.plural(pop.excluded, 'stablecoin', 'stablecoins')}"
-                f" near 0%, the median token moved {med}."
-            )
+            kind = r.plural(pop.excluded, "stable-value token", "stable-value tokens")
+            text = f"Without the {pop.excluded} {kind} near 0%, the median token moved {med}."
         else:
             text = f"The median tracked token moved {med}."
         out.append(CardTakeaway(id="change_24h", statement=_analysis(text)))
     if u.base:
-        y = sum(1 for x in u.rows if x.stablecoin == "yield")
-        if u.n == 0:
+        y = sum(1 for x in u.rows if x.stablecoin)
+        lead_row = u.rows[0] if u.rows else None
+        if u.n == 0 or lead_row is None:
             text = "No tracked token traded at twice its usual volume."
+        elif u.market_wide:
+            text = f"Volume surged across the market; {lead_row.symbol} leads at "
+            text += f"{r.times(lead_row.multiple)}"
+            text += (
+                f", against SOL at {r.times(u.sol_multiple)}."
+                if u.sol_multiple is not None and lead_row.symbol != "SOL"
+                else "."
+            )
         elif y:
             text = (
-                f"{r.cap_word(y)} of these {u.n} {r.plural(y, 'is a', 'are')} yield-bearing "
-                f"dollar {r.plural(y, 'token', 'tokens')}."
+                f"{r.cap_word(y)} of these {u.n} {r.plural(y, 'is a', 'are')} stable-value "
+                f"{r.plural(y, 'token', 'tokens')}."
             )
         else:
             text = f"{u.rows[0].symbol} leads at {r.times(u.rows[0].multiple)} its median day."
@@ -730,15 +838,15 @@ def cards(
     if liquidity is not None:
         total = sum(x.liquidity_usd for x in liquidity.rows)
         top = liquidity.rows[0]
-        out.append(
-            CardTakeaway(
-                id="dex_liquidity",
-                statement=_fact(
-                    f"{top.symbol} alone holds {fmt_fraction_pct(top.liquidity_usd / total)} of "
-                    "the DEX liquidity of tracked tokens."
-                ),
-            )
+        share = top.liquidity_usd / total
+        pct = fmt_fraction_pct(share)
+        text = (
+            f"{top.symbol} alone holds {pct} of the DEX liquidity of tracked tokens."
+            if share >= r.ALONE_SHARE
+            else f"{top.symbol} holds the largest share, {pct}, of the DEX liquidity of tracked "
+            "tokens."
         )
+        out.append(CardTakeaway(id="dex_liquidity", statement=_fact(text)))
     return out
 
 
@@ -755,14 +863,14 @@ def build_overview_insights(
 ) -> OverviewInsights:
     pop = population(rows, sol_mint, stablecoins)
     b = breadth_counts([c for _, c in pop.movers])
-    u = unusual_rows(pop.tokens)
+    u = unusual_rows(pop.tokens, sol_mint)
     c = concentration_rows(pop.tokens)
     liq = liquidity_tile(pop.tokens)
     pools_ins = pools_insight(pools, pools_as_of)
     return OverviewInsights(
         population=_population_model(pop),
         headline=headline(pop.sol_change, b),
-        subline=subline(pop, b, u),
+        subline=subline(b, u),
         glance=Glance(
             breadth=breadth_tile(b, pop.sol_change),
             concentration=concentration_tile(c),
@@ -771,7 +879,13 @@ def build_overview_insights(
         ),
         sol_relative=sol_relative(pop),
         unusual=UnusualInsight(
-            answer=_analysis(unusual_answer(u)), n=u.n, base=u.base, thin=u.thin, rows=u.rows
+            answer=_analysis(unusual_answer(u)),
+            n=u.n,
+            base=u.base,
+            thin=u.thin,
+            rows=u.rows,
+            market_wide=u.market_wide,
+            reference_multiple=u.reference,
         )
         if u.base
         else None,

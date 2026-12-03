@@ -120,3 +120,27 @@ export function shortAddress(addr: string | null | undefined, head = 4, tail = 4
   if (addr.length <= head + tail + 1) return addr;
   return `${addr.slice(0, head)}…${addr.slice(-tail)}`;
 }
+
+/** Display names for GeckoTerminal DEX ids. Keep in step with `_DEX_NAMES` in the backend. */
+const DEX_NAMES: Record<string, string> = {
+  raydium: "Raydium",
+  "raydium-clmm": "Raydium CLMM",
+  "raydium-cpmm": "Raydium CPMM",
+  orca: "Orca",
+  meteora: "Meteora",
+  "meteora-dlmm": "Meteora DLMM",
+  "meteora-damm-v2": "Meteora DAMM v2",
+  pumpswap: "PumpSwap",
+  "pump-fun": "Pump.fun",
+  phoenix: "Phoenix",
+  "lifinity-v2": "Lifinity v2",
+};
+
+/** "raydium-clmm" → "Raydium CLMM"; an unknown id is title-cased ("new-dex" → "New Dex"). */
+export function formatDex(dex: string | null | undefined): string | null {
+  if (!dex) return null;
+  if (DEX_NAMES[dex]) return DEX_NAMES[dex];
+  if (/[A-Z\s]/.test(dex)) return dex; // already a display name ("Meteora DAMM v2")
+  const words = dex.split(/[-_\s]+/).filter(Boolean);
+  return words.length ? words.map((w) => w[0].toUpperCase() + w.slice(1)).join(" ") : null;
+}

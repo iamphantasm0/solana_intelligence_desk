@@ -1,13 +1,20 @@
-"""Stablecoin flags from CoinGecko categories, set once a day for the tracked tokens.
+"""Stablecoin and stable-value flags from CoinGecko categories, set once a day for the tracked
+tokens.
 
-Category ids (confirmed against ``/coins/categories/list``): ``stablecoins`` and
-``yield-bearing-stablecoins``. Each category is read page by page from ``/coins/markets``
-(250 coins a page, market-cap order) at scheduled priority, so the budget guard applies; at
-most ``CATEGORY_MAX_PAGES`` pages per category, i.e. a few calls a day.
+Category ids (confirmed against ``/coins/categories/list``):
+
+- ``stablecoins`` -> ``is_stablecoin``
+- ``yield-bearing-stablecoins`` -> ``is_yield_stable``
+- ``tokenized-treasuries``, ``tokenized-t-bills``, ``tokenized-money-market-fund-mmfs``,
+  ``tokenized-credit``, ``tokenized-private-credit`` -> ``is_stable_value`` (a token in any one)
+
+Each category is read page by page from ``/coins/markets`` (250 coins a page, market-cap order)
+at scheduled priority, so the budget guard applies; at most ``CATEGORY_MAX_PAGES`` pages per
+category. The stable-value categories are small, so a normal day costs about 7 calls.
 
 A tracked token found in a category gets ``True``. A token not found gets ``False`` only when
-the category was read to its last page; otherwise its flag is ``None`` (not known), and the
-insights fall back to the price-behaviour rule for it.
+the category (every category, for the stable-value flag) was read to its last page; otherwise
+its flag is ``None`` (not known), and the insights fall back to the behaviour rules for it.
 """
 
 from collections.abc import Mapping, Sequence
@@ -26,6 +33,13 @@ log = structlog.get_logger(__name__)
 
 STABLECOIN_CATEGORY = "stablecoins"
 YIELD_STABLE_CATEGORY = "yield-bearing-stablecoins"
+STABLE_VALUE_CATEGORIES = (
+    "tokenized-treasuries",
+    "tokenized-t-bills",
+    "tokenized-money-market-fund-mmfs",
+    "tokenized-credit",
+    "tokenized-private-credit",
+)
 CATEGORY_MAX_PAGES = 2
 
 
@@ -46,6 +60,14 @@ def member_ids(pages: Sequence[Any], page_size: int = CATEGORY_PAGE_SIZE) -> Cat
             complete = True
             break
     return CategoryMembers(frozenset(ids), complete)
+
+
+def merge_members(members: Sequence[CategoryMembers]) -> CategoryMembers:
+    """Membership of any of several categories: complete only when every one is."""
+    ids: set[str] = set()
+    for m in members:
+        ids |= m.ids
+    return CategoryMembers(frozenset(ids), all(m.complete for m in members))
 
 
 def flag_for(coingecko_id: str | None, members: CategoryMembers) -> bool | None:
@@ -73,10 +95,11 @@ async def fetch_members(client: CoinGeckoClient, category: str) -> CategoryMembe
 
 
 async def refresh_stablecoin_flags(session: AsyncSession, client: CoinGeckoClient) -> int:
-    """Set ``is_stablecoin`` and ``is_yield_stable`` on core and watch tokens. Returns the
-    number of tokens flagged as either kind."""
+    """Set ``is_stablecoin``, ``is_yield_stable`` and ``is_stable_value`` on core and watch
+    tokens. Returns the number of tokens flagged as any kind."""
     stable = await fetch_members(client, STABLECOIN_CATEGORY)
     yielding = await fetch_members(client, YIELD_STABLE_CATEGORY)
+    value = merge_members([await fetch_members(client, c) for c in STABLE_VALUE_CATEGORIES])
     tokens = (
         await session.execute(
             select(Token.mint, Token.coingecko_id).where(
@@ -89,6 +112,7 @@ async def refresh_stablecoin_flags(session: AsyncSession, client: CoinGeckoClien
             "b_mint": mint,
             "b_stable": flag_for(cid, stable),
             "b_yield": flag_for(cid, yielding),
+            "b_value": flag_for(cid, value),
         }
         for mint, cid in tokens
     ]
@@ -96,10 +120,14 @@ async def refresh_stablecoin_flags(session: AsyncSession, client: CoinGeckoClien
         stmt = (
             update(Token)
             .where(Token.mint == bindparam("b_mint"))
-            .values(is_stablecoin=bindparam("b_stable"), is_yield_stable=bindparam("b_yield"))
+            .values(
+                is_stablecoin=bindparam("b_stable"),
+                is_yield_stable=bindparam("b_yield"),
+                is_stable_value=bindparam("b_value"),
+            )
         )
         await (await session.connection()).execute(stmt, params)
     await session.commit()
-    flagged = sum(1 for p in params if p["b_stable"] or p["b_yield"])
+    flagged = sum(1 for p in params if p["b_stable"] or p["b_yield"] or p["b_value"])
     log.info("stablecoin_flags_refreshed", tokens=len(params), flagged=flagged)
     return flagged

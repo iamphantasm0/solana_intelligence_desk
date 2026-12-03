@@ -51,6 +51,7 @@ describe("PoolsTable", () => {
     const pool: PoolRow = { address: "PoolAddr1", name: "A / B", dex: "raydium" };
     render(<PoolsTable pools={[pool]} />);
     expect(screen.getByRole("link", { name: "A / B" })).toHaveAttribute("href", "/pool/PoolAddr1");
+    expect(screen.getByText("Raydium")).toBeInTheDocument(); // display name, not the dex id
   });
 });
 

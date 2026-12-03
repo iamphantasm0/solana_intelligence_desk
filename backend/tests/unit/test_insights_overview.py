@@ -105,7 +105,7 @@ def texts(ins: OverviewInsights) -> list[str]:
 
 def test_down_day_headline_breadth_and_sol_groups() -> None:
     ins = build(down_day())
-    assert ins.population.label == "5 tracked tokens besides SOL, 1 stablecoin excluded"
+    assert ins.population.label == "5 tracked tokens besides SOL, 1 stable-value token excluded"
     assert (ins.population.tracked_tokens, ins.population.tokens) == (7, 6)
     assert (ins.population.stablecoins_detected, ins.population.stablecoins_excluded) == (1, 1)
     assert ins.population.movers == 5
@@ -143,13 +143,14 @@ def test_down_day_headline_breadth_and_sol_groups() -> None:
 def test_include_stablecoins_uses_one_population_everywhere() -> None:
     ex, inc = build(down_day()), build(down_day(), stablecoins="include")
     assert inc.population.stablecoins == "include" and inc.population.stablecoins_excluded == 0
-    assert inc.population.label == "6 tracked tokens besides SOL, stablecoins included"
+    assert inc.population.label == "6 tracked tokens besides SOL, stable-value tokens included"
     for ins in (ex, inc):
         n = ins.population.movers
         assert ins.glance.breadth is not None and ins.glance.breadth.n == n
         assert ins.sol_relative is not None and ins.sol_relative.n == n
         assert ins.headline is not None and f"of {n} tracked tokens" in ins.headline.text
-        assert ins.subline is not None and ins.population.label in ins.subline.text
+        # the population is stated by its own label, not repeated in the subline
+        assert ins.subline is not None and "tracked tokens" not in ins.subline.text
     assert inc.population.movers == ex.population.movers + 1
     # exactly half fell (3 of 6): still the "and ... with it" wording
     assert inc.headline is not None
@@ -242,15 +243,13 @@ def test_subline_exact_and_yield_tokens_when_included() -> None:
     ex = build(rows)
     assert ex.subline is not None
     assert ex.subline.text == (
-        f"Median move {M}3.0% across 2 tracked tokens besides SOL, 1 stablecoin excluded. "
-        "1 token traded at least twice its usual daily volume."
+        f"Median move {M}3.0%. 1 token traded at least twice its usual daily volume."
     )
     inc = build(rows, stablecoins="include")
     assert inc.subline is not None
     assert inc.subline.text == (
-        f"Median move {M}1.0% across 3 tracked tokens besides SOL, stablecoins included. "
-        "2 tokens traded at least twice their usual daily volume, one of them yield-bearing "
-        "dollar token."
+        f"Median move {M}1.0%. 2 tokens traded at least twice their usual daily volume, one of "
+        "them a stable-value token."
     )
 
 
@@ -262,28 +261,30 @@ def test_unusual_boundaries_and_thin_flag() -> None:
         sol(-1.0),
         tr(1, "EXACT", -1.0, vvm=1.0, vol=100_000.0, liq=250_000.0),  # flagged, not thin
         tr(2, "THIN", -1.0, vvm=2.5, vol=3e6, liq=249_999.0),  # flagged, thin
-        tr(3, "NOLIQ", -1.0, vvm=1.2, vol=1e6, liq=None),  # missing liquidity counts as thin
+        tr(3, "NOLIQ", -1.0, vvm=1.2, vol=1e6, liq=None),  # liquidity not known: no thin flag
         tr(4, "LOWVOL", -1.0, vvm=5.0, vol=99_999.0),  # under the volume floor
         tr(5, "CALM", -1.0, vvm=0.99, vol=1e7),
         tr(6, "NOBASE", -1.0, vol=1e7),  # no baseline: not in the base
+        *[tr(10 + i, f"Q{i}", -1.0, vvm=0.1) for i in range(3)],  # 3 of 8: not market-wide
     ]
     ins = build(rows)
     u = ins.unusual
     assert u is not None
     assert [x.symbol for x in u.rows] == ["THIN", "NOLIQ", "EXACT"]
-    assert [x.thin_market for x in u.rows] == [True, True, False]
-    assert (u.n, u.thin, u.base) == (3, 2, 5)
+    assert [x.thin_market for x in u.rows] == [True, False, False]
+    assert (u.n, u.thin, u.base) == (3, 1, 8)
+    assert not u.market_wide
     assert u.rows[0].multiple == 3.5
     assert u.answer.text == (
-        "3 tokens traded at least twice their usual volume. Two of them have under $250K of "
-        "on-chain liquidity, so a few large trades can move them."
+        "3 tokens traded at least twice their usual volume. One of them has under $250K of "
+        "on-chain liquidity, so a few large trades can move it."
     )
     t = ins.glance.unusual
     assert t is not None
     assert t.state == "3 tokens trading far above normal"
-    assert (t.figure, t.figure_note) == ("3", "of 5 tokens at 2× normal or more")
+    assert (t.figure, t.figure_note) == ("3", "of 8 tokens at 2× normal or more")
     assert t.comparison == "THIN leads at 3.5× its median day."
-    assert t.caveat == "2 of 3 trade on thin on-chain liquidity, under $250K."
+    assert t.caveat == "1 of 3 trades on thin on-chain liquidity, under $250K."
 
 
 def test_unusual_single_and_none() -> None:
@@ -295,7 +296,7 @@ def test_unusual_single_and_none() -> None:
     )
     assert one.glance.unusual is not None
     assert one.glance.unusual.state == "1 token trading far above normal"
-    assert one.glance.unusual.caveat == "It has at least $250K of on-chain liquidity."
+    assert one.glance.unusual.caveat is None  # a caveat only when a flagged token is thin
     none = build([sol(-1.0), tr(1, "A", -1.0, vvm=0.1)])
     assert none.unusual is not None and none.unusual.n == 0
     assert none.unusual.answer.text == "No tracked token traded at twice its usual volume."
@@ -322,11 +323,15 @@ def test_concentration_exact_and_states() -> None:
     assert c.top5_share == pytest.approx(0.9)
     assert c.state == "Trading concentrated"
     assert c.figure == "90%"
-    assert c.comparison == "T0 alone took 30%. The other 2 tokens shared 10%."
+    assert c.comparison == (
+        "T0 took the largest share, 30%; the next four took 60%, and the remaining 2 tokens "
+        "shared 10%."
+    )
     assert [x.symbol for x in c.top] == ["T0", "T5", "T6", "T1", "T2"]
     assert ins.money is not None
     assert ins.money.answer.text == (
-        "T0 alone took 30% of 24h volume across 7 tracked tokens, and the top five took 90%."
+        "T0 took the largest share of 24h volume, 30%, across the 7 tokens with reported "
+        "volume, and the top five took 90%."
     )
     assert ins.money.rows[0].volume_share == pytest.approx(0.3)
     assert ov.concentration_state(0.6) == "Trading concentrated"
@@ -339,10 +344,12 @@ def test_concentration_five_or_fewer_tokens() -> None:
     ins = build([sol(-1.0), tr(1, "A", 1.0, vol=3.0), tr(2, "B", 1.0, vol=1.0)])
     c = ins.glance.concentration
     assert c is not None
-    assert c.comparison == "SOL alone took 100% across 3 tokens."
+    assert c.comparison == "SOL alone took 100%; the remaining 2 tokens took 0%."
     assert c.other_count == 0
     assert ins.money is not None
-    assert ins.money.answer.text == "SOL alone took 100% of 24h volume across 3 tracked tokens."
+    assert ins.money.answer.text == (
+        "SOL alone took 100% of 24h volume across the 3 tokens with reported volume."
+    )
 
 
 # -- liquidity -------------------------------------------------------------------------------
@@ -475,17 +482,19 @@ def test_card_takeaways_down_day() -> None:
         "Volume is 1.5× a usual day: busier than usual as the price fell."
     )
     assert cards["change_24h"].text == (
-        f"Without the 1 stablecoin near 0%, the median token moved {M}6.4%."
+        f"Without the 1 stable-value token near 0%, the median token moved {M}6.4%."
     )
     assert cards["biggest_gain"].text == "No tracked token gained more than 5% today."
     assert cards["biggest_loss"].text == "2 of 5 tracked tokens lost more than 10% today."
     assert cards["trending_volume"].text == "One of the 1 trending pools opened in the last 7 days."
     assert cards["dex_liquidity"].text == (
-        "AAA alone holds 20% of the DEX liquidity of tracked tokens."
+        "AAA holds the largest share, 20%, of the DEX liquidity of tracked tokens."
     )
     assert cards["biggest_gain"].kind == "fact" and cards["change_24h"].kind == "analysis"
     inc = {c.id: c.statement for c in build(rows, stablecoins="include").cards}
-    assert inc["change_24h"].text.startswith(f"Including stablecoins, the median token moved {M}")
+    assert inc["change_24h"].text.startswith(
+        f"Including stable-value tokens, the median token moved {M}"
+    )
 
 
 def test_unusual_card_counts_yield_tokens_only_when_included() -> None:
@@ -497,7 +506,7 @@ def test_unusual_card_counts_yield_tokens_only_when_included() -> None:
     ex = {c.id: c.statement.text for c in build(rows).cards}
     assert ex["unusual_volume"] == "A leads at 2.5× its median day."
     inc = {c.id: c.statement.text for c in build(rows, stablecoins="include").cards}
-    assert inc["unusual_volume"] == "One of these 2 is a yield-bearing dollar token."
+    assert inc["unusual_volume"] == "One of these 2 is a stable-value token."
 
 
 # -- empty inputs and nulls ------------------------------------------------------------------
@@ -567,10 +576,13 @@ def test_price_fallback_rule_boundaries() -> None:
 def test_category_flags_override_the_fallback() -> None:
     looks_stable = {"price": 1.0, "c7": 0.0}
     assert r.stable_kind(tr(1, "U", 0.0, **looks_stable)) == "dollar"  # flags unknown: fallback
-    assert r.stable_kind(tr(1, "U", 0.0, **looks_stable, stable=False, yld=False)) is None
+    # flags say "not a stablecoin", but the behaviour rule still marks a stable-value token
+    assert r.stable_kind(tr(1, "U", 0.0, **looks_stable, stable=False, yld=False)) == "value"
+    assert r.stable_kind(tr(1, "U", 3.0, price=1.0, stable=False, yld=False)) is None
     assert r.stable_kind(tr(1, "U", 5.0, price=3.0, stable=True)) == "dollar"
     assert r.stable_kind(tr(1, "U", 5.0, price=3.0, stable=True, yld=True)) == "yield"
-    assert r.stable_kind(tr(1, "U", 0.0, price=1.2, c7=0.0, stable=None, yld=False)) is None
+    assert r.stable_kind(tr(1, "U", 0.0, price=1.2, c7=0.0, stable=None, yld=False)) == "value"
+    assert r.stable_kind(tr(1, "U", 0.0, price=1.2, c7=3.0, stable=None, yld=False)) is None
 
 
 # -- wording ---------------------------------------------------------------------------------
@@ -625,3 +637,149 @@ def test_advice_check_catches_advice_and_allows_trade_counts() -> None:
         "there were no sells in the last 24 hours",
     ]
     assert advice_words(fine) == []
+
+
+# -- follow-up wording and rules -------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("text", "art"),
+    [
+        ("8.4%", "an"), ("11.0%", "an"), ("18%", "an"), ("80%", "an"), ("89.9%", "an"),
+        ("800", "an"), ("8,000", "an"), ("11,000", "an"), ("18.5×", "an"), (f"{M}8.4%", "an"),
+        ("$8.2M", "an"), ("0.8%", "a"), ("1.2%", "a"), ("100%", "a"), ("9.6%", "a"),
+        ("1,800", "a"), ("7.0%", "a"), ("110", "a"), ("", "a"),
+    ],
+)  # fmt: skip
+def test_article_follows_the_spoken_number(text: str, art: str) -> None:
+    assert r.article(text) == art
+    assert r.with_article(text) == f"{art} {text}"
+
+
+def test_low_volatility_rule_boundaries() -> None:
+    def q(c24: float | None, c7: float | None) -> MarketQuote:
+        return MarketQuote(coingecko_id="x", price_usd=105.0, change_24h_pct=c24, change_7d_pct=c7)
+
+    assert r.low_volatility(q(0.5, 1.5)) and r.low_volatility(q(-0.5, -1.5))
+    assert not r.low_volatility(q(0.51, 0.0))
+    assert not r.low_volatility(q(0.0, 1.51))
+    assert not r.low_volatility(q(None, 0.0)) and not r.low_volatility(q(0.0, None))
+    assert not r.low_volatility(None)
+    # any price: a $105 tokenized fund that barely moves is a stable-value token
+    calm = tr(1, "USYC", 0.1, price=105.0, c7=0.3, stable=False, yld=False)
+    assert r.stable_kind(calm) == "value"
+    flagged = tr(1, "BUIDL", 3.0, price=1.0, c7=4.0, stable=False, yld=False)
+    flagged.is_stable_value = True  # a stable-value category beats the behaviour rule
+    assert r.stable_kind(flagged) == "value"
+
+
+def test_stable_value_tokens_leave_movers_and_the_unusual_count() -> None:
+    rows = [
+        sol(-8.4),
+        tr(1, "AAA", -12.0),
+        tr(2, "USYC", 0.02, price=112.0, c7=0.2, stable=False, yld=False, vvm=3.0),
+        tr(3, "OUSG", -0.1, price=110.0, c7=0.4, stable=False, yld=False),
+    ]
+    ins = build(rows)
+    assert ins.population.stablecoins_excluded == 2
+    assert ins.population.label == "1 tracked token besides SOL, 2 stable-value tokens excluded"
+    inc = build(rows, stablecoins="include")
+    assert inc.unusual is not None and inc.unusual.rows[0].stablecoin == "value"
+
+
+def surge_rows(n_unusual: int, n_calm: int, *, sol_vvm: float | None = 0.2) -> list[TokenRow]:
+    rows = [sol(-5.0, vvm=sol_vvm)]
+    rows += [tr(i + 1, f"U{i}", -5.0, vvm=1.0 + i, vol=1e6) for i in range(n_unusual)]
+    rows += [tr(100 + i, f"C{i}", -5.0, vvm=0.1) for i in range(n_calm)]
+    return rows
+
+
+def test_surge_at_forty_percent_of_the_base() -> None:
+    # SOL is calm (1.2x); 4 of 10 unusual = 40%: market-wide
+    u = build(surge_rows(4, 5)).unusual
+    assert u is not None and u.market_wide and (u.n, u.base) == (4, 10)
+    assert u.reference_multiple == pytest.approx(1.2)
+    assert u.answer.text.startswith(
+        "Volume surged across the market: 4 of 10 tokens traded at least twice their usual "
+        "volume; SOL was at 1.2×. Standing out even so, at least twice SOL's multiple: "
+        "U3 (5.0×), U2 (4.0×) and U1 (3.0×)."
+    )
+    u = build(surge_rows(6, 2)).unusual  # five standouts: three named
+    assert u is not None and u.answer.text.endswith("U3 (5.0×), and 2 more.")
+    # 4 of 11 is under 40%: not market-wide
+    u = build(surge_rows(4, 6)).unusual
+    assert u is not None and not u.market_wide
+    assert u.answer.text.startswith("4 tokens traded at least twice their usual volume.")
+
+
+def test_surge_when_sol_itself_is_unusual() -> None:
+    ins = build(surge_rows(3, 20, sol_vvm=1.9))  # 4 of 24, SOL included at 2.9x
+    u = ins.unusual
+    assert u is not None and u.market_wide
+    assert u.answer.text.startswith(
+        "Volume surged across the market: 4 of 24 tokens traded at least twice their usual "
+        "volume, SOL included (2.9×)."
+    )
+    assert "No token stood far above the rest." in u.answer.text  # U2 at 4.0x < 2 x 2.9x
+    t = ins.glance.unusual
+    assert t is not None and t.market_wide
+    assert t.state == "Volume surged across the market"
+    assert t.comparison == "U2 leads at 4.0×, against SOL at 2.9×."
+    assert ins.subline is not None and ins.subline.text == (
+        f"Median move {M}5.0%. Volume surged across the market: 4 of 24 tokens traded at least "
+        "twice their usual daily volume, SOL included (2.9×)."
+    )
+    sol_row = next(x for x in u.rows if x.symbol == "SOL")
+    assert not sol_row.standout and not sol_row.thin_market and sol_row.stablecoin is None
+
+
+def test_surge_needs_at_least_three_unusual_tokens() -> None:
+    u = build(surge_rows(2, 0)).unusual  # 2 of 3, but only two tokens
+    assert u is not None and not u.market_wide
+    u = build(surge_rows(3, 0)).unusual
+    assert u is not None and u.market_wide
+
+
+def test_thin_only_when_liquidity_is_known() -> None:
+    rows = [
+        tr(-1, "SOL", -5.0, vol=5e9, liq=10_000.0, vvm=1.5, price=140.0, stable=False),
+        tr(1, "NOLIQ", -5.0, vvm=1.5, liq=None),
+        tr(2, "THIN", -5.0, vvm=1.5, liq=100_000.0),
+        *[tr(10 + i, f"C{i}", -5.0, vvm=0.0) for i in range(10)],
+    ]
+    u = build(rows).unusual
+    assert u is not None
+    assert {x.symbol: x.thin_market for x in u.rows} == {"SOL": False, "NOLIQ": False, "THIN": True}
+
+
+def test_whole_percentages_add_up() -> None:
+    assert ov.whole_pcts(0.584, 0.82) == (58, 24, 18)
+    for lead, top in ((0.3349, 0.9051), (0.125, 0.555), (0.995, 0.999)):
+        a, b, c = ov.whole_pcts(lead, top)
+        assert a + b + c == 100
+
+
+def test_alone_only_from_forty_percent() -> None:
+    assert ov.lead_phrase("SOL", 0.4, "40%") == "SOL alone took 40%"
+    assert ov.lead_phrase("PUMP", 0.3999, "40%") == "PUMP took the largest share, 40%"
+    assert (
+        ov.lead_phrase("SOL", 0.58, "58%", " of 24h volume") == "SOL alone took 58% of 24h volume"
+    )
+
+
+def test_concentration_names_the_remainder() -> None:
+    vols = [58.0, 10.0, 6.0, 5.0, 3.0] + [18.0 / 57] * 57
+    rows = [tr(i + 1, f"T{i}", 1.0, vol=v) for i, v in enumerate(vols)]
+    s = sol(-1.0)
+    s.market.volume_24h_usd = None  # type: ignore[union-attr]
+    ins = build([s] + rows)
+    c = ins.glance.concentration
+    assert c is not None
+    assert c.comparison == (
+        "T0 alone took 58%; the next four took 24%, and the remaining 57 tokens shared 18%."
+    )
+    assert ins.money is not None
+    assert ins.money.answer.text == (
+        "T0 alone took 58% of 24h volume across the 62 tokens with reported volume, and the top "
+        "five took 82%."
+    )

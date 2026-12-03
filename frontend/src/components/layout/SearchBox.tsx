@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { apiClient } from "@/lib/api/client";
 import type { SearchResults } from "@/lib/api/types";
-import { formatUsd, shortAddress } from "@/lib/format";
+import { formatDex, formatUsd, shortAddress } from "@/lib/format";
 
 const DEBOUNCE_MS = 250;
 const BASE58_ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
@@ -22,7 +22,7 @@ function toItems(r: SearchResults): Item[] {
     href: `/pool/${p.address}`,
     key: `p:${p.address}`,
     primary: p.name ?? shortAddress(p.address),
-    secondary: `${p.dex ?? "pool"} · ${formatUsd(p.reserve_usd)}`,
+    secondary: `${formatDex(p.dex) ?? "pool"} · ${formatUsd(p.reserve_usd)}`,
   }));
   return [...tokens, ...pools];
 }

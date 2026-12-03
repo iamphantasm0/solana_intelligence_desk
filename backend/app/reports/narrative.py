@@ -7,6 +7,7 @@ import re
 from collections.abc import Iterable, Mapping
 
 from app.domain.schemas import Statement
+from app.insights.rules import dex_name, times, vol_band
 
 Values = Mapping[str, float | str | None]
 
@@ -82,11 +83,19 @@ def num(v: object) -> float | None:
     return f if math.isfinite(f) else None
 
 
+MINUS = "−"
+
+
+def minus(text: str) -> str:
+    """A leading hyphen-minus becomes the true minus sign, "−"."""
+    return MINUS + text[1:] if text.startswith("-") else text
+
+
 def fmt_usd(v: object) -> str:
     f = num(v)
     if f is None:
         return NO_VALUE
-    sign = "-" if f < 0 else ""
+    sign = MINUS if f < 0 else ""
     a = abs(f)
     for limit, suffix in ((1e12, "T"), (1e9, "B"), (1e6, "M"), (1e3, "K")):
         if a >= limit:
@@ -116,7 +125,7 @@ def fmt_pct(v: object, *, signed: bool = False) -> str:
     if f is None:
         return NO_VALUE
     digits = 1 if abs(f) < 100 else 0
-    return f"{f:+,.{digits}f}%" if signed else f"{f:,.{digits}f}%"
+    return minus(f"{f:+,.{digits}f}%" if signed else f"{f:,.{digits}f}%")
 
 
 def fmt_fraction_pct(v: object, *, signed: bool = False) -> str:
@@ -126,7 +135,7 @@ def fmt_fraction_pct(v: object, *, signed: bool = False) -> str:
         return NO_VALUE
     p = f * 100.0
     digits = 0 if abs(p) >= 10 else 1
-    return f"{p:+,.{digits}f}%" if signed else f"{p:,.{digits}f}%"
+    return minus(f"{p:+,.{digits}f}%" if signed else f"{p:,.{digits}f}%")
 
 
 def fmt_ratio(v: object) -> str:
@@ -240,7 +249,8 @@ def liquidity_statements(values: Values) -> list[Statement]:
             )
         )
     if has(values, "top_pool_reserve_usd"):
-        name, dex = values.get("top_pool_name"), values.get("top_pool_dex")
+        name = values.get("top_pool_name")
+        dex = dex_name(str(values["top_pool_dex"])) if values.get("top_pool_dex") else None
         where = f"{name} on {dex}" if name and dex else str(name or "the top pool")
         out.append(
             fact(
@@ -251,10 +261,16 @@ def liquidity_statements(values: Values) -> list[Statement]:
         )
     if has(values, "top_pool_share", "top_pool_reserve_usd"):
         share = _n(values, "top_pool_share")
-        shape = "Liquidity is concentrated" if share >= 0.5 else "Liquidity is spread across pools"
+        pct = fmt_fraction_pct(share)
+        text = (
+            f"Liquidity is concentrated: {pct} of on-chain liquidity sits in the top pool."
+            if share >= 0.5
+            else f"Liquidity is spread across pools: the top pool holds {pct} of on-chain "
+            "liquidity."
+        )
         out.append(
             analysis(
-                f"{shape}: the top pool holds {fmt_fraction_pct(share)} of top-pool reserves.",
+                text,
                 "top_pool_share",
                 "top_pool_reserve_usd",
             )
@@ -269,18 +285,11 @@ def activity_statements(values: Values, volume_source: str | None) -> list[State
         v = _n(values, "volume_vs_median")
         out.append(
             fact(
-                f"{INDICATOR_NAMES['volume_vs_median']} is {fmt_fraction_pct(v, signed=True)} "
-                f"({src}).",
+                f"24h volume is {times(1.0 + v)} its median day of the last 7 days ({src}).",
                 "volume_vs_median",
             )
         )
-        if abs(v) < 0.005:
-            text = "Volume is in line with its 7-day median."
-        elif v > 0:
-            text = f"Volume is {fmt_fraction_pct(v)} above its 7-day median."
-        else:
-            text = f"Volume is {fmt_fraction_pct(-v)} below its 7-day median."
-        out.append(analysis(text, "volume_vs_median"))
+        out.append(analysis(f"Trading volume is {vol_band(v)}.", "volume_vs_median"))
     if has(values, "dex_volume_to_liquidity"):
         r = _n(values, "dex_volume_to_liquidity")
         out.append(

@@ -105,26 +105,39 @@ Every overview insight is computed from **one snapshot** of the tracked core row
 SOL's own row included, so SOL's change is the same in every sentence. The insights section is null
 (`reason: "data_unavailable"`) when the market part of that snapshot is too old to serve.
 
-- **Population**: tracked rows with market data, minus stablecoins unless `?stablecoins=include`
-  (default `exclude`). The response states the counts (`population.stablecoins_excluded`,
-  `population.label`, e.g. "62 tracked tokens besides SOL, 11 stablecoins excluded").
+- **Population**: tracked rows with market data, minus stable-value tokens unless
+  `?stablecoins=include` (default `exclude`). The response states the counts
+  (`population.stablecoins_excluded`, `population.label`, e.g. "62 tracked tokens besides SOL, 26
+  stable-value tokens excluded"). The subline does not repeat the population.
 - **Movers**: the population's tokens other than SOL that have a 24h change. The headline, breadth,
   the SOL comparison and the gain/loss cards all count movers, so they always quote the same total.
 - Volume share, unusual activity and liquidity use the whole population (SOL included), each limited
   to the tokens that have that input.
 
-### Stablecoins
+### Stablecoins and other stable-value tokens
 
-A token is a stablecoin when CoinGecko lists it in the `stablecoins` category; a yield-bearing
-dollar token when it is in `yield-bearing-stablecoins` (that flag wins when both apply). The daily
-registry job reads both categories from `/coins/markets?category=…` (250 coins a page, at most 2
-pages each, scheduled priority, so a few calls a day) and stores `tokens.is_stablecoin` and
-`tokens.is_yield_stable` for the core and watch tokens. A token not found gets `false` only when
-the category was read to its last page; otherwise it stays `null`.
+Stable-value tokens hold a steady price, so they would pull every count toward zero. Kinds
+(`stablecoin` on unusual rows): `dollar`, `yield`, `value`.
 
-**Fallback (only when both flags are `null`)**: price between $0.95 and $1.50, |7d change| ≤ 1% and
-|24h change| ≤ 2% (a missing 24h change counts as 0). Up to $1.05 it is a dollar stablecoin, above
-that a yield-bearing dollar token. Euro, franc and gold tokens are not caught by this rule.
+- `stablecoins` category → `tokens.is_stablecoin` (`dollar`).
+- `yield-bearing-stablecoins` → `tokens.is_yield_stable` (`yield`; wins when both apply).
+- `tokenized-treasuries`, `tokenized-t-bills`, `tokenized-money-market-fund-mmfs`,
+  `tokenized-credit`, `tokenized-private-credit` → `tokens.is_stable_value` (`value`; a token in any
+  of them). Broader real-world-asset, tokenized-stock and gold categories are not used: those prices
+  move.
+
+The daily registry job reads each category from `/coins/markets?category=…` (250 coins a page, at
+most 2 pages each, scheduled priority, about 7 calls a day) for the core and watch tokens. A token
+not found gets `false` only when the category (every one, for `is_stable_value`) was read to its
+last page; otherwise it stays `null`.
+
+**Low-volatility rule (any price, flags `null` or `false`)**: |24h change| ≤ 0.5% and |7d change|
+≤ 1.5%, both reported (`LOWVOL_24H_PCT`, `LOWVOL_7D_PCT`): kind `value`. It catches tokenized funds
+CoinGecko has not categorised (USYC, BUIDL, USTB, JAAA, OUSG and similar at $1 to $110).
+
+**Price fallback (only when all three flags are `null`)**: price between $0.95 and $1.50, |7d
+change| ≤ 1% and |24h change| ≤ 2% (a missing 24h change counts as 0). Up to $1.05 `dollar`, above
+that `yield`. SOL is never a stable-value token.
 
 ### Overview headline and subline
 
@@ -139,9 +152,10 @@ Day: SOL's 24h change below −0.5% is a down day, above +0.5% an up day, otherw
 | Up day | the same with "up" and "rose" |
 | Flat day | "SOL is little changed today (+0.2%). 30 of 62 tracked tokens rose more than 0.5% and 20 fell more than 0.5%." |
 
-Subline (fact): "Median move −3.6% across {population}. 9 tokens traded at least twice their usual
-daily volume." The median is over the movers. The unusual count uses the unusual-activity rule
-below; when stablecoins are included it adds ", two of them yield-bearing dollar tokens".
+Subline (fact): "Median move −3.6%. 9 tokens traded at least twice their usual daily volume." The
+median is over the movers. The unusual count uses the unusual-activity rule below; when stable-value
+tokens are included it adds ", two of them stable-value tokens". In a market-wide surge the second
+sentence is the surge sentence (below).
 
 ### At a glance (four tiles, all analysis)
 
@@ -152,13 +166,25 @@ otherwise "Mixed day". Figure: the larger of the down and up counts ("52 of 62",
 
 **Concentration.** Population tokens with 24h volume (CoinGecko, all markets) above zero, largest
 first. Top-five share ≥ 60% "Trading concentrated", ≥ 40% "Trading fairly concentrated", otherwise
-"Trading spread out". Comparison: "SOL alone took 45%. The other 58 tokens shared 31%."
+"Trading spread out". Comparison: "SOL alone took 58%; the next four took 24%, and the remaining 57
+tokens shared 18%." The three whole percentages add up to 100 (the lead, the top five minus the
+lead, the rest). "alone" only when the leader's share is at least 40% (`ALONE_SHARE`); otherwise
+"PUMP took the largest share, 13%; …". With five tokens or fewer: "…; the remaining 2 tokens took
+8%."
 
 **Unusual activity.** A token is unusual when `volume_vs_median ≥ 1.0` (24h volume at least twice
 its 7-day median day) and its 24h volume is at least $100,000, the same rule as the overview list.
-It is a **thin market** when its on-chain liquidity is under $250,000 or missing. State: none "Volume
-near normal everywhere", otherwise "N tokens trading far above normal". The base is the tokens that
-have a `volume_vs_median` value; with no base (no volume history yet) the tile is null.
+It is a **thin market** only when its on-chain liquidity is known and under $250,000; a missing
+figure gets no flag, and SOL never does. State: none "Volume near normal everywhere", otherwise "N
+tokens trading far above normal". The base is the tokens that have a `volume_vs_median` value; with
+no base (no volume history yet) the tile is null. The caveat appears only when a flagged token is
+thin.
+
+**Market-wide surge** (`market_wide`): at least 3 tokens unusual (`SURGE_MIN_TOKENS`) and either at
+least 40% of the base (`SURGE_SHARE`) or SOL itself unusual. Then the state is "Volume surged across
+the market" and the comparison "STRK leads at 15.9×, against SOL at 2.9×." The reference multiple
+(`reference_multiple`) is SOL's, else the base's median; a **standout** (`standout` on rows) is a
+non-SOL token at least twice it (`STANDOUT_FACTOR`).
 
 **Liquidity depth.** Population tokens with on-chain liquidity above zero. Deep means more than
 $1,000,000. If fewer than half are deep: "Liquidity thin outside the top N" ("Liquidity thin across
@@ -179,11 +205,16 @@ Lead: ≥ 60% with SOL "Mostly, yes.", ≥ 30% "Partly.", otherwise "Mostly not.
 
 ### Section answers
 
-- **Unusual activity**: "N tokens traded at least twice their usual volume." plus "Two of them have
-  under $250K of on-chain liquidity, so a few large trades can move them." or "All have at least
-  $250K of on-chain liquidity." Rows carry `thin_market` and the stablecoin kind.
-- **Where the money trades**: "SOL alone took 45% of 24h volume across 62 tracked tokens, and the
-  top five took 69%." Rows carry `volume_share` (top 10).
+- **Unusual activity**: in a surge, first "Volume surged across the market: 31 of 57 tokens traded
+  at least twice their usual volume, SOL included (2.9×)." (or "; SOL was at 1.2×."), then the
+  standouts "Standing out even so, at least twice SOL's multiple: STRK (15.9×), PSOL (13.0×) and
+  PRIME (10.2×), and 4 more." (or "No token stood far above the rest."). Otherwise "N tokens traded
+  at least twice their usual volume." Then "Two of them have under $250K of on-chain liquidity, so a
+  few large trades can move them." or "None of them has under $250K of on-chain liquidity." Rows
+  carry `thin_market`, `standout` and the stable kind.
+- **Where the money trades**: "SOL alone took 58% of 24h volume across the 62 tokens with reported
+  volume, and the top five took 82%." (below 40%: "PUMP took the largest share of 24h volume, 13%,
+  across …"). Rows carry `volume_share` (top 10).
 - **Trending pools**: a pool is **new** when it was created at most 7 days before the data time, and
   a **thin pool** when its 24h volume is at least 20× its reserves. "Two of the 10 opened in the last
   7 days, and one traded at least 20× its own liquidity. {pool} traded the most."
@@ -194,12 +225,12 @@ Lead: ≥ 60% with SOL "Mostly, yes.", ≥ 30% "Partly.", otherwise "Mostly not.
 |---|---|---|
 | SOL price, 7 days | analysis | if \|SOL 24h\| < 2%: "SOL is down 3.1% over 7 days."; else the week before today, `((1 + 7d) / (1 + 24h) − 1)`: "SOL was up 3.3% on the week before today's drop." |
 | SOL 24h volume | analysis | "Volume is 1.4× a usual day: busier than usual as the price fell." Bands on `volume_vs_median`: ≥ 1.0 far busier, ≥ 0.25 busier, > −0.25 about normal, else quieter. "as the price fell/rose" only when busier and \|24h\| ≥ 2%. |
-| 24h change | analysis | median mover: "Without the 11 stablecoins near 0%, the median token moved −3.6%." / "Including stablecoins, …" |
-| Unusual volume | analysis | count of yield-bearing dollar tokens among the unusual (when included), else the leading multiple |
+| 24h change | analysis | median mover: "Without the 26 stable-value tokens near 0%, the median token moved −3.6%." / "Including stable-value tokens, …" |
+| Unusual volume | analysis | in a surge "Volume surged across the market; STRK leads at 15.9×, against SOL at 2.9×."; else the count of stable-value tokens among the unusual (when included), else the leading multiple |
 | Biggest gain / loss | fact | movers above +5% / below −10%: "3 of 62 tracked tokens gained more than 5% today." |
 | Trending pools volume | fact | "Two of the 10 trending pools opened in the last 7 days." |
 | Buys against sells | fact | summed buys ÷ sells over the trending pools: ≥ 1.1 "Buys outnumbered sells", ≤ 0.91 "Sells outnumbered buys", else "about even"; plus "buys led in N of M pools". No card when there were no sells. |
-| DEX liquidity | fact | "{token} alone holds 40% of the DEX liquidity of tracked tokens." |
+| DEX liquidity | fact | from 40%: "{token} alone holds 45% of the DEX liquidity of tracked tokens."; below: "PUMP holds the largest share, 13%, of …" |
 
 ### Token page: the read
 
@@ -207,11 +238,14 @@ Up to four sentences on `GET /api/v1/tokens/{mint}` (`read`). SOL's changes come
 tracked snapshot as the overview.
 
 1. **Price vs SOL** (fact): "JUP is down 9.6% today and up 2.1% over 7 days: 1.2 points behind SOL
-   (−8.4%) today, 3.0 points ahead of it (−0.9%) over the week." A difference under 1 point reads
-   "in line with SOL". No comparison on SOL's own page or when the snapshot is unavailable.
-2. **Volume vs usual** (analysis): "Trading volume is 0.8× its median day: about normal, even with a
-   9.6% price move." (the bands above; the price clause when \|24h\| ≥ 5% and the value is below
-   0.25).
+   today (−8.4%) but 3.0 points ahead of it over the week (−0.9%)." A difference under 1 point reads
+   "in line with SOL". When both periods share a relation it is said once: "in line with SOL both
+   today (−8.6%) and over the week (−8.1%)", "1.2 points behind SOL today (−8.4%) and 3.0 points
+   behind over the week (−0.9%)". No comparison on SOL's own page or when the snapshot is
+   unavailable.
+2. **Volume vs usual** (analysis): "Trading volume is 0.8× its median day: about normal, even with an
+   8.4% price move." (the bands above; the price clause when \|24h\| ≥ 5% and the value is below
+   0.25). "a"/"an" follows the number as spoken: an 8, an 11, an 18, an 80–89, an 800–899.
 3. **Top pool** (analysis): the top pool's share of the pools' reserves against its share of their
    24h volume. Volume share more than 10 points below: "… but it handled only 30% of DEX volume, so
    trading is spread across pools"; more than 10 points above: "… so most trading runs through it";
@@ -224,7 +258,8 @@ tracked snapshot as the overview.
 Sentences 3 and 4 are not produced for SOL (base asset). An on-chain-only token has no price or DEX
 share sentence.
 
-**Context** (`context`): rank lines among the non-stablecoin tracked tokens, the token itself
+**Context** (`context`): rank lines among the tracked tokens other than stable-value ones (SOL always
+counted), the token itself
 counted with its page value: "Fell more than 55 of 62 other tracked tokens" (or "Rose more than …"),
 "9th largest of 66 tracked tokens", "4th most traded …", "6th by DEX volume …". When the token is not
 in the tracked core set, the lines are null. `context` also carries the comparison values the read
@@ -235,6 +270,12 @@ uses (`sol_change_24h_pct`, `top_pool_volume_share`, `dex_volume_share`).
 Reports built from methodology 1.2 (`schema_version: 2`) start with a **Summary** section: the
 token's read at build time. Its comparison values are stored in the payload's `values`. Earlier
 reports are never rewritten and keep their original sections.
+
+Report sentences use the page's wording: volume as "24h volume is 1.1× its median day of the last 7
+days", then "Trading volume is about normal." (the bands above); DEX names for display (Raydium,
+Raydium CLMM, Orca, Meteora, Meteora DLMM, PumpSwap; other ids title-cased) in the sentences and
+the pools table; the true minus sign "−"; and the top pool's share "of on-chain liquidity", as in
+the Summary.
 
 ## Data and freshness
 
@@ -253,7 +294,8 @@ neutrally and references at least one value that a fact in the same report also 
 
 ## Changelog
 
-- 1.2: plain-language insight sentences on the overview and token pages; stablecoins from
-  CoinGecko categories; reports start with a Summary section.
+- 1.2: plain-language insight sentences on the overview and token pages; stablecoins and other
+  stable-value tokens from CoinGecko categories and a low-volatility rule; reports start with a
+  Summary section.
 - 1.1: volume vs median requires a 7-day median of at least $10k.
 - 1.0: first release.

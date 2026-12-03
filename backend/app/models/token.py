@@ -45,6 +45,8 @@ class Token(Base):
     # CoinGecko category membership, set daily for tracked tokens; None = not known.
     is_stablecoin: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     is_yield_stable: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    # Tokenized treasuries, money-market funds and credit: stable value, not a stablecoin.
+    is_stable_value: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,

@@ -47,6 +47,23 @@ def is_solana_address(s: str) -> bool:
         return False
 
 
+def schema_optional(*names: str) -> Callable[[dict[str, Any]], None]:
+    """Publish fields as optional: out of ``required`` and without a ``default`` (generated
+    TypeScript treats a property with a default as always present). The API always sends them;
+    fields added later stay optional for clients and fixtures written before them."""
+
+    def edit(schema: dict[str, Any]) -> None:
+        required = schema.get("required")
+        if isinstance(required, list):
+            schema["required"] = [n for n in required if n not in names]
+        for name in names:
+            prop = (schema.get("properties") or {}).get(name)
+            if isinstance(prop, dict):
+                prop.pop("default", None)
+
+    return edit
+
+
 class Metric(BaseModel):
     value: float | None = None
     reason: str | None = None
@@ -119,6 +136,8 @@ class TokenRow(BaseModel):
     # CoinGecko category flags (daily registry job); None = not known for this token.
     is_stablecoin: bool | None = None
     is_yield_stable: bool | None = None
+    # Tokenized treasury, money-market fund or credit token (CoinGecko categories).
+    is_stable_value: bool | None = None
 
 
 class PoolRow(BaseModel):
@@ -171,7 +190,8 @@ class Section[T](BaseModel):
 StablecoinMode = Literal["exclude", "include"]
 SolDay = Literal["up", "down", "flat"]
 SolGroupId = Literal["below", "with", "above"]
-StableKind = Literal["dollar", "yield"]
+# dollar stablecoin, yield-bearing dollar token, or other stable-value token
+StableKind = Literal["dollar", "yield", "value"]
 
 
 class InsightPopulation(BaseModel):
@@ -229,11 +249,14 @@ class MultipleRow(BaseModel):
 
 
 class UnusualTile(GlanceTile):
+    model_config = ConfigDict(json_schema_extra=schema_optional("market_wide"))
+
     id: Literal["unusual"] = "unusual"
     n: int
     base: int  # tokens with a volume_vs_median value
     thin: int
     bars: list[MultipleRow]  # at most 8, largest multiple first
+    market_wide: bool = False  # volume surged across the market (see methodology)
 
 
 class LiquidityRow(BaseModel):
@@ -290,6 +313,8 @@ class SolRelative(BaseModel):
 
 
 class UnusualRow(BaseModel):
+    model_config = ConfigDict(json_schema_extra=schema_optional("standout"))
+
     mint: str
     symbol: str
     name: str
@@ -299,16 +324,21 @@ class UnusualRow(BaseModel):
     volume_24h_usd: float | None = None
     change_24h_pct: float | None = None
     liquidity_usd: float | None = None
-    thin_market: bool
+    thin_market: bool  # liquidity known and under $250K
     stablecoin: StableKind | None = None
+    standout: bool = False  # multiple well above the market's (SOL's or the median)
 
 
 class UnusualInsight(BaseModel):
+    model_config = ConfigDict(json_schema_extra=schema_optional("market_wide"))
+
     answer: Statement
     n: int
     base: int
     thin: int
     rows: list[UnusualRow]
+    market_wide: bool = False
+    reference_multiple: float | None = None  # SOL's multiple, else the median multiple
 
 
 class MoneyRow(BaseModel):
@@ -485,23 +515,6 @@ class LiquiditySummary(BaseModel):
     pool_count: int = 0
     top_pool: TopPool | None = None
     top_pool_share: float | None = None
-
-
-def schema_optional(*names: str) -> Callable[[dict[str, Any]], None]:
-    """Publish fields as optional: out of ``required`` and without a ``default`` (generated
-    TypeScript treats a property with a default as always present). The API always sends them;
-    fields added later stay optional for clients and fixtures written before them."""
-
-    def edit(schema: dict[str, Any]) -> None:
-        required = schema.get("required")
-        if isinstance(required, list):
-            schema["required"] = [n for n in required if n not in names]
-        for name in names:
-            prop = (schema.get("properties") or {}).get(name)
-            if isinstance(prop, dict):
-                prop.pop("default", None)
-
-    return edit
 
 
 class TokenDetail(BaseModel):

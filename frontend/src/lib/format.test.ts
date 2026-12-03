@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   formatAsOf,
   formatCompact,
+  formatDex,
   formatNumber,
   formatPct,
   formatRatio,
@@ -63,5 +64,19 @@ describe("format", () => {
     expect(formatRelativeTime(null, now)).toBe("—");
     expect(formatAsOf("2026-12-02T12:04:30Z")).toBe("12:04 UTC");
     expect(shortAddress("So11111111111111111111111111111111111111112")).toBe("So11…1112");
+  });
+
+  it("names DEXes for display", () => {
+    expect(formatDex("meteora")).toBe("Meteora");
+    expect(formatDex("raydium")).toBe("Raydium");
+    expect(formatDex("raydium-clmm")).toBe("Raydium CLMM");
+    expect(formatDex("orca")).toBe("Orca");
+    expect(formatDex("pumpswap")).toBe("PumpSwap");
+    expect(formatDex("meteora-dlmm")).toBe("Meteora DLMM");
+    expect(formatDex("new-dex_v2")).toBe("New Dex V2");
+    expect(formatDex("Raydium CLMM")).toBe("Raydium CLMM"); // already a display name
+    expect(formatDex("Meteora DAMM v2")).toBe("Meteora DAMM v2");
+    expect(formatDex(null)).toBeNull();
+    expect(formatDex("")).toBeNull();
   });
 });

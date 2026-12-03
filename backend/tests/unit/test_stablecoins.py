@@ -8,12 +8,14 @@ from httpx import Response
 from app.coingecko.client import CATEGORY_PAGE_SIZE
 from app.services.stablecoins import (
     CATEGORY_MAX_PAGES,
+    STABLE_VALUE_CATEGORIES,
     STABLECOIN_CATEGORY,
     YIELD_STABLE_CATEGORY,
     CategoryMembers,
     fetch_members,
     flag_for,
     member_ids,
+    merge_members,
 )
 from tests.conftest import load_fixture
 from tests.support import BASE, make_client
@@ -26,6 +28,23 @@ def rows(prefix: str, n: int) -> list[dict[str, Any]]:
 def test_category_ids_are_the_confirmed_ones() -> None:
     assert STABLECOIN_CATEGORY == "stablecoins"
     assert YIELD_STABLE_CATEGORY == "yield-bearing-stablecoins"
+    assert STABLE_VALUE_CATEGORIES == (
+        "tokenized-treasuries",
+        "tokenized-t-bills",
+        "tokenized-money-market-fund-mmfs",
+        "tokenized-credit",
+        "tokenized-private-credit",
+    )
+
+
+def test_merge_members_is_complete_only_when_every_category_is() -> None:
+    a = CategoryMembers(frozenset({"usyc"}), True)
+    b = CategoryMembers(frozenset({"ousg"}), True)
+    c = CategoryMembers(frozenset({"jaaa"}), False)
+    assert merge_members([a, b]) == CategoryMembers(frozenset({"usyc", "ousg"}), True)
+    merged = merge_members([a, c])
+    assert not merged.complete and merged.ids == frozenset({"usyc", "jaaa"})
+    assert flag_for("other", merged) is None and flag_for("jaaa", merged) is True
 
 
 def test_member_ids_from_fixture_is_complete() -> None:

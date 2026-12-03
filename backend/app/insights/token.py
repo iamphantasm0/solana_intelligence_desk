@@ -19,18 +19,50 @@ from app.domain.schemas import (
     TokenRow,
 )
 from app.insights import rules as r
+from app.reports.narrative import fmt_fraction_pct as pct
 
 
 def _move(n: float) -> str:
     return "unchanged" if n == 0 else f"{r.direction(n)} {r.p1(n)}%"
 
 
-def vs_sol(token_change: float, sol_change: float, name: str = "SOL") -> str:
+def relation(token_change: float, sol_change: float) -> tuple[str, float]:
+    """("in line" | "behind" | "ahead", points apart) for a token's change against SOL's."""
     d = r.diff(token_change, sol_change)
     if abs(d) < r.IN_LINE_PTS:
-        return f"in line with {name} ({r.sgn(sol_change)})"
-    side = "behind" if d < 0 else "ahead of"
-    return f"{r.p1(d)} points {side} {name} ({r.sgn(sol_change)})"
+        return "in line", abs(d)
+    return ("behind" if d < 0 else "ahead"), abs(d)
+
+
+def _rel_phrase(rel: tuple[str, float], name: str) -> str:
+    kind, pts = rel
+    if kind == "in line":
+        return f"in line with {name}"
+    side = "behind" if kind == "behind" else "ahead of"
+    return f"{r.p1(pts)} points {side} {name}"
+
+
+def vs_sol(token_change: float, sol_change: float, name: str = "SOL") -> str:
+    return f"{_rel_phrase(relation(token_change, sol_change), name)} ({r.sgn(sol_change)})"
+
+
+def vs_sol_both(c24: float, s24: float, c7: float, s7: float) -> str:
+    """Today and the week against SOL in one clause, without repeating the relation:
+    "in line with SOL both today (−8.6%) and over the week (−8.1%)", "1.2 points behind SOL
+    today (−8.4%) and 3.0 points behind over the week (−0.9%)", or a contrast joined by "but"."""
+    day, week = relation(c24, s24), relation(c7, s7)
+    if day[0] == week[0] == "in line":
+        return f"in line with SOL both today ({r.sgn(s24)}) and over the week ({r.sgn(s7)})"
+    if day[0] == week[0]:
+        side = "behind" if day[0] == "behind" else "ahead"
+        return (
+            f"{_rel_phrase(day, 'SOL')} today ({r.sgn(s24)}) and {r.p1(week[1])} points "
+            f"{side} over the week ({r.sgn(s7)})"
+        )
+    return (
+        f"{_rel_phrase(day, 'SOL')} today ({r.sgn(s24)}) but {_rel_phrase(week, 'it')} "
+        f"over the week ({r.sgn(s7)})"
+    )
 
 
 # -- context ---------------------------------------------------------------------------------
@@ -125,7 +157,9 @@ def token_context(
     others = [
         row
         for row in core_rows
-        if row.mint != mint and row.market is not None and r.stable_kind(row) is None
+        if row.mint != mint
+        and row.market is not None
+        and (row.mint == sol_mint or r.stable_kind(row) is None)
     ]
     m = market
     ctx.tracked = True
@@ -168,11 +202,13 @@ def _price_sentence(symbol: str, market: MarketQuote | None, ctx: TokenContext) 
         refs.append("change_7d_pct")
     s24, s7 = ctx.sol_change_24h_pct, ctx.sol_change_7d_pct
     if s24 is not None:
-        text += f": {vs_sol(c24, s24)} today"
         refs.append("sol_change_24h_pct")
         if c7 is not None and s7 is not None:
-            text += f", {vs_sol(c7, s7, 'it')} over the week"
+            text += f": {vs_sol_both(c24, s24, c7, s7)}"
             refs.append("sol_change_7d_pct")
+        else:
+            rel = relation(c24, s24)
+            text += f": {_rel_phrase(rel, 'SOL')} today ({r.sgn(s24)})"
     return Statement(kind="fact", text=text + ".", refs=refs)
 
 
@@ -187,7 +223,7 @@ def _volume_sentence(
     c24 = r.ok(market.change_24h_pct) if market is not None else None
     tail = ""
     if c24 is not None and abs(c24) >= r.TOKEN_BIG_MOVE_PCT and v < r.VOL_BUSIER:
-        tail = f", even with a {r.p1(c24)}% price move"
+        tail = f", even with {r.with_article(r.p1(c24) + '%')} price move"
         refs.append("change_24h_pct")
     text = f"Trading volume is {r.times(1.0 + v)} its median day: {r.vol_band(v)}{tail}."
     return Statement(kind="analysis", text=text, refs=refs)
@@ -209,16 +245,13 @@ def _pool_sentence(liquidity: LiquiditySummary | None, ctx: TokenContext) -> Sta
     gap = r.diff(vol_share, share)
     if gap < -r.POOL_SHARE_GAP:
         clause = (
-            f"but it handled only {r.pct0(vol_share)} of DEX volume, so trading is spread "
-            "across pools"
+            f"but it handled only {pct(vol_share)} of DEX volume, so trading is spread across pools"
         )
     elif gap > r.POOL_SHARE_GAP:
-        clause = (
-            f"and it handled {r.pct0(vol_share)} of DEX volume, so most trading runs through it"
-        )
+        clause = f"and it handled {pct(vol_share)} of DEX volume, so most trading runs through it"
     else:
-        clause = f"and a similar {r.pct0(vol_share)} of DEX volume"
-    text = f"{r.pct0(share)} of on-chain liquidity sits in one pool, {where}, {clause}."
+        clause = f"and a similar {pct(vol_share)} of DEX volume"
+    text = f"{pct(share)} of on-chain liquidity sits in one pool, {where}, {clause}."
     return Statement(kind="analysis", text=text, refs=refs)
 
 
@@ -234,13 +267,13 @@ def _dex_sentence(symbol: str, ctx: TokenContext) -> Statement | None:
         )
     elif share < r.DEX_SHARE_LOW:
         text = (
-            f"Only {r.pct0(share)} of {symbol}'s 24h volume ran through Solana DEX pools; the "
+            f"Only {pct(share)} of {symbol}'s 24h volume ran through Solana DEX pools; the "
             "rest traded on other markets CoinGecko tracks."
         )
     elif share < r.DEX_SHARE_MID:
-        text = f"About {r.pct0(share)} of {symbol}'s 24h volume ran through Solana DEX pools."
+        text = f"About {pct(share)} of {symbol}'s 24h volume ran through Solana DEX pools."
     else:
-        text = f"Most of {symbol}'s 24h volume, {r.pct0(share)}, ran through Solana DEX pools."
+        text = f"Most of {symbol}'s 24h volume, {pct(share)}, ran through Solana DEX pools."
     return Statement(kind="analysis", text=text, refs=refs)
 
 

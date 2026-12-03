@@ -267,6 +267,7 @@ async def read_tracked(
                 onchain_as_of=onchain[0] if o is not None and onchain else None,
                 is_stablecoin=t.is_stablecoin,
                 is_yield_stable=t.is_yield_stable,
+                is_stable_value=t.is_stable_value,
             )
         )
     return rows

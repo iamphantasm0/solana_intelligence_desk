@@ -245,7 +245,7 @@ export default function MethodologyPage() {
             </li>
             <li>
               <strong className="text-fg">Population:</strong> tracked tokens with market data, minus
-              stablecoins unless you switch them on. The page states the count it covers.
+              stable-value tokens unless you switch them on. The page states the count it covers.
             </li>
             <li>
               <strong className="text-fg">Movers:</strong> the population&apos;s tokens other than SOL
@@ -254,13 +254,20 @@ export default function MethodologyPage() {
             </li>
           </ul>
 
-          <h3 className={H3}>Stablecoins</h3>
+          <h3 className={H3}>Stablecoins and other stable-value tokens</h3>
           <p className={P}>
-            A token is a stablecoin when CoinGecko lists it in its stablecoins category, and a
-            yield-bearing dollar token when it is in the yield-bearing stablecoins category. When neither
-            category could be read, a price fallback applies: price between $0.95 and $1.50, 7-day change
-            within 1% and 24h change within 2%. Up to $1.05 it is a dollar stablecoin, above that a
-            yield-bearing dollar token. Euro, franc and gold tokens are not caught by the fallback.
+            Stable-value tokens hold a steady price, so they would pull every count toward zero. A token
+            is one when CoinGecko lists it in its stablecoins or yield-bearing stablecoins category, or in
+            one of its tokenized fund categories: tokenized treasuries, tokenized T-bills, tokenized
+            money-market funds, tokenized credit and tokenized private credit. Broader real-world-asset,
+            tokenized-stock and gold categories are not used, because those prices move.
+          </p>
+          <p className={P}>
+            Any other token is also a stable-value token when it barely moved: its 24h change within 
+            <code className="num text-[12.5px] text-fg">0.5%</code> and its 7-day change within <code className="num text-[12.5px] text-fg">1.5%</code>, at any
+            price, with both changes reported. When CoinGecko has no flags at all for a token, a price
+            rule applies too: price between $0.95 and $1.50, 7-day change within 1% and 24h change within
+            2%. SOL is never counted as a stable-value token.
           </p>
 
           <h3 className={H3}>Headline and subline</h3>
@@ -269,7 +276,7 @@ export default function MethodologyPage() {
             day, otherwise flat. A token fell or rose when its own change passes the same 0.5% line. On a
             down day the headline counts how many tracked tokens fell with SOL (&quot;but only …&quot;
             when fewer than half did); an up day mirrors it. The subline gives the median move and how many
-            tokens traded at least twice their usual daily volume.
+            tokens traded at least twice their usual daily volume, or that volume surged across the market.
           </p>
 
           <h3 className={H3}>At a glance</h3>
@@ -282,12 +289,19 @@ export default function MethodologyPage() {
             <li>
               <strong className="text-fg">Concentration:</strong> the top five tokens&apos; share of
               24h volume. At least 60% &quot;Trading concentrated&quot;, at least 40% &quot;fairly
-              concentrated&quot;, otherwise &quot;spread out&quot;.
+              concentrated&quot;, otherwise &quot;spread out&quot;. The line under it splits volume into
+              the leader, the next four and the rest, in whole percentages that add up to 100. A leader is
+              said to take a share &quot;alone&quot; only from 40%; below that it &quot;took the largest
+              share&quot;.
             </li>
             <li>
               <strong className="text-fg">Unusual activity:</strong> volume vs median of <code className="num text-[12.5px] text-fg">1.0</code> or
-              more on at least <code className="num text-[12.5px] text-fg">$100,000</code> of 24h volume. A <em>thin market</em> has under{" "}
-              <code className="num text-[12.5px] text-fg">$250,000</code> of on-chain liquidity, or none recorded.
+              more on at least <code className="num text-[12.5px] text-fg">$100,000</code> of 24h volume. A <em>thin market</em> has a known
+              on-chain liquidity under <code className="num text-[12.5px] text-fg">$250,000</code>; a token with no liquidity
+              figure, and SOL, are never flagged. Volume <em>surged across the market</em> when at least
+              three tokens are unusual and they are at least 40% of the tokens with a volume baseline, or SOL
+              itself is unusual. Then the tile says so first, and a <em>standout</em> is a token at
+              least twice SOL&apos;s multiple (or, without one, the median multiple).
             </li>
             <li>
               <strong className="text-fg">Liquidity depth:</strong> deep means more than{" "}
@@ -333,6 +347,8 @@ export default function MethodologyPage() {
             <li>
               <strong className="text-fg">Price against SOL</strong> (fact): the token&apos;s 24h and
               7-day change and the gap to SOL in points; under 1 point reads &quot;in line with SOL&quot;.
+              When today and the week share a relation they are said once (&quot;in line with SOL both
+              today and over the week&quot;); otherwise the two are contrasted with &quot;but&quot;.
             </li>
             <li>
               <strong className="text-fg">Volume against usual</strong> (analysis): the bands above.
@@ -348,7 +364,7 @@ export default function MethodologyPage() {
             </li>
           </ol>
           <p className={P}>
-            The lines under the big figures rank the token among the other non-stablecoin tracked tokens
+            The lines under the big figures rank the token among the other tracked tokens, stable-value tokens left out
             (&quot;Fell more than 55 of 62 other tracked tokens&quot;, &quot;9th largest of 66 tracked
             tokens&quot;). Tokens outside the tracked set have no rank lines.
           </p>
@@ -363,7 +379,7 @@ export default function MethodologyPage() {
         <section id="changelog" className="scroll-mt-24 space-y-3 border-t border-line pt-8">
           <h2 className={H2}>Changelog</h2>
           <ul className="list-disc space-y-1.5 pl-5 text-[13px] text-muted">
-            <li>1.2: insight sentences on the overview and token pages; stablecoin flags; reports gain a Summary section (schema version 2)</li>
+            <li>1.2: insight sentences on the overview and token pages; stablecoin and stable-value flags; reports gain a Summary section (schema version 2)</li>
             <li>1.1: volume vs median requires a 7-day median of at least $10k</li>
             <li>1.0: first release</li>
           </ul>

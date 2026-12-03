@@ -2887,6 +2887,17 @@
             "title": "Indicators",
             "type": "object"
           },
+          "is_stable_value": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Stable Value"
+          },
           "is_stablecoin": {
             "anyOf": [
               {
@@ -3062,9 +3073,24 @@
             "title": "Base",
             "type": "integer"
           },
+          "market_wide": {
+            "title": "Market Wide",
+            "type": "boolean"
+          },
           "n": {
             "title": "N",
             "type": "integer"
+          },
+          "reference_multiple": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Multiple"
           },
           "rows": {
             "items": {
@@ -3140,7 +3166,8 @@
               {
                 "enum": [
                   "dollar",
-                  "yield"
+                  "yield",
+                  "value"
                 ],
                 "type": "string"
               },
@@ -3149,6 +3176,10 @@
               }
             ],
             "title": "Stablecoin"
+          },
+          "standout": {
+            "title": "Standout",
+            "type": "boolean"
           },
           "symbol": {
             "title": "Symbol",
@@ -3232,6 +3263,10 @@
             "default": "analysis",
             "title": "Kind",
             "type": "string"
+          },
+          "market_wide": {
+            "title": "Market Wide",
+            "type": "boolean"
           },
           "n": {
             "title": "N",

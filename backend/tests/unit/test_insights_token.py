@@ -13,7 +13,7 @@ from app.domain.schemas import (
     TokenRow,
     TopPool,
 )
-from app.insights.token import change_line, token_context, token_read, vs_sol
+from app.insights.token import change_line, token_context, token_read, vs_sol, vs_sol_both
 from app.reports.narrative import advice_words
 from app.services.indicators import liquidity_summary
 from tests.support import WSOL, mint
@@ -120,8 +120,8 @@ def test_read_listed_token_exact() -> None:
     assert [(s.kind, s.text) for s in read] == [
         (
             "fact",
-            f"JUP is down 9.6% today and up 2.1% over 7 days: 1.2 points behind SOL ({M}8.4%) "
-            f"today, 3.0 points ahead of it ({M}0.9%) over the week.",
+            f"JUP is down 9.6% today and up 2.1% over 7 days: 1.2 points behind SOL today "
+            f"({M}8.4%) but 3.0 points ahead of it over the week ({M}0.9%).",
         ),
         (
             "analysis",
@@ -134,7 +134,7 @@ def test_read_listed_token_exact() -> None:
         ),
         (
             "analysis",
-            "Only 9% of JUP's 24h volume ran through Solana DEX pools; the rest traded on other "
+            "Only 9.2% of JUP's 24h volume ran through Solana DEX pools; the rest traded on other "
             "markets CoinGecko tracks.",
         ),
     ]
@@ -362,3 +362,62 @@ def test_volume_band_tail_boundaries() -> None:
     )
     assert text(4.99, 0.2) == "Trading volume is 1.2× its median day: about normal."
     assert text(-6.0, 0.25) == "Trading volume is 1.2× its median day: busier than usual."
+
+
+@pytest.mark.parametrize(
+    ("c24", "s24", "c7", "s7", "text"),
+    [
+        (-8.4, -8.6, -8.0, -8.1,
+         f"in line with SOL both today ({M}8.6%) and over the week ({M}8.1%)"),
+        (-9.6, -8.4, -3.9, -0.9,
+         f"1.2 points behind SOL today ({M}8.4%) and 3.0 points behind over the week ({M}0.9%)"),
+        (2.0, -1.0, 4.0, 1.0,
+         f"3.0 points ahead of SOL today ({M}1.0%) and 3.0 points ahead over the week (+1.0%)"),
+        (-10.5, -8.4, -1.0, -0.9,
+         f"2.1 points behind SOL today ({M}8.4%) but in line with it over the week ({M}0.9%)"),
+        (-8.4, -8.4, 2.1, -0.9,
+         f"in line with SOL today ({M}8.4%) but 3.0 points ahead of it over the week ({M}0.9%)"),
+    ],
+)  # fmt: skip
+def test_vs_sol_both_merges_or_contrasts(
+    c24: float, s24: float, c7: float, s7: float, text: str
+) -> None:
+    assert vs_sol_both(c24, s24, c7, s7) == text
+
+
+def test_read_merges_a_shared_relation_into_one_clause() -> None:
+    market = quote(-8.4, -8.0, mcap=None, vol=None)
+    ctx = TokenContext(sol_change_24h_pct=-8.6, sol_change_7d_pct=-8.1)
+    read = token_read(symbol="X", market=market, indicators={}, liquidity=None, context=ctx)
+    assert read[0].text == (
+        f"X is down 8.4% today and down 8.0% over 7 days: in line with SOL both today ({M}8.6%) "
+        f"and over the week ({M}8.1%)."
+    )
+    # no 7-day figure: today only
+    market = quote(-8.4, None, mcap=None, vol=None)
+    read = token_read(symbol="X", market=market, indicators={}, liquidity=None, context=ctx)
+    assert read[0].text == f"X is down 8.4% today: in line with SOL today ({M}8.6%)."
+
+
+def test_volume_tail_uses_an_before_eight_and_eleven() -> None:
+    def text(c24: float) -> str:
+        read = token_read(
+            symbol="X",
+            market=quote(c24, None, mcap=None, vol=None),
+            indicators={"volume_vs_median": Metric(value=0.0)},
+            liquidity=None,
+            context=TokenContext(),
+        )
+        return read[1].text
+
+    assert text(-8.4).endswith("even with an 8.4% price move.")
+    assert text(11.0).endswith("even with an 11.0% price move.")
+    assert text(18.2).endswith("even with an 18.2% price move.")
+    assert text(-9.6).endswith("even with a 9.6% price move.")
+
+
+def test_calm_sol_stays_in_the_context_population() -> None:
+    rows = core()
+    rows[0] = core_row(WSOL, "SOL", 0.2, c7=0.5, mcap=9e10, vol=5e9, dex=1e9)  # low volatility
+    ctx = jup_context(rows)
+    assert ctx.population == 5  # SOL is never a stable-value token

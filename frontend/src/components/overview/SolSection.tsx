@@ -62,7 +62,7 @@ export function SolSection({
             <span>
               24h change, {data.n} tracked {data.n === 1 ? "token" : "tokens"}
               {population && population.stablecoins === "exclude" && population.stablecoins_excluded > 0
-                ? ", stablecoins excluded"
+                ? ", stable-value tokens excluded"
                 : ""}
               .{asOf ? ` Snapshot ${formatAsOf(asOf)}.` : ""}
             </span>
