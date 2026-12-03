@@ -8,5 +8,5 @@ test("pool page renders", async ({ page }) => {
   await expect(page.getByRole("img", { name: /buys and .* sells/ })).toBeVisible();
   await expect(page.getByTestId("price-chart").locator("canvas").first()).toBeVisible();
   await expect(page.getByTestId("chart-source")).toContainText("On-chain");
-  await expect(page.getByText("On-chain data via GeckoTerminal").first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "On-chain data provided by GeckoTerminal" }).first()).toBeVisible();
 });

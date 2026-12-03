@@ -11,8 +11,11 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AsOfBadge } from "@/components/data/AsOfBadge";
 import { apiClient } from "@/lib/api/client";
+import { useHydrated } from "@/lib/use-hydrated";
 import type { Series } from "@/lib/api/types";
 import { formatUsd } from "@/lib/format";
+import { buttonClass } from "@/components/ui/Message";
+import { LegendKey } from "@/components/ui/viz";
 import { addVolumeBars, addVolumeLine } from "./VolumeBars";
 import { VOLUME_LABEL, volumeMode } from "./volumeMode";
 
@@ -42,6 +45,24 @@ function cssVar(name: string): string {
   return v;
 }
 
+/** "rgb(r, g, b)" with an alpha channel. */
+export function withAlpha(rgb: string, alpha: number): string {
+  const m = rgb.match(/rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/);
+  return m ? `rgba(${m[1]}, ${m[2]}, ${m[3]}, ${alpha})` : rgb;
+}
+
+/** The mono figure face, resolved from the next/font variable on <html>. */
+function monoFamily(): string {
+  const v = getComputedStyle(document.documentElement).getPropertyValue("--font-plex-mono").trim();
+  return v ? `${v}, ui-monospace, monospace` : "ui-monospace, monospace";
+}
+
+/** Price line colour: gain or loss over the shown range. */
+export function priceTone(points: { value: number }[]): "up" | "down" {
+  if (points.length < 2) return "up";
+  return points[points.length - 1].value < points[0].value ? "down" : "up";
+}
+
 /** Axis/readout price; clamps float noise around zero. */
 const fmtPrice = (p: number) => formatUsd(Math.abs(p) < 1e-12 ? 0 : p, { compact: false });
 
@@ -66,10 +87,16 @@ type Props = {
 type Readout = { time: number; price: number; volume: number | null };
 
 export function SeriesChart({ path, label, intraday = true }: Props) {
-  const { data, isPending, isError, refetch } = useQuery({
+  const query = useQuery({
     queryKey: ["series", path],
     queryFn: ({ signal }) => apiClient<Series>(path, { signal }),
   });
+  // Until hydrated, render as the server did (no data), even if the query cache is warm.
+  const hydrated = useHydrated();
+  const data = hydrated ? query.data : undefined;
+  const isPending = !hydrated || query.isPending;
+  const isError = hydrated && query.isError;
+  const refetch = query.refetch;
   const prices = useMemo(() => toPoints(data?.prices), [data]);
   const volumes = useMemo(() => toPoints(data?.volumes), [data]);
   const mode = volumeMode(data?.source);
@@ -80,38 +107,45 @@ export function SeriesChart({ path, label, intraday = true }: Props) {
   useEffect(() => {
     const el = ref.current;
     if (!el || prices.length === 0) return;
-    const grid = cssVar("--chart-grid");
-    const axis = cssVar("--chart-axis");
-    const line = cssVar("--chart-line");
+    const grid = cssVar("--line");
+    const axis = cssVar("--muted");
+    const line = cssVar(`--${priceTone(prices)}`);
     const chart = createChart(el, {
       autoSize: true,
       layout: {
         background: { type: ColorType.Solid, color: "transparent" },
         textColor: axis,
-        fontFamily: "var(--font-plex-sans), system-ui, sans-serif",
-        fontSize: Number.parseFloat(getComputedStyle(document.body).getPropertyValue("--chart-font-size")) || 11,
+        fontFamily: monoFamily(),
+        fontSize: 11,
         attributionLogo: true,
       },
       grid: { vertLines: { visible: false }, horzLines: { color: grid } },
-      rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.08, bottom: 0.28 } },
+      rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.08, bottom: 0.3 } },
       timeScale: { borderColor: grid, timeVisible: intraday, secondsVisible: false },
-      crosshair: { mode: CrosshairMode.Magnet },
+      crosshair: {
+        mode: CrosshairMode.Magnet,
+        vertLine: { color: axis, style: 2, labelBackgroundColor: cssVar("--raised") },
+        horzLine: { color: axis, style: 2, labelBackgroundColor: cssVar("--raised") },
+      },
       localization: { priceFormatter: fmtPrice },
     });
     const area = chart.addSeries(AreaSeries, {
       lineColor: line,
       lineWidth: 2,
-      topColor: cssVar("--chart-area-top"),
-      bottomColor: cssVar("--chart-area-bottom"),
+      topColor: withAlpha(line, 0.1),
+      bottomColor: withAlpha(line, 0),
       priceLineVisible: false,
       crosshairMarkerRadius: 4,
+      crosshairMarkerBorderColor: cssVar("--surface"),
+      crosshairMarkerBorderWidth: 2,
       priceFormat: { type: "custom", formatter: fmtPrice, minMove: 1e-10 },
     });
     area.setData(prices.map((p) => ({ time: p.time as UTCTimestamp, value: p.value })));
     const volMap = new Map(volumes.map((v) => [v.time, v.value]));
     if (volumes.length) {
-      const add = mode === "bars" ? addVolumeBars : addVolumeLine;
-      add(chart, volumes, cssVar("--chart-volume"));
+      const series = cssVar("--series");
+      if (mode === "bars") addVolumeBars(chart, volumes, withAlpha(series, 0.55));
+      else addVolumeLine(chart, volumes, series);
     }
     chart.timeScale().fitContent();
     chart.subscribeCrosshairMove((param) => {
@@ -126,59 +160,93 @@ export function SeriesChart({ path, label, intraday = true }: Props) {
   const last = prices[prices.length - 1];
   const shown: Readout | null = hover ?? (last ? { time: last.time, price: last.value, volume: volumes.at(-1)?.value ?? null } : null);
 
+  const tone = priceTone(prices);
+  const box = "flex h-[300px] flex-col items-center justify-center gap-2 rounded-[10px] border border-dashed border-line bg-bg/60 text-center sm:h-[380px]";
+
   return (
     <div>
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-        <span data-testid="chart-source">Source: {data ? SOURCE_LABEL[data.source] : "…"}</span>
-        {data && <AsOfBadge asOf={data.as_of} stale={data.stale} />}
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 text-[12.5px] text-muted">
+        <div className="flex flex-wrap gap-x-4 gap-y-1" aria-label="Legend">
+          <span>
+            <LegendKey tone={tone} />
+            Price
+          </span>
+          {volumes.length > 0 && (
+            <span>
+              <LegendKey tone="series" />
+              {volumeLabel}
+            </span>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span data-testid="chart-source">Source: {data ? SOURCE_LABEL[data.source] : "…"}</span>
+          {data && <AsOfBadge asOf={data.as_of} stale={data.stale} />}
+        </div>
       </div>
       {isPending && (
-        <div aria-busy="true" aria-label="Loading chart" className="h-[320px] animate-pulse rounded-sm bg-hover" />
+        <div aria-busy="true" aria-label="Loading chart" className="h-[300px] animate-pulse rounded-[10px] bg-raised motion-reduce:animate-none sm:h-[380px]" />
       )}
       {isError && (
-        <div role="alert" className="flex h-[320px] flex-col items-center justify-center gap-2 rounded-sm border border-dashed border-line-strong bg-sunken text-center">
+        <div role="alert" className={box}>
           <p>Chart data temporarily unavailable</p>
-          <button type="button" onClick={() => refetch()} className="rounded-sm border border-line px-3 py-1 text-[13px] hover:bg-hover">
+          <button type="button" onClick={() => refetch()} className={buttonClass("secondary")}>
             Retry
           </button>
         </div>
       )}
       {data && prices.length === 0 && (
-        <div role="status" className="flex h-[320px] items-center justify-center rounded-sm border border-dashed border-line-strong bg-sunken text-muted">
+        <div role="status" className={`${box} text-muted`}>
           No price history available for this range
         </div>
       )}
       {prices.length > 0 && (
         <>
-          <p className="mb-1 h-5 text-[13px]" aria-live="off" data-testid="chart-readout">
+          <p className="num mb-1 h-5 truncate text-[12.5px]" aria-live="off" data-testid="chart-readout">
             {shown && (
               <>
                 <span className="text-muted">{dateFmt.format(shown.time * 1000)} UTC</span>
-                <span className="mx-2 font-medium">{formatUsd(shown.price, { compact: false })}</span>
-                {shown.volume != null && <span className="text-muted">{volumeLabel} {formatUsd(shown.volume)}</span>}
+                <span className="mx-2 font-medium text-fg">{formatUsd(shown.price, { compact: false })}</span>
+                {shown.volume != null && (
+                  <span className="text-muted">
+                    {volumeLabel} {formatUsd(shown.volume)}
+                  </span>
+                )}
               </>
             )}
           </p>
-          <div ref={ref} role="img" aria-label={`${label} price and volume chart`} data-testid="price-chart" className="h-[320px] w-full" />
+          <div
+            ref={ref}
+            role="img"
+            aria-label={`${label} price and volume chart`}
+            data-testid="price-chart"
+            className="h-[300px] w-full sm:h-[380px]"
+          />
           <details className="mt-2 text-xs text-muted">
-            <summary className="cursor-pointer select-none">View data table</summary>
-            <div className="mt-2 max-h-48 overflow-auto">
-              <table className="w-full text-left">
+            <summary className="w-fit cursor-pointer rounded-sm select-none hover:text-fg">View data table</summary>
+            <div className="mt-2 max-h-56 overflow-auto">
+              <table className="tbl">
                 <thead>
                   <tr>
-                    <th className="py-1 font-medium">Time (UTC)</th>
-                    <th className="py-1 text-right font-medium">Price</th>
-                    <th className="py-1 text-right font-medium">{volumeLabel}</th>
+                    <th scope="col">Time (UTC)</th>
+                    <th scope="col" data-numeric="">
+                      Price
+                    </th>
+                    <th scope="col" data-numeric="">
+                      {volumeLabel}
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
-                  {prices.slice(-48).reverse().map((p) => (
-                    <tr key={p.time} className="border-t border-line">
-                      <td className="py-1">{dateFmt.format(p.time * 1000)}</td>
-                      <td className="py-1 text-right">{formatUsd(p.value, { compact: false })}</td>
-                      <td className="py-1 text-right">{formatUsd(volumes.find((v) => v.time === p.time)?.value)}</td>
-                    </tr>
-                  ))}
+                  {prices
+                    .slice(-48)
+                    .reverse()
+                    .map((p) => (
+                      <tr key={p.time}>
+                        <td>{dateFmt.format(p.time * 1000)}</td>
+                        <td data-numeric="">{formatUsd(p.value, { compact: false })}</td>
+                        <td data-numeric="">{formatUsd(volMapFor(volumes).get(p.time))}</td>
+                      </tr>
+                    ))}
                 </tbody>
               </table>
             </div>
@@ -187,4 +255,14 @@ export function SeriesChart({ path, label, intraday = true }: Props) {
       )}
     </div>
   );
+}
+
+const volMaps = new WeakMap<Point[], Map<number, number>>();
+function volMapFor(volumes: Point[]): Map<number, number> {
+  let m = volMaps.get(volumes);
+  if (!m) {
+    m = new Map(volumes.map((v) => [v.time, v.value]));
+    volMaps.set(volumes, m);
+  }
+  return m;
 }

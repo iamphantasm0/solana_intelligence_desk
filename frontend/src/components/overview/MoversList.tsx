@@ -26,21 +26,18 @@ export function MoversList({ kind, section }: Props) {
           {kind === "gainers" ? "No gainers right now" : "No losers right now"}
         </p>
       ) : (
-        <ul className="-my-1.5 divide-y divide-line">
+        <ul className="-mx-2 divide-y divide-line-soft">
           {rows.map((t) => (
             <li key={t.mint}>
-              <Link
-                href={`/token/${t.mint}`}
-                className="-mx-2 flex items-center gap-3 rounded-sm px-2 py-2 hover:bg-hover"
-              >
+              <Link href={`/token/${t.mint}`} className="flex items-center gap-2.5 rounded-lg px-2 py-2 hover:bg-raised">
                 <TokenIcon src={t.image_url ?? t.market?.image_url} symbol={t.symbol} />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium">{t.symbol}</span>
-                  <span className="block truncate text-xs text-muted">{t.name}</span>
+                  <span className="block truncate font-semibold">{t.symbol}</span>
+                  <span className="block truncate text-[12.5px] text-muted">{t.name}</span>
                 </span>
-                <span className="text-right">
-                  <span className="block">{formatUsd(t.market?.price_usd ?? t.onchain?.price_usd)}</span>
-                  <ChangePill value={t.market?.change_24h_pct} className="text-xs" />
+                <span className="text-right text-[13.5px]">
+                  <span className="num block">{formatUsd(t.market?.price_usd ?? t.onchain?.price_usd)}</span>
+                  <ChangePill value={t.market?.change_24h_pct} digits={1} className="text-[12.5px]" />
                 </span>
               </Link>
             </li>

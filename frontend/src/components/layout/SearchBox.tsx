@@ -15,7 +15,7 @@ function toItems(r: SearchResults): Item[] {
   const tokens = r.tokens.map((t) => ({
     href: `/token/${t.mint}`,
     key: `t:${t.mint}`,
-    primary: `${t.symbol} · ${t.name}`,
+    primary: `${t.symbol}, ${t.name}`,
     secondary: shortAddress(t.mint),
   }));
   const pools = r.pools.map((p) => ({
@@ -105,36 +105,43 @@ export function SearchBox() {
   const activeId = active >= 0 ? `${listId}-opt-${active}` : undefined;
 
   return (
-    <div ref={rootRef} className="relative w-full max-w-sm">
-      <label htmlFor={`${listId}-input`} className="sr-only">
-        Search tokens and pools
+    <div ref={rootRef} className="relative w-full min-w-0 max-w-[280px] xl:w-[200px]">
+      <label
+        htmlFor={`${listId}-input`}
+        className="flex h-[38px] items-center gap-2 rounded-lg border border-line bg-surface px-3 text-muted focus-within:border-accent"
+      >
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" className="flex-none">
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-3.5-3.5" />
+        </svg>
+        <span className="sr-only">Search tokens and pools</span>
+        <input
+          id={`${listId}-input`}
+          type="search"
+          role="combobox"
+          aria-expanded={showList}
+          aria-controls={listId}
+          aria-autocomplete="list"
+          aria-activedescendant={activeId}
+          autoComplete="off"
+          spellCheck={false}
+          placeholder="Search token or mint"
+          value={q}
+          onChange={(e) => {
+            setQ(e.target.value);
+            setOpen(true);
+          }}
+          onFocus={() => setOpen(true)}
+          onKeyDown={onKeyDown}
+          className="min-w-0 flex-1 bg-transparent text-[13px] text-fg outline-none placeholder:text-muted"
+        />
       </label>
-      <input
-        id={`${listId}-input`}
-        type="search"
-        role="combobox"
-        aria-expanded={showList}
-        aria-controls={listId}
-        aria-autocomplete="list"
-        aria-activedescendant={activeId}
-        autoComplete="off"
-        spellCheck={false}
-        placeholder="Search token, symbol or mint"
-        value={q}
-        onChange={(e) => {
-          setQ(e.target.value);
-          setOpen(true);
-        }}
-        onFocus={() => setOpen(true)}
-        onKeyDown={onKeyDown}
-        className="h-8 w-full rounded-sm border border-line-strong bg-sunken px-2.5 text-[13px] text-fg placeholder:text-faint focus:border-accent"
-      />
       {showList && (
         <ul
           id={listId}
           role="listbox"
           aria-label="Search results"
-          className="absolute left-0 right-0 top-full z-30 mt-1 max-h-80 overflow-auto rounded-sm border border-line-strong bg-raised shadow-xl shadow-black/40"
+          className="z-30 mt-1 max-h-80 overflow-auto rounded-[10px] border border-line bg-raised py-1 max-sm:fixed max-sm:inset-x-4 max-sm:top-[54px] sm:absolute sm:top-full sm:right-0 sm:w-[min(26rem,calc(100vw-2rem))]"
         >
           {status === "error" && (
             <li className="px-3 py-2 text-xs text-muted" role="presentation">
@@ -157,17 +164,15 @@ export function SearchBox() {
                 e.preventDefault();
                 go(it.href);
               }}
-              className={`flex cursor-pointer items-baseline justify-between gap-3 px-3 py-1.5 text-[13px] ${
-                i === active ? "bg-hover" : ""
+              className={`flex cursor-pointer items-baseline justify-between gap-3 px-3 py-2 text-[13px] ${
+                i === active ? "bg-line" : ""
               }`}
             >
               <span className="truncate">
-                <span className="mr-2 text-[11px] text-faint">
-                  {i < groups.tokens ? "Token" : "Pool"}
-                </span>
+                <span className="mr-2 text-[11px] text-muted">{i < groups.tokens ? "Token" : "Pool"}</span>
                 {it.primary}
               </span>
-              <span className="shrink-0 text-xs text-muted">{it.secondary}</span>
+              <span className="num shrink-0 text-xs text-muted">{it.secondary}</span>
             </li>
           ))}
         </ul>

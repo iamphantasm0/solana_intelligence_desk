@@ -17,7 +17,7 @@ export function CopyButton({ value, label = "Copy mint address" }: { value: stri
           /* clipboard unavailable */
         }
       }}
-      className="rounded-sm border border-line px-1.5 py-px text-[11px] text-muted hover:bg-hover hover:text-fg"
+      className="rounded-md border border-line px-1.5 py-px text-[11.5px] text-muted hover:bg-raised hover:text-fg"
     >
       {done ? "Copied" : "Copy"}
     </button>

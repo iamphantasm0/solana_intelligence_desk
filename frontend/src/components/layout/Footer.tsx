@@ -2,16 +2,16 @@ import { CoinGeckoAttribution } from "@/components/attribution/CoinGeckoAttribut
 
 export function Footer() {
   return (
-    <footer className="mt-16 border-t border-line bg-sunken">
-      <div className="mx-auto flex max-w-[1400px] flex-col gap-3 px-4 py-6 sm:flex-row sm:items-start sm:justify-between sm:px-6">
-        <div className="space-y-1.5">
-          <CoinGeckoAttribution variant="footer" onchain />
-          <p className="max-w-xl text-xs text-faint">
-            Indicators are computed analysis of public market data, defined on the
-            methodology page. They are not safety ratings.
+    <footer className="mt-14 border-t border-line pt-[22px] pb-10 text-[12.5px] text-muted">
+      <div className="mx-auto flex max-w-[1340px] flex-wrap justify-between gap-x-6 gap-y-2.5 px-4 sm:px-8">
+        <div className="max-w-[72ch] space-y-1">
+          <p>
+            <strong className="font-semibold text-fg">Not financial advice.</strong> Independent research tool, not
+            affiliated with Solana, CoinGecko or GeckoTerminal.
           </p>
+          <p>Indicators are computed analysis of public market data, defined on the methodology page. They are not safety ratings.</p>
         </div>
-        <p className="text-[13px] font-medium text-muted">Not financial advice</p>
+        <CoinGeckoAttribution variant="footer" onchain />
       </div>
     </footer>
   );

@@ -7,7 +7,7 @@ import { cn } from "@/lib/cn";
 /** Presentational tabs; the URL mapping lives in `useRange`. */
 export function RangeTabsView({ value, onChange }: { value: Range; onChange: (r: Range) => void }) {
   return (
-    <div role="tablist" aria-label="Chart range" className="inline-flex rounded-sm border border-line">
+    <div role="tablist" aria-label="Chart range" className="inline-flex gap-1 rounded-[9px] border border-line p-[3px]">
       {RANGES.map((r) => (
         <button
           key={r}
@@ -16,8 +16,8 @@ export function RangeTabsView({ value, onChange }: { value: Range; onChange: (r:
           aria-selected={r === value}
           onClick={() => onChange(r)}
           className={cn(
-            "px-2.5 py-1 text-xs first:rounded-l-sm last:rounded-r-sm",
-            r === value ? "bg-accent-soft text-accent" : "text-muted hover:bg-hover hover:text-fg",
+            "rounded-md px-2.5 py-[5px] text-[13px] font-medium sm:px-3",
+            r === value ? "bg-raised text-fg" : "text-muted hover:text-fg",
           )}
         >
           {r}

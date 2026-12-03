@@ -14,7 +14,7 @@ afterEach(() => {
 });
 
 describe("Statement", () => {
-  it("renders facts plain and analysis with the chip", () => {
+  it("marks facts and analysis with their own chips", () => {
     render(
       <ul>
         <Statement statement={{ kind: "fact", text: "Price is $1.", refs: [] }} />
@@ -26,8 +26,10 @@ describe("Statement", () => {
     expect(fact).toHaveAttribute("data-kind", "fact");
     expect(analysis).toHaveAttribute("data-kind", "analysis");
     expect(fact).not.toHaveTextContent("Analysis");
+    expect(fact).toHaveTextContent("Fact");
     expect(analysis).toHaveTextContent("Analysis");
-    expect(analysis.className).not.toBe(fact.className);
+    expect(fact.querySelector('[data-chip="fact"]')).not.toBeNull();
+    expect(analysis.querySelector('[data-chip="analysis"]')).not.toBeNull();
   });
 });
 
@@ -86,7 +88,7 @@ describe("GenerateReportButton", () => {
     const fetchMock = vi.fn().mockReturnValue(new Promise<Response>((r) => (resolve = r)));
     vi.stubGlobal("fetch", fetchMock);
     render(<GenerateReportButton mint="MINT" />);
-    fireEvent.click(screen.getByRole("button", { name: "Generate research report" }));
+    fireEvent.click(screen.getByRole("button", { name: "Generate report" }));
     const busy = await screen.findByRole("button", { name: "Building report…" });
     expect(busy).toBeDisabled();
     expect(busy).toHaveAttribute("aria-busy", "true");

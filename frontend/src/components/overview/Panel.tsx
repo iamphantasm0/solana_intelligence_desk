@@ -1,44 +1,26 @@
 import type { ReactNode } from "react";
-import { cn } from "@/lib/cn";
+import { Card, CardSkeleton } from "@/components/ui/Card";
 
 type Props = {
   title: string;
   caption?: string;
   aside?: ReactNode;
+  source?: ReactNode;
+  footer?: ReactNode;
   children: ReactNode;
   className?: string;
 };
 
-export function Panel({ title, caption, aside, children, className }: Props) {
+/** A titled card with an optional muted caption under its content. */
+export function Panel({ title, caption, aside, source, footer, children, className }: Props) {
   return (
-    <section className={cn("rounded-sm border border-line bg-raised", className)}>
-      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5">
-        <h2 className="text-[17px] leading-tight">{title}</h2>
-        {aside}
-      </header>
-      <div className="p-4">
-        {children}
-        {caption && <p className="mt-3 text-xs text-muted">{caption}</p>}
-      </div>
-    </section>
+    <Card title={title} aside={aside} source={source} footer={footer} className={className}>
+      {children}
+      {caption && <p className="mt-3 text-xs text-muted">{caption}</p>}
+    </Card>
   );
 }
 
 export function PanelSkeleton({ title, rows = 5, className }: { title: string; rows?: number; className?: string }) {
-  return (
-    <section
-      aria-busy="true"
-      aria-label={`Loading ${title}`}
-      className={cn("rounded-sm border border-line bg-raised", className)}
-    >
-      <header className="border-b border-line px-4 py-2.5">
-        <h2 className="text-[17px] leading-tight text-muted">{title}</h2>
-      </header>
-      <div className="space-y-2.5 p-4">
-        {Array.from({ length: rows }, (_, i) => (
-          <div key={i} className="h-6 animate-pulse rounded-sm bg-hover" />
-        ))}
-      </div>
-    </section>
-  );
+  return <CardSkeleton title={title} rows={rows} className={className} />;
 }

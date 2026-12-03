@@ -1,4 +1,5 @@
 import { DataTable, type Column } from "@/components/data/DataTable";
+import { cardClass } from "@/components/ui/Card";
 import type { ReportSection as SectionT } from "@/lib/api/types";
 import { DASH, formatNumber, formatUsd } from "@/lib/format";
 import { Statement } from "./Statement";
@@ -20,13 +21,14 @@ export function ReportSection({ section }: { section: SectionT }) {
         return /\(USD\)/.test(header) ? formatUsd(v, { compact: true }) : formatNumber(v, { maximumFractionDigits: 2 });
       },
     })) ?? [];
+
   return (
-    <section aria-labelledby={`sec-${section.id}`} className="report-section space-y-3">
-      <h2 id={`sec-${section.id}`} className="text-2xl">
+    <section aria-labelledby={`sec-${section.id}`} className="report-section space-y-4">
+      <h2 id={`sec-${section.id}`} className="font-serif text-[28px] leading-[1.12] sm:text-[32px]">
         {section.heading}
       </h2>
       {section.statements.length > 0 && (
-        <ul className="space-y-1.5">
+        <ul className="grid gap-4">
           {section.statements.map((s, i) => (
             <Statement key={i} statement={s} />
           ))}
@@ -38,7 +40,7 @@ export function ReportSection({ section }: { section: SectionT }) {
           columns={columns}
           rows={table.rows}
           rowKey={(r) => r.map(String).join("|")}
-          className="rounded-sm border border-line bg-raised"
+          className={`${cardClass} py-1`}
         />
       )}
     </section>

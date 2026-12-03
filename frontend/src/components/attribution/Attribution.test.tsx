@@ -6,14 +6,15 @@ describe("CoinGeckoAttribution", () => {
   it("links to CoinGecko", () => {
     render(<CoinGeckoAttribution variant="footer" />);
     const a = screen.getByRole("link", { name: "Data provided by CoinGecko" });
-    expect(a).toHaveAttribute("href", "https://www.coingecko.com/en/api");
+    expect(a).toHaveAttribute("href", "https://www.coingecko.com");
     expect(screen.queryByText(/GeckoTerminal/)).toBeNull();
   });
 
-  it("adds the on-chain line", () => {
+  it("adds the on-chain link", () => {
     render(<CoinGeckoAttribution variant="inline" onchain />);
-    expect(
-      screen.getByText("On-chain data via GeckoTerminal (CoinGecko API)"),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "On-chain data provided by GeckoTerminal" })).toHaveAttribute(
+      "href",
+      "https://www.geckoterminal.com",
+    );
   });
 });

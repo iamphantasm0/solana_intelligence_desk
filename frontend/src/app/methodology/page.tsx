@@ -76,43 +76,44 @@ const INDICATORS: Indicator[] = [
   },
 ];
 
-const LABEL = "text-xs font-medium text-faint";
+const LABEL = "text-xs font-medium text-muted";
+const H2 = "font-serif text-[28px] leading-[1.12] sm:text-[32px]";
 
 export default function MethodologyPage() {
   return (
-    <div className="grid gap-10 lg:grid-cols-[14rem_minmax(0,1fr)]">
-      <aside className="lg:sticky lg:top-20 lg:self-start">
-        <p className="text-sm font-medium">On this page</p>
+    <div className="grid gap-10 pt-8 sm:pt-11 lg:grid-cols-[14rem_minmax(0,1fr)]">
+      <aside className="lg:sticky lg:top-24 lg:self-start">
+        <p className="text-sm font-semibold">On this page</p>
         <ul className="mt-2 space-y-1 text-[13px] text-muted">
           {INDICATORS.map((i) => (
             <li key={i.id}>
-              <a href={`#${i.id}`} className="hover:text-fg">
+              <a href={`#${i.id}`} className="rounded-sm hover:text-fg">
                 {i.title}
               </a>
             </li>
           ))}
           <li>
-            <a href="#daily-volumes" className="hover:text-fg">
+            <a href="#daily-volumes" className="rounded-sm hover:text-fg">
               How daily volumes are counted
             </a>
           </li>
           <li>
-            <a href="#thresholds" className="hover:text-fg">
+            <a href="#thresholds" className="rounded-sm hover:text-fg">
               Thresholds
             </a>
           </li>
           <li>
-            <a href="#sol" className="hover:text-fg">
+            <a href="#sol" className="rounded-sm hover:text-fg">
               The SOL base asset
             </a>
           </li>
           <li>
-            <a href="#sources" className="hover:text-fg">
+            <a href="#sources" className="rounded-sm hover:text-fg">
               Data sources and freshness
             </a>
           </li>
           <li>
-            <a href="#disclaimer" className="hover:text-fg">
+            <a href="#disclaimer" className="rounded-sm hover:text-fg">
               Not financial advice
             </a>
           </li>
@@ -121,9 +122,9 @@ export default function MethodologyPage() {
 
       <article className="max-w-[68ch] space-y-12">
         <header className="space-y-3">
-          <h1 className="text-4xl">Methodology</h1>
+          <h1 className="font-serif text-[40px] leading-[1.05] sm:text-[54px]">Methodology</h1>
           <p className="text-sm text-muted">Methodology v1.1</p>
-          <p className="leading-relaxed text-fg/90">
+          <p className="text-[15.5px] leading-relaxed">
             Each indicator below is <AnalysisChip /> of public market data. It describes
             how a token&apos;s trading behaves. It is not a safety rating, a prediction
             or a recommendation. When an input is missing the value shows as a dash and
@@ -132,9 +133,9 @@ export default function MethodologyPage() {
         </header>
 
         {INDICATORS.map((i) => (
-          <section key={i.id} id={i.id} className="scroll-mt-20 space-y-3">
-            <h2 className="text-2xl">{i.title}</h2>
-            <p className="leading-relaxed">{i.definition}</p>
+          <section key={i.id} id={i.id} className="scroll-mt-24 space-y-3">
+            <h2 className={H2}>{i.title}</h2>
+            <p className="text-[15px] leading-relaxed">{i.definition}</p>
             <dl className="space-y-3 text-[13px]">
               <div>
                 <dt className={LABEL}>Inputs</dt>
@@ -150,11 +151,11 @@ export default function MethodologyPage() {
                   <ul className="space-y-0.5 text-muted">
                     {i.nulls.map((n) => (
                       <li key={n.code}>
-                        <code className="text-fg">{n.code}</code>: {n.meaning}
+                        <code className="num text-[12.5px] text-fg">{n.code}</code>: {n.meaning}
                       </li>
                     ))}
                     <li>
-                      <code className="text-fg">not_meaningful_for_base_asset</code>: the
+                      <code className="num text-[12.5px] text-fg">not_meaningful_for_base_asset</code>: the
                       token is SOL or wrapped SOL
                     </li>
                   </ul>
@@ -165,8 +166,8 @@ export default function MethodologyPage() {
           </section>
         ))}
 
-        <section id="daily-volumes" className="scroll-mt-20 space-y-3 border-t border-line pt-8">
-          <h2 className="text-2xl">How daily volumes are counted</h2>
+        <section id="daily-volumes" className="scroll-mt-24 space-y-3 border-t border-line pt-8">
+          <h2 className={H2}>How daily volumes are counted</h2>
           <p className="leading-relaxed text-muted">
             The median uses complete UTC days only, and each token uses one source for
             both sides of the comparison (the single-source rule).
@@ -194,50 +195,50 @@ export default function MethodologyPage() {
           </ul>
         </section>
 
-        <section id="thresholds" className="scroll-mt-20 space-y-3 border-t border-line pt-8">
-          <h2 className="text-2xl">Thresholds</h2>
+        <section id="thresholds" className="scroll-mt-24 space-y-3 border-t border-line pt-8">
+          <h2 className={H2}>Thresholds</h2>
           <ul className="list-disc space-y-1.5 pl-5 text-[13px] text-muted">
             <li>
               <strong className="text-fg">Unusual volume:</strong> volume vs median of{" "}
-              <code className="text-fg">1.0</code> or more (at least double the median) and
-              24-hour volume of at least <code className="text-fg">$100,000</code>.
+              <code className="num text-[12.5px] text-fg">1.0</code> or more (at least double the median) and
+              24-hour volume of at least <code className="num text-[12.5px] text-fg">$100,000</code>.
             </li>
             <li>
               <strong className="text-fg">Gainers and losers:</strong> on-chain liquidity of
-              at least <code className="text-fg">$50,000</code>.
+              at least <code className="num text-[12.5px] text-fg">$50,000</code>.
             </li>
             <li>
               <strong className="text-fg">Minimum history:</strong> 3 complete days.
             </li>
             <li>
               <strong className="text-fg">Volume baseline floor:</strong> the 7-day median
-              must be at least <code className="text-fg">$10,000</code>. Below it, volume vs
+              must be at least <code className="num text-[12.5px] text-fg">$10,000</code>. Below it, volume vs
               median shows a dash, because a ratio over a near-zero baseline is meaningless.
             </li>
           </ul>
         </section>
 
-        <section id="changelog" className="scroll-mt-20 space-y-3 border-t border-line pt-8">
-          <h2 className="text-2xl">Changelog</h2>
+        <section id="changelog" className="scroll-mt-24 space-y-3 border-t border-line pt-8">
+          <h2 className={H2}>Changelog</h2>
           <ul className="list-disc space-y-1.5 pl-5 text-[13px] text-muted">
             <li>1.1: volume vs median requires a 7-day median of at least $10k</li>
             <li>1.0: first release</li>
           </ul>
         </section>
 
-        <section id="sol" className="scroll-mt-20 space-y-3 border-t border-line pt-8">
-          <h2 className="text-2xl">The SOL base asset</h2>
+        <section id="sol" className="scroll-mt-24 space-y-3 border-t border-line pt-8">
+          <h2 className={H2}>The SOL base asset</h2>
           <p className="leading-relaxed text-muted">
             On-chain indicators are not computed for SOL or wrapped SOL (mint{" "}
-            <code className="text-fg">So11…1112</code>). SOL is the quote side of most
+            <code className="num text-[12.5px] text-fg">So11…1112</code>). SOL is the quote side of most
             pools, and its on-chain top pool and reserves are polluted by spam pools.
             The three on-chain indicators show &ldquo;not meaningful&rdquo; for it, while its
             volume vs median is still computed from the CoinGecko aggregate.
           </p>
         </section>
 
-        <section id="sources" className="scroll-mt-20 space-y-3 border-t border-line pt-8">
-          <h2 className="text-2xl">Data sources and freshness</h2>
+        <section id="sources" className="scroll-mt-24 space-y-3 border-t border-line pt-8">
+          <h2 className={H2}>Data sources and freshness</h2>
           <p className="leading-relaxed text-muted">
             Market data comes from CoinGecko. On-chain pool data comes from GeckoTerminal,
             which is part of the CoinGecko API. The browser never talks to CoinGecko
@@ -247,7 +248,7 @@ export default function MethodologyPage() {
             Every page shows an &ldquo;as of&rdquo; time in UTC. Data is refreshed in the
             background and cached for short periods, so a page can lag the live market by
             a minute or more. If CoinGecko is unreachable we keep serving the last good
-            values for a limited time and mark them <strong className="text-warn">Stale</strong>.
+            values for a limited time and mark them <strong className="text-fg">Stale</strong>.
             Each kind of data has a maximum stale age. Past it, we stop showing the
             numbers and say the data is temporarily unavailable, rather than present old
             figures as current.
@@ -255,8 +256,8 @@ export default function MethodologyPage() {
           <CoinGeckoAttribution variant="inline" onchain />
         </section>
 
-        <section id="disclaimer" className="scroll-mt-20 space-y-3 border-t border-line pt-8">
-          <h2 className="text-2xl">Not financial advice</h2>
+        <section id="disclaimer" className="scroll-mt-24 space-y-3 border-t border-line pt-8">
+          <h2 className={H2}>Not financial advice</h2>
           <p className="leading-relaxed text-muted">
             This site is research tooling. Nothing on it is investment advice, an offer
             or a solicitation. Token markets are volatile and low-liquidity tokens can

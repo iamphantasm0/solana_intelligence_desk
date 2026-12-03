@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { buttonClass } from "@/components/ui/Message";
 
-const btn =
-  "rounded-sm border border-line px-3 py-1.5 text-[13px] text-muted hover:bg-hover hover:text-fg";
+const btn = buttonClass("secondary");
 
 export function ShareBar({ path, title }: { path: string; title: string }) {
   const [copied, setCopied] = useState(false);
@@ -55,7 +55,7 @@ export function ShareBar({ path, title }: { path: string; title: string }) {
           aria-label="Report link"
           value={abs()}
           onFocus={(e) => e.currentTarget.select()}
-          className="min-w-64 rounded-sm border border-line bg-sunken px-2 py-1.5 text-[13px]"
+          className="h-[34px] min-w-64 rounded-lg border border-line bg-surface px-2.5 text-[13px]"
         />
       )}
       <span role="status" className="sr-only">

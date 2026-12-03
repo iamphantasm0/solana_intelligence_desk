@@ -44,37 +44,38 @@ export default async function ReportPage({ params }: PageProps<"/reports/[slug]"
   if (!res.ok) {
     if (res.status === 404) notFound();
     return (
-      <div className="mx-auto max-w-lg space-y-3 py-12">
+      <div className="mx-auto max-w-lg py-16">
         <Unavailable reason="data_unavailable" />
       </div>
     );
   }
+
   const p = res.data.payload;
   const s = p.subject;
   return (
-    <article className="mx-auto max-w-3xl space-y-8">
-      <header className="space-y-4">
-        <h1 className="text-4xl leading-tight">{p.title}</h1>
-        <div className="flex flex-wrap items-center gap-3">
-          <TokenIcon src={s.image_url} symbol={s.symbol} size={32} eager />
-          <Link href={`/token/${s.mint}`} className="text-accent hover:underline">
-            {s.name} <span className="text-muted">{s.symbol}</span>
+    <article className="mx-auto max-w-3xl space-y-12 pt-8 sm:pt-11">
+      <header className="space-y-5">
+        <div className="flex flex-wrap items-center gap-3 text-[13px]">
+          <TokenIcon src={s.image_url} symbol={s.symbol} size={28} eager />
+          <Link href={`/token/${s.mint}`} className="link-u font-medium">
+            {s.name}
           </Link>
-          <span title={s.mint} className="font-mono text-xs text-muted">
+          <span className="num text-muted">{s.symbol}</span>
+          <span title={s.mint} className="num text-muted">
             {shortAddress(s.mint, 6, 6)}
           </span>
         </div>
+        <h1 className="font-serif text-[36px] leading-[1.08] tracking-[-0.01em] text-balance sm:text-[48px]">{p.title}</h1>
         <div className="space-y-1 text-[13px] text-muted">
           <p>Generated {formatUtc(p.generated_at)}</p>
           <p>
-            Data as of {formatUtc(p.data_as_of)}
-            {" · "}
-            <Link href="/methodology" className="underline decoration-line-strong underline-offset-2 hover:text-fg">
+            Data as of {formatUtc(p.data_as_of)}.{" "}
+            <Link href="/methodology" className="link-u">
               Methodology v{p.methodology_version}
             </Link>
           </p>
           <details className="text-xs">
-            <summary className="cursor-pointer hover:text-fg">Data timestamps by component</summary>
+            <summary className="w-fit cursor-pointer rounded-sm hover:text-fg">Data timestamps by component</summary>
             <ul className="mt-1 space-y-0.5 pl-4">
               {Object.entries(p.components_as_of).map(([k, v]) => (
                 <li key={k}>
@@ -91,8 +92,8 @@ export default async function ReportPage({ params }: PageProps<"/reports/[slug]"
         <ReportSection key={sec.id} section={sec} />
       ))}
 
-      <section aria-labelledby="sources-h" className="report-section space-y-2">
-        <h2 id="sources-h" className="text-2xl">
+      <section aria-labelledby="sources-h" className="report-section space-y-3 border-t border-line pt-8">
+        <h2 id="sources-h" className="font-serif text-[28px] leading-[1.12] sm:text-[32px]">
           Sources
         </h2>
         <ul className="space-y-1 text-[13px] text-muted">
@@ -103,8 +104,9 @@ export default async function ReportPage({ params }: PageProps<"/reports/[slug]"
           ))}
         </ul>
         <CoinGeckoAttribution variant="inline" onchain />
-        <p className="text-[13px] font-medium text-muted">
-          Not financial advice. Analysis statements are computed from public market data and are not safety ratings.
+        <p className="text-[13px] text-muted">
+          <strong className="font-semibold text-fg">Not financial advice.</strong> Analysis statements are computed from
+          public market data and are not safety ratings.
         </p>
       </section>
     </article>

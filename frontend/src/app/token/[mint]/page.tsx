@@ -1,20 +1,19 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CoinGeckoAttribution } from "@/components/attribution/CoinGeckoAttribution";
 import { Unavailable } from "@/components/data/Unavailable";
 import { Panel, PanelSkeleton } from "@/components/overview/Panel";
 import { SectionBoundary } from "@/components/overview/SectionBoundary";
-import { GenerateReportButton } from "@/components/reports/GenerateReportButton";
 import { Description } from "@/components/token/Description";
-import { ExternalLinks } from "@/components/token/ExternalLinks";
 import { IndicatorsPanel } from "@/components/token/IndicatorsPanel";
 import { LiquiditySummary } from "@/components/token/LiquiditySummary";
 import { PoolsTable } from "@/components/token/PoolsTable";
 import { PriceChart } from "@/components/token/PriceChart";
 import { StatsGrid } from "@/components/token/StatsGrid";
+import { TheRead } from "@/components/token/TheRead";
 import { TokenHeader } from "@/components/token/TokenHeader";
+import { Message } from "@/components/ui/Message";
 import { apiServer } from "@/lib/api/server";
 import type { PoolRow, TokenDetail } from "@/lib/api/types";
 import { BASE58_MINT } from "@/lib/chart-range";
@@ -36,7 +35,7 @@ async function PoolsSection({ mint, promise }: { mint: string; promise: ReturnTy
   const res = await promise;
   if (!res.ok) {
     return (
-      <Panel title="Pools">
+      <Panel title="Pools by liquidity">
         <Unavailable reason="data_unavailable" />
       </Panel>
     );
@@ -44,22 +43,9 @@ async function PoolsSection({ mint, promise }: { mint: string; promise: ReturnTy
   return <PoolsTable pools={res.data} isBaseAsset={mint === SOL_MINT} />;
 }
 
-function Message({ title, body }: { title: string; body: string }) {
-  return (
-    <div className="mx-auto max-w-lg space-y-3 py-16 text-center">
-      <h1 className="text-3xl">{title}</h1>
-      <p className="text-muted">{body}</p>
-      <Link href="/discover" className="inline-block text-accent hover:underline">
-        Browse tokens →
-      </Link>
-    </div>
-  );
-}
-
 export default async function TokenPage({ params }: PageProps<"/token/[mint]">) {
   const { mint } = await params;
   if (!BASE58_MINT.test(mint)) notFound();
-
   const poolsPromise = apiServer<PoolRow[]>(`/api/v1/tokens/${mint}/pools`);
   const res = await apiServer<TokenDetail>(`/api/v1/tokens/${mint}`);
   if (!res.ok) {
@@ -72,37 +58,36 @@ export default async function TokenPage({ params }: PageProps<"/token/[mint]">) 
       );
     }
     return (
-      <div className="mx-auto max-w-lg space-y-3 py-12">
+      <div className="mx-auto max-w-lg py-16">
         <Unavailable reason="data_unavailable" />
       </div>
     );
   }
-  const detail = res.data;
 
+  const detail = res.data;
+  const isBase = mint === SOL_MINT;
   return (
-    <div className="space-y-5">
+    <div>
       <TokenHeader detail={detail} />
-      <GenerateReportButton mint={mint} />
-      <StatsGrid detail={detail} />
-      <div className="grid gap-4 lg:grid-cols-12">
-        <div className="lg:col-span-8">
-          <PriceChart mint={mint} />
-        </div>
-        <div className="grid gap-4 lg:col-span-4">
-          <SectionBoundary title="On-chain liquidity">
-            <LiquiditySummary liquidity={detail.liquidity} isBaseAsset={mint === SOL_MINT} />
-          </SectionBoundary>
-          <IndicatorsPanel indicators={detail.indicators} />
-        </div>
+      {/* "The read" and the rank context lines come from the backend: pass them in when the API provides them. */}
+      <TheRead statements={null} asOf={detail.as_of} />
+      <StatsGrid detail={detail} pools={poolsPromise} />
+      <PriceChart mint={mint} />
+      <IndicatorsPanel indicators={detail.indicators} detail={detail} />
+      <div className="mt-3 grid items-start gap-3 lg:grid-cols-[320px_minmax(0,1fr)]">
+        <SectionBoundary title="On-chain liquidity">
+          <LiquiditySummary liquidity={detail.liquidity} isBaseAsset={isBase} />
+        </SectionBoundary>
+        <SectionBoundary title="Pools by liquidity">
+          <Suspense fallback={<PanelSkeleton title="Pools by liquidity" rows={4} />}>
+            <PoolsSection mint={mint} promise={poolsPromise} />
+          </Suspense>
+        </SectionBoundary>
       </div>
-      <SectionBoundary title="Pools">
-        <Suspense fallback={<PanelSkeleton title="Pools" rows={4} />}>
-          <PoolsSection mint={mint} promise={poolsPromise} />
-        </Suspense>
-      </SectionBoundary>
-      <Description text={detail.meta.description} />
-      <ExternalLinks links={detail.links} />
-      <div className="space-y-1">
+      <div className="mt-3">
+        <Description text={detail.meta.description} />
+      </div>
+      <div className="mt-6 space-y-1.5">
         <CoinGeckoAttribution variant="inline" onchain />
         <p className="text-xs text-muted">Charts by TradingView Lightweight Charts™.</p>
       </div>

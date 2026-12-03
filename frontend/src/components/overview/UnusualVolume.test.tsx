@@ -8,7 +8,7 @@ describe("UnusualVolume", () => {
     const s: Section<TokenRow[]> = { data: null, reason: "indicators_pending", as_of: null, stale: false };
     render(<UnusualVolume section={s} />);
     expect(screen.getByRole("status")).toHaveTextContent("Indicators coming soon");
-    expect(screen.queryByRole("list")).toBeNull();
+    expect(screen.queryByRole("table")).toBeNull();
   });
 
   it("renders the multiple vs median and 24h volume, linking to the token", () => {
@@ -28,7 +28,7 @@ describe("UnusualVolume", () => {
     };
     render(<UnusualVolume section={s} />);
     expect(screen.getByText("+200% vs 7-day median")).toBeInTheDocument();
-    expect(screen.getByText(/\$3\.00M 24h/)).toBeInTheDocument();
+    expect(screen.getByRole("cell", { name: "$3.00M" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /AAA/ })).toHaveAttribute("href", "/token/MintA");
   });
 
@@ -39,7 +39,7 @@ describe("UnusualVolume", () => {
     expect(screen.queryByRole("status")).toBeNull();
   });
 
-  it("renders a list when data is present", () => {
+  it("renders a table when data is present", () => {
     const s: Section<TokenRow[]> = {
       data: [{ mint: "MintA", symbol: "AAA", name: "A coin", indicators: {} }],
       reason: null,
@@ -47,7 +47,7 @@ describe("UnusualVolume", () => {
       stale: false,
     };
     render(<UnusualVolume section={s} />);
-    expect(screen.getByRole("list")).toBeInTheDocument();
+    expect(screen.getByRole("table")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /AAA/ })).toHaveAttribute("href", "/token/MintA");
   });
 });

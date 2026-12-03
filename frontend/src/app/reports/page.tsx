@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CoinGeckoAttribution } from "@/components/attribution/CoinGeckoAttribution";
+import { cardClass } from "@/components/ui/Card";
+import { PageTitle } from "@/components/ui/Headings";
+import { buttonClass } from "@/components/ui/Message";
 import { DataTable, type Column } from "@/components/data/DataTable";
 import { TokenIcon } from "@/components/data/TokenIcon";
 import { Unavailable } from "@/components/data/Unavailable";
@@ -11,8 +14,8 @@ import { formatUtc } from "@/lib/report-format";
 export const metadata: Metadata = { title: "Research reports" };
 
 const PER_PAGE = 20;
-const nav = "rounded-sm border border-line px-3 py-1.5 text-[13px] hover:bg-hover";
-const navOff = "rounded-sm border border-line px-3 py-1.5 text-[13px] text-faint";
+const nav = buttonClass("secondary");
+const navOff = `${buttonClass("secondary")} pointer-events-none text-muted opacity-60`;
 
 const columns: Column<ReportSummary>[] = [
   {
@@ -28,8 +31,8 @@ const columns: Column<ReportSummary>[] = [
       </Link>
     ),
   },
-  { key: "generated", header: "Generated", cell: (r) => formatUtc(r.generated_at) },
-  { key: "as_of", header: "Data as of", cell: (r) => formatUtc(r.data_as_of) },
+  { key: "generated", header: "Generated", numeric: true, cell: (r) => formatUtc(r.generated_at) },
+  { key: "as_of", header: "Data as of", numeric: true, cell: (r) => formatUtc(r.data_as_of) },
 ];
 
 export default async function ReportsPage({ searchParams }: PageProps<"/reports">) {
@@ -40,8 +43,11 @@ export default async function ReportsPage({ searchParams }: PageProps<"/reports"
   });
   const href = (p: number) => (p <= 1 ? "/reports" : `/reports?page=${p}`);
   return (
-    <div className="space-y-5">
-      <h1 className="text-3xl">Research reports</h1>
+    <div>
+      <PageTitle
+        title="Research reports"
+        lede="Each report is a dated, unchanging snapshot of one token: its figures, the facts read from them and the analysis computed on top. Open any token and choose Generate report to add one."
+      />
       {!res.ok ? (
         <Unavailable reason="data_unavailable" />
       ) : (
@@ -51,11 +57,11 @@ export default async function ReportsPage({ searchParams }: PageProps<"/reports"
             columns={columns}
             rows={res.data.items}
             rowKey={(r) => r.slug}
-            className="rounded-sm border border-line bg-raised"
-            empty="No reports yet. Open any token and choose Generate research report."
+            className={`${cardClass} py-1`}
+            empty="No reports yet. Open any token and choose Generate report."
           />
           {res.data.total > PER_PAGE && (
-            <nav aria-label="Pagination" className="flex items-center gap-3">
+            <nav aria-label="Pagination" className="mt-3 flex items-center gap-3">
               {page > 1 ? (
                 <Link href={href(page - 1)} className={nav}>
                   ← Previous
@@ -77,7 +83,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/reports"
           )}
         </>
       )}
-      <CoinGeckoAttribution variant="inline" onchain />
+      <CoinGeckoAttribution variant="inline" onchain className="mt-4" />
     </div>
   );
 }

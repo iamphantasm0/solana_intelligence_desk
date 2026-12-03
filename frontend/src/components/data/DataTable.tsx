@@ -42,7 +42,7 @@ export function DataTable<T>({
 }: Props<T>) {
   return (
     <div className={cn("relative overflow-x-auto", className)}>
-      <table className="w-full border-separate border-spacing-0 text-[13px]">
+      <table className="tbl">
         {caption && <caption className="sr-only">{caption}</caption>}
         <thead>
           <tr>
@@ -57,11 +57,13 @@ export function DataTable<T>({
                   : "none";
               const indicator = active ? (sort!.dir === "asc" ? "▲" : "▼") : "";
               const inner = (
-                <span className="inline-flex items-center gap-1">
+                <span className={cn("inline-flex items-center gap-1", active && "text-fg")}>
                   {c.header}
-                  <span aria-hidden="true" className="w-2 text-[9px] text-accent">
-                    {indicator}
-                  </span>
+                  {c.sortKey && (
+                    <span aria-hidden="true" className="w-2 text-[9px] text-accent">
+                      {indicator}
+                    </span>
+                  )}
                 </span>
               );
               return (
@@ -69,22 +71,15 @@ export function DataTable<T>({
                   key={c.key}
                   scope="col"
                   aria-sort={ariaSort}
-                  className={cn(
-                    "sticky top-0 z-10 border-b border-line-strong bg-surface px-3 py-2 text-xs font-medium text-muted",
-                    c.numeric ? "text-right" : "text-left",
-                    c.className,
-                  )}
+                  data-numeric={c.numeric ? "" : undefined}
+                  className={c.className}
                 >
                   {c.sortKey && sortHref ? (
-                    <Link href={sortHref(c.sortKey)} className="hover:text-fg">
+                    <Link href={sortHref(c.sortKey)} className="rounded-sm hover:text-fg">
                       {inner}
                     </Link>
                   ) : c.sortKey && onSort ? (
-                    <button
-                      type="button"
-                      onClick={() => onSort(c.sortKey!)}
-                      className="hover:text-fg"
-                    >
+                    <button type="button" onClick={() => onSort(c.sortKey!)} className="rounded-sm hover:text-fg">
                       {inner}
                     </button>
                   ) : (
@@ -97,16 +92,9 @@ export function DataTable<T>({
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={rowKey(row)} className="hover:bg-hover">
+            <tr key={rowKey(row)}>
               {columns.map((c) => (
-                <td
-                  key={c.key}
-                  className={cn(
-                    "border-b border-line px-3 py-2",
-                    c.numeric && "text-right tabular-nums",
-                    c.className,
-                  )}
-                >
+                <td key={c.key} data-numeric={c.numeric ? "" : undefined} className={c.className}>
                   {c.cell(row)}
                 </td>
               ))}
@@ -114,11 +102,7 @@ export function DataTable<T>({
           ))}
         </tbody>
       </table>
-      {rows.length === 0 && (
-        <div className="px-3 py-8 text-center text-sm text-muted">
-          {empty ?? "No results"}
-        </div>
-      )}
+      {rows.length === 0 && <div className="px-5 py-8 text-center text-sm text-muted">{empty ?? "No results"}</div>}
     </div>
   );
 }

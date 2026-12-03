@@ -2,6 +2,7 @@
 
 import { Component, type ReactNode } from "react";
 import { Unavailable } from "@/components/data/Unavailable";
+import { Card } from "@/components/ui/Card";
 
 type Props = { title: string; children: ReactNode };
 type State = { failed: boolean };
@@ -17,14 +18,9 @@ export class SectionBoundary extends Component<Props, State> {
   render() {
     if (this.state.failed) {
       return (
-        <section className="rounded-sm border border-line bg-raised">
-          <header className="border-b border-line px-4 py-2.5">
-            <h2 className="text-[17px] leading-tight">{this.props.title}</h2>
-          </header>
-          <div className="p-4">
-            <Unavailable reason="data_unavailable" />
-          </div>
-        </section>
+        <Card title={this.props.title}>
+          <Unavailable reason="data_unavailable" />
+        </Card>
       );
     }
     return this.props.children;

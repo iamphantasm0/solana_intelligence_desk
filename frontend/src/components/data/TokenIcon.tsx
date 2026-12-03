@@ -9,9 +9,9 @@ export function TokenIcon({ src, symbol, size = 24, eager, className }: Props) {
     return (
       <span
         aria-hidden="true"
-        style={{ width: size, height: size }}
+        style={{ width: size, height: size, fontSize: Math.max(10, Math.round(size * 0.42)) }}
         className={cn(
-          "inline-flex shrink-0 items-center justify-center rounded-full bg-hover text-[10px] font-medium text-muted",
+          "inline-flex shrink-0 items-center justify-center rounded-full bg-raised font-semibold text-muted",
           className,
         )}
       >
@@ -27,7 +27,7 @@ export function TokenIcon({ src, symbol, size = 24, eager, className }: Props) {
       height={size}
       unoptimized
       loading={eager ? "eager" : "lazy"}
-      className={cn("shrink-0 rounded-full bg-hover", className)}
+      className={cn("shrink-0 rounded-full bg-raised object-cover", className)}
     />
   );
 }

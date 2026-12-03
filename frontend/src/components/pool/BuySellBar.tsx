@@ -1,3 +1,4 @@
+import { SegBar, SegLegend } from "@/components/ui/viz";
 import { formatNumber } from "@/lib/format";
 
 /** 24h buys vs sells as one proportional bar, with the counts written out. */
@@ -7,24 +8,29 @@ export function BuySellBar({ buys, sells }: { buys: number | null | undefined; s
   }
   const total = buys + sells;
   const buyPct = (buys / total) * 100;
+  const n = (v: number) => formatNumber(v, { maximumFractionDigits: 0 });
   return (
     <div>
-      <div
-        role="img"
-        aria-label={`${formatNumber(buys, { maximumFractionDigits: 0 })} buys and ${formatNumber(sells, { maximumFractionDigits: 0 })} sells in 24 hours`}
-        className="flex h-3 gap-0.5 overflow-hidden"
-      >
-        <div className="rounded-l-sm bg-pos" style={{ width: `${buyPct}%` }} />
-        <div className="rounded-r-sm bg-neg" style={{ width: `${100 - buyPct}%` }} />
-      </div>
-      <div className="mt-1.5 flex justify-between text-[13px]">
-        <span>
-          <span className="text-pos">Buys</span> {formatNumber(buys, { maximumFractionDigits: 0 })} ({buyPct.toFixed(0)}%)
-        </span>
-        <span>
-          <span className="text-neg">Sells</span> {formatNumber(sells, { maximumFractionDigits: 0 })} ({(100 - buyPct).toFixed(0)}%)
-        </span>
-      </div>
+      <SegBar
+        height={10}
+        label={`${n(buys)} buys and ${n(sells)} sells in 24 hours`}
+        parts={[
+          { value: buys, tone: "up", label: "Buys" },
+          { value: sells, tone: "down", label: "Sells" },
+        ]}
+      />
+      <SegLegend
+        left={
+          <>
+            <b className="num">{n(buys)}</b> buys ({buyPct.toFixed(0)}%)
+          </>
+        }
+        right={
+          <>
+            <b className="num">{n(sells)}</b> sells ({(100 - buyPct).toFixed(0)}%)
+          </>
+        }
+      />
     </div>
   );
 }

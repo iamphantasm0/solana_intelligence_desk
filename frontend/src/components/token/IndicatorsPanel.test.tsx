@@ -11,8 +11,7 @@ const full: Record<string, Metric> = {
 };
 
 function row(name: string): HTMLElement {
-  const dt = screen.getByText(name, { selector: "span" }).closest("dt");
-  return dt!.parentElement as HTMLElement;
+  return screen.getByRole("article", { name });
 }
 
 describe("IndicatorsPanel", () => {
@@ -20,9 +19,9 @@ describe("IndicatorsPanel", () => {
     render(<IndicatorsPanel indicators={full} />);
     expect(within(row("Volume vs median")).getByText("+200% vs 7-day median")).toBeInTheDocument();
     expect(within(row("DEX volume to liquidity")).getByText("1.23")).toBeInTheDocument();
-    expect(within(row("Top pool share")).getByText("62.5%")).toBeInTheDocument();
+    expect(within(row("Top pool share")).getAllByText("62.5%").length).toBeGreaterThan(0);
     expect(within(row("Buy to sell ratio")).getByText("0.50")).toBeInTheDocument();
-    expect(screen.getAllByText("Analysis")).toHaveLength(4);
+    expect(document.querySelectorAll('[data-chip="analysis"]')).toHaveLength(4);
   });
 
   it("shows the plain-language reason for a null value", () => {

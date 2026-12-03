@@ -12,6 +12,7 @@ import {
   SolHeroSection,
   UnusualVolumeSection,
 } from "@/components/overview/sections";
+import { BandHeader } from "@/components/ui/Headings";
 
 export const metadata: Metadata = { title: "Solana ecosystem overview" };
 
@@ -35,39 +36,61 @@ function Slot({
   );
 }
 
+/*
+ * The overview is a stack of bands: the lede, then "At a glance" tiles, then question-led
+ * sections. New insight sections slot in as further <section> bands in reading order.
+ */
 export default function Home() {
   // One request; each section awaits the same promise inside its own Suspense boundary.
   const overview = apiServer<Overview>("/api/v1/overview");
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-1">
-        <div>
-          <h1 className="text-3xl leading-tight">Solana ecosystem overview</h1>
-          <p className="text-muted">SOL, market breadth, movers and on-chain activity in one view.</p>
+    <div>
+      <section aria-labelledby="headline" className="mt-8 mb-10 max-w-[1010px] sm:mt-[52px]">
+        <h1
+          id="headline"
+          className="font-serif text-[34px] leading-[1.08] tracking-[-0.01em] text-balance sm:text-[42px] lg:text-[54px]"
+        >
+          Solana ecosystem overview
+        </h1>
+        <p className="mt-3.5 max-w-[72ch] text-base text-muted">
+          SOL, market breadth, unusual volume, movers and trending pools across the Solana tokens this desk tracks.
+        </p>
+        <div aria-hidden="true" className="mt-6 mb-3 h-px w-[132px]" style={{ background: "var(--grad)" }} />
+        <CoinGeckoAttribution variant="inline" onchain />
+      </section>
+
+      <section aria-labelledby="glance-h">
+        <BandHeader id="glance-h" title="At a glance" />
+        <div className="grid gap-3 lg:grid-cols-3">
+          <Slot title="SOL" rows={3}>
+            <SolHeroSection overview={overview} />
+          </Slot>
+          <Slot title="Ecosystem" rows={3} className="lg:col-span-2">
+            <EcosystemSection overview={overview} />
+          </Slot>
         </div>
-        <CoinGeckoAttribution variant="inline" />
-      </div>
-      <div className="grid gap-4 lg:grid-cols-12">
-        <Slot title="SOL" rows={3} className="lg:col-span-5">
-          <SolHeroSection overview={overview} />
-        </Slot>
-        <Slot title="Ecosystem" rows={3} className="lg:col-span-7">
-          <EcosystemSection overview={overview} />
-        </Slot>
-        <Slot title="Top gainers" className="lg:col-span-4">
-          <MoversSection overview={overview} kind="gainers" />
-        </Slot>
-        <Slot title="Top losers" className="lg:col-span-4">
-          <MoversSection overview={overview} kind="losers" />
-        </Slot>
-        <Slot title="Trending pools" className="lg:col-span-4">
-          <PoolsSection overview={overview} />
-        </Slot>
-        <Slot title="Unusual volume" rows={2} className="lg:col-span-12">
+      </section>
+
+      <div className="mt-[68px]">
+        <Slot title="Unusual volume" rows={2}>
           <UnusualVolumeSection overview={overview} />
         </Slot>
       </div>
-      <CoinGeckoAttribution variant="inline" onchain />
+
+      <section aria-labelledby="movers-h" className="mt-[68px]">
+        <BandHeader id="movers-h" title="Movers and trending pools" />
+        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+          <Slot title="Top gainers">
+            <MoversSection overview={overview} kind="gainers" />
+          </Slot>
+          <Slot title="Top losers">
+            <MoversSection overview={overview} kind="losers" />
+          </Slot>
+          <Slot title="Trending pools" className="md:col-span-2 lg:col-span-1">
+            <PoolsSection overview={overview} />
+          </Slot>
+        </div>
+      </section>
     </div>
   );
 }

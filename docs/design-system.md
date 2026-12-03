@@ -1,30 +1,32 @@
 # Design system
 
-Direction: a dark-first research desk. Dense tables, tabular numerals, one restrained brass accent. Tokens live in `frontend/src/app/globals.css` as CSS variables and are exposed to Tailwind through `@theme` (`bg-surface`, `text-muted`, `border-line`, `text-pos`, and so on). The site is dark only.
+Direction: "gecko-sol", a flat and calm dark desk aligned with CoinGecko's night theme, with light Solana accents. No glows, gradient washes, blur or glass. The Solana gradient (`--grad`, #9945FF → #64A8F2 → #14F195) appears in two places only: the wordmark ring mark and the hairline under the overview headline. Tokens live in `frontend/src/app/globals.css` as CSS variables and are exposed to Tailwind through `@theme` (`bg-surface`, `text-muted`, `border-line`, `text-up`, `bg-series` and so on). The site is dark only. The print stylesheet overrides the same variables so reports print on white.
 
 ## Type
 
-- **IBM Plex Sans** (400/500/600) for UI and data. Tabular, lining numerals are enabled globally (`font-variant-numeric: tabular-nums`).
-- **Newsreader** (500) for the wordmark and headings (`font-display`), giving the desk an editorial voice against the dense sans data.
-- Base size 14px, table text 13px. Prose lines stay under about 68 characters.
+- **Instrument Sans** (400/500/600) for UI (`font-sans`). Base size 14px, tables 13.5px.
+- **IBM Plex Mono** (400/500) for figures, with tabular numbers (`.num` or `font-mono`; numeric table cells get it automatically).
+- **Instrument Serif** (400, roman only) for page headlines and question headings (`font-serif`). Never italic; never the wordmark.
 
 ## Colour tokens
 
 | Role | Variables | Notes |
 |---|---|---|
-| Surface | `--surface #10161c`, `--surface-raised`, `--surface-sunken`, `--surface-hover` | Blue-slate ink, not pure black |
-| Text | `--fg`, `--fg-muted`, `--fg-faint` | Muted and faint are for secondary and tertiary information |
-| Border | `--line`, `--line-strong` | |
-| Accent | `--accent #d4a853` (brass), `--accent-soft` | Wordmark, focus ring, active sort and the Analysis chip only |
-| Semantic | `--pos`, `--neg`, `--warn` (+ `-soft` fills) | Always paired with an arrow, sign or label, never colour alone |
+| Surfaces | `--bg #0D1217`, `--surface #151C23`, `--raised #1C252E` | Page, cards, hovers and active tabs |
+| Lines | `--line #26303A`, `--line-soft #1E262E` | Borders; row separators |
+| Text | `--text #E9EEF2`, `--muted #8F9BA7` | Tailwind: `text-fg`, `text-muted` |
+| Accent | `--accent #B6B0FF` (text, links, focus), `--accent-fill #9945FF` with `--on-accent #FFF` | The fill is for the primary button only |
+| Direction | `--up #4BCC00`, `--down #FF5D6E` | Gains and losses only, always with an arrow or sign |
+| Chart roles | `--series #64A8F2`, `--mid #6B7785`, `--dim #2A3542` | Series (volume, share, the highlighted bar), neutral marks, tracks |
 
-## Chart palette (dataviz)
+Stale data and notices use a neutral flag (raised fill, hollow diamond, "Stale"), not a new colour.
 
-- **Categorical**: `--series-1..8` (blue, orange, aqua, yellow, magenta, green, violet, red). Assign in fixed order and never cycle. A ninth series folds into "Other". The set passes the dataviz validator on the dark surface (adjacent CVD delta E at least 10.1, normal-vision at least 21.1, contrast at least 3:1). Past three series on scatter-like charts, facet instead.
-- **Sequential**: `--seq-100..700`, one blue hue, light to dark, for magnitude.
-- **Chrome**: `--chart-grid`, `--chart-axis` stay recessive. `--chart-diverge-mid` is the neutral midpoint for blue/red diverging scales.
-- Text beside charts uses text tokens, not series colours. Charts need a legend, direct labels for up to four series, a hover tooltip and a table view.
+## Charts (dataviz)
+
+- Price is one line coloured by its direction over the shown range; volume is `--series`, in its own band below. Legend always present; text beside charts uses text tokens. A crosshair readout and a "View data table" fallback ship with every chart.
+- lightweight-charts reads tokens at runtime (`cssVar`) since canvas cannot use `var()`.
+- Sparklines, mini bars and segment bars live in `components/ui/viz.tsx` and take a `tone` (`up`, `down`, `series`, `mid`, `dim`).
 
 ## Components
 
-`src/components/data`: `AsOfBadge` (fresh and stale states), `ChangePill` (arrow plus sign), `MetricValue` (dash with reason tooltip), `Unavailable` (plain-language reasons), `AnalysisChip`, `DataTable` (sortable, `aria-sort`, sticky header). `src/components/attribution`: `CoinGeckoAttribution`. Every page with data carries the attribution; on-chain widgets add the GeckoTerminal line.
+`src/components/ui`: `Card` (title, source label, aside, footer), `KindChip` (Fact / Analysis; also behind `AnalysisChip` and report `Statement`), `BigFigure` (label, source, figure, change, context slot, sparkline), `Takeaway` (chip plus one sentence), `PageTitle`, `QuestionHeader` (serif question, answer, method note), `SectionHeader`, `BandHeader`, `Flag`, `Message` (not-found and error states) and `buttonClass`, `Wordmark`. `src/components/data`: `AsOfBadge`, `ChangePill`, `MetricValue`, `Unavailable`, `DataTable` (shared `.tbl` styles, `aria-sort`). `src/components/attribution`: `CoinGeckoAttribution` ("Data provided by CoinGecko", plus "On-chain data provided by GeckoTerminal" for on-chain widgets). Every page with data carries attribution near the data.

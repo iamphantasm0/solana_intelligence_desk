@@ -1,60 +1,53 @@
 import Link from "next/link";
+import { CoinGeckoAttribution } from "@/components/attribution/CoinGeckoAttribution";
 import { DataTable, type Column } from "@/components/data/DataTable";
 import { MetricValue } from "@/components/data/MetricValue";
-import { Panel } from "@/components/overview/Panel";
+import { Card } from "@/components/ui/Card";
 import type { PoolRow } from "@/lib/api/types";
-import { formatCompact, formatRelativeTime, formatUsd } from "@/lib/format";
+import { DASH, formatNumber, formatUsd } from "@/lib/format";
+
+const opened = (iso: string | null | undefined) => {
+  if (!iso) return DASH;
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? DASH : d.toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
+};
+const count = (n: number | null | undefined) => formatNumber(n, { maximumFractionDigits: 0 });
 
 const columns: Column<PoolRow>[] = [
   {
     key: "name",
     header: "Pool",
     cell: (p) => (
-      <Link href={`/pool/${p.address}`} className="font-medium whitespace-nowrap text-accent hover:underline">
-        {p.name ?? "Unnamed pool"}
-      </Link>
+      <>
+        <Link href={`/pool/${p.address}`} className="font-medium hover:underline">
+          {p.name ?? "Unnamed pool"}
+        </Link>
+        {p.dex && <span className="ml-1.5 text-muted">{p.dex}</span>}
+      </>
     ),
   },
-  { key: "dex", header: "DEX", cell: (p) => <span className="whitespace-nowrap">{p.dex ?? "—"}</span> },
+  { key: "reserve", header: "Liquidity", numeric: true, cell: (p) => <MetricValue value={p.reserve_usd} format={formatUsd} /> },
+  { key: "vol", header: "24h volume", numeric: true, cell: (p) => <MetricValue value={p.volume_24h_usd} format={formatUsd} /> },
   { key: "price", header: "Price", numeric: true, cell: (p) => <MetricValue value={p.price_usd} format={formatUsd} /> },
-  {
-    key: "reserve",
-    header: "Reserve",
-    numeric: true,
-    cell: (p) => <MetricValue value={p.reserve_usd} format={formatUsd} />,
-  },
-  {
-    key: "vol",
-    header: "24h volume",
-    numeric: true,
-    cell: (p) => <MetricValue value={p.volume_24h_usd} format={formatUsd} />,
-  },
-  {
-    key: "trades",
-    header: "24h buys / sells",
-    numeric: true,
-    cell: (p) =>
-      p.buys_24h == null && p.sells_24h == null ? "—" : `${formatCompact(p.buys_24h)} / ${formatCompact(p.sells_24h)}`,
-  },
-  { key: "age", header: "Age", numeric: true, cell: (p) => (p.created_at ? formatRelativeTime(p.created_at) : "—") },
+  { key: "buys", header: "Buys", numeric: true, cell: (p) => count(p.buys_24h) },
+  { key: "sells", header: "Sells", numeric: true, cell: (p) => count(p.sells_24h) },
+  { key: "opened", header: "Opened", numeric: true, cell: (p) => opened(p.created_at) },
 ];
 
 export function PoolsTable({ pools, isBaseAsset = false }: { pools: PoolRow[]; isBaseAsset?: boolean }) {
   return (
-    <Panel title="Pools" className="overflow-hidden">
-      <div className="-m-4">
-        <DataTable
-          caption="Liquidity pools"
-          columns={columns}
-          rows={pools}
-          rowKey={(p) => p.address}
-          empty={
-            isBaseAsset
-              ? "Pools are hidden for SOL, the base asset of most pools: its pool list is dominated by unrelated pairs."
-              : "No pools found for this token"
-          }
-        />
-      </div>
-    </Panel>
+    <Card title="Pools by liquidity" flush className="overflow-hidden" footer={<CoinGeckoAttribution variant="inline" onchain />}>
+      <DataTable
+        caption="Liquidity pools"
+        columns={columns}
+        rows={pools}
+        rowKey={(p) => p.address}
+        empty={
+          isBaseAsset
+            ? "Pools are hidden for SOL, the base asset of most pools: its pool list is dominated by unrelated pairs."
+            : "No pools found for this token"
+        }
+      />
+    </Card>
   );
 }

@@ -19,17 +19,10 @@ export function Unavailable({ reason, lastUpdated, className }: Props) {
   return (
     <div
       role="status"
-      className={cn(
-        "rounded-sm border border-dashed border-line-strong bg-sunken px-4 py-6 text-center",
-        className,
-      )}
+      className={cn("rounded-[10px] border border-dashed border-line bg-bg/60 px-4 py-6 text-center", className)}
     >
       <p className="text-sm text-fg">{message}</p>
-      {lastUpdated && (
-        <p className="mt-1 text-xs text-muted">
-          Last updated {formatRelativeTime(lastUpdated)}
-        </p>
-      )}
+      {lastUpdated && <p className="mt-1 text-xs text-muted">Last updated {formatRelativeTime(lastUpdated)}</p>}
     </div>
   );
 }

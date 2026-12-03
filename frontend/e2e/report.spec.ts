@@ -3,7 +3,7 @@ import { JUP } from "./mints";
 
 test("generate a report, open it in a fresh context, list it", async ({ page, browser, baseURL }) => {
   await page.goto(`/token/${JUP}`);
-  await page.getByRole("button", { name: "Generate research report" }).click();
+  await page.getByRole("button", { name: "Generate report" }).click();
   await page.waitForURL(/\/reports\/[a-z0-9-]+-\d{8}-[a-z0-9]{6}$/, { timeout: 30_000 });
   const url = page.url();
   const slug = url.split("/").pop()!;

@@ -2,6 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { buttonClass } from "@/components/ui/Message";
+import { cn } from "@/lib/cn";
 
 function messageFor(status: number): string {
   if (status === 429) return "Report limit reached — try again later.";
@@ -9,6 +11,7 @@ function messageFor(status: number): string {
   return "Couldn't create the report.";
 }
 
+/** Primary action on a token page: builds an immutable report and opens it. */
 export function GenerateReportButton({ mint }: { mint: string }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
@@ -36,18 +39,21 @@ export function GenerateReportButton({ mint }: { mint: string }) {
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-3 print:hidden" data-print="hide">
+    <div className="relative print:hidden" data-print="hide">
       <button
         type="button"
         onClick={onClick}
         disabled={pending}
         aria-busy={pending}
-        className="rounded-sm border border-accent/60 bg-accent-soft px-3 py-1.5 text-[13px] font-medium text-accent hover:bg-hover disabled:cursor-wait disabled:opacity-70"
+        className={cn(buttonClass("primary"), "max-sm:px-3 max-sm:text-[13px]")}
       >
-        {pending ? "Building report…" : "Generate research report"}
+        {pending ? "Building report…" : "Generate report"}
       </button>
       {error && (
-        <p role="alert" className="text-[13px] text-neg">
+        <p
+          role="alert"
+          className="absolute top-full right-0 z-30 mt-2 w-64 rounded-lg border border-line bg-raised px-3 py-2 text-[13px] text-fg"
+        >
           {error}
         </p>
       )}
