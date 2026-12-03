@@ -90,15 +90,18 @@ export function SolSwarm({ data }: { data: SolRelative }) {
               <title>{`${p.row.symbol} ${pct(p.row.change_24h_pct)} (${pts(p.row.rel_pts)} vs SOL)`}</title>
             </circle>
           ))}
-          {L.labelled.map((p) => (
+          {L.labels.map((l) => (
             <text
-              key={`l-${p.row.mint}`}
-              x={p.cx}
-              y={p.cy - L.r - 6}
-              textAnchor={p.cx < 40 ? "start" : p.cx > L.width - 40 ? "end" : "middle"}
-              style={{ fill: "var(--text)" }}
+              key={`l-${l.dot.row.mint}`}
+              x={l.x}
+              y={l.y}
+              textAnchor={l.anchor}
+              paintOrder="stroke"
+              strokeWidth={3}
+              strokeLinejoin="round"
+              style={{ fill: "var(--text)", stroke: "var(--surface)" }}
             >
-              {p.row.symbol}
+              {l.dot.row.symbol}
             </text>
           ))}
         </svg>

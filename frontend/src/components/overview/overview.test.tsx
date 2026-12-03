@@ -77,7 +77,7 @@ describe("SOL dot chart", () => {
   it("lays out one dot per token and labels the extremes", () => {
     const L = layoutSwarm(rows, SOL, 2, 900);
     expect(L.dots).toHaveLength(rows.length);
-    const labelled = L.labelled.map((d) => d.row.symbol).sort();
+    const labelled = L.labels.map((l) => l.dot.row.symbol).sort();
     expect(labelled).toEqual(["AAA", "BBB", "EEE", "FFF"]);
     expect(L.band[0]).toBeLessThan(L.solX);
     expect(L.band[1]).toBeGreaterThan(L.solX);
@@ -91,8 +91,38 @@ describe("SOL dot chart", () => {
     }
   });
 
+  it("never draws overlapping labels when the extremes bunch together", () => {
+    // CARDS and CBBTC sit a pixel apart at the top end: the case seen on the real overview.
+    const bunched = [
+      row("LOW1", -14, SOL),
+      row("LOW2", -13.9, SOL),
+      row("MID", -4, SOL),
+      row("CARDS", 9.9, SOL),
+      row("CBBTC", 10, SOL),
+      ...Array.from({ length: 30 }, (_, i) => row(`T${i}`, -6 + (i % 10) * 0.8, SOL)),
+    ];
+    const L = layoutSwarm(bunched, SOL, 2, 900);
+    expect(L.labels.length).toBeGreaterThanOrEqual(2);
+    for (let i = 0; i < L.labels.length; i++) {
+      for (let j = i + 1; j < L.labels.length; j++) {
+        const a = L.labels[i].box;
+        const b = L.labels[j].box;
+        const overlap = a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+        expect(overlap, `${L.labels[i].dot.row.symbol} overlaps ${L.labels[j].dot.row.symbol}`).toBe(false);
+      }
+    }
+    // The single most extreme token on each side is always named.
+    const named = L.labels.map((l) => l.dot.row.symbol);
+    expect(named).toContain("LOW1");
+    expect(named).toContain("CBBTC");
+    for (const l of L.labels) {
+      expect(l.box.x0).toBeGreaterThanOrEqual(0);
+      expect(l.box.x1).toBeLessThanOrEqual(900);
+    }
+  });
+
   it("labels one extreme per side on narrow screens", () => {
-    expect(layoutSwarm(rows, SOL, 2, 340).labelled.map((d) => d.row.symbol).sort()).toEqual(["AAA", "FFF"]);
+    expect(layoutSwarm(rows, SOL, 2, 340).labels.map((l) => l.dot.row.symbol).sort()).toEqual(["AAA", "FFF"]);
   });
 
   it("shows the three groups with counts and their top tokens", () => {
