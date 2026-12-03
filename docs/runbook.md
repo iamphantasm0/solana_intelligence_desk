@@ -46,8 +46,14 @@ sudo cp -p /etc/caddy/Caddyfile "$BAK"
 
 # 2. APPEND the SID site block (never overwrite)
 # Append once only (skip if the block is already there), with a blank line before it:
-sudo grep -q '^sid.iamphantasm0.xyz {' /etc/caddy/Caddyfile && echo 'already present, not appending' || \n  { printf '
-' | sudo tee -a /etc/caddy/Caddyfile > /dev/null; sudo tee -a /etc/caddy/Caddyfile < /opt/sid/app/infra/caddy/sid.caddy > /dev/null; }
+if sudo grep -q '^sid.iamphantasm0.xyz {' /etc/caddy/Caddyfile; then
+  echo 'already present, not appending'
+else
+  echo '' | sudo tee -a /etc/caddy/Caddyfile > /dev/null
+  sudo tee -a /etc/caddy/Caddyfile < /opt/sid/app/infra/caddy/sid.caddy > /dev/null
+fi
+# Check the end of the file: the SID block, and nothing else changed above it
+sudo diff "$BAK" /etc/caddy/Caddyfile
 
 # 3. Validate the whole config
 sudo caddy validate --adapter caddyfile --config /etc/caddy/Caddyfile
@@ -114,7 +120,7 @@ Checklist before touching anything on the VPS:
 - [ ] Never change UFW, sshd or the host Caddy global options. Never restart caddy; append, validate, reload only.
 - [ ] Host Caddy edits: backup first, append only, validate, then reload; restore the backup if validate fails.
 - [ ] Memory is limited by `mem_limit` in the compose file (postgres 512m, redis 256m, api 512m, web 512m, migrate 256m). The image build needs about 1.5 GB: check `free -m` first, and deploy when the other app is quiet.
-- [ ] Redis is capped (`maxmemory 200mb`, `allkeys-lru`). SIWS nonces and sessions live there; evicting a session only means signing in again.
+- [ ] Redis is capped (`maxmemory 200mb`, `volatile-ttl`: only keys with a TTL are evicted, soonest-expiring first). SIWS nonces and sessions live there; evicting a session only means signing in again.
 
 ## Local dev and checks
 
