@@ -38,3 +38,12 @@ export type Section<T> = {
   as_of?: string | null;
   stale: boolean;
 };
+
+export type LiquiditySummary = S["LiquiditySummary"];
+export type ReportPayload = S["ReportPayload"];
+export type ReportSection = S["ReportSection"];
+export type ReportTable = S["ReportTable"];
+export type ReportSubject = S["ReportSubject"];
+export type ReportSummary = S["ReportSummary"];
+export type Statement = S["Statement"];
+export type StoredReport = S["StoredReport"];

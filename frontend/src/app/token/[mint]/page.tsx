@@ -6,6 +6,7 @@ import { CoinGeckoAttribution } from "@/components/attribution/CoinGeckoAttribut
 import { Unavailable } from "@/components/data/Unavailable";
 import { Panel, PanelSkeleton } from "@/components/overview/Panel";
 import { SectionBoundary } from "@/components/overview/SectionBoundary";
+import { GenerateReportButton } from "@/components/reports/GenerateReportButton";
 import { Description } from "@/components/token/Description";
 import { ExternalLinks } from "@/components/token/ExternalLinks";
 import { IndicatorsPanel } from "@/components/token/IndicatorsPanel";
@@ -41,18 +42,6 @@ async function PoolsSection({ mint, promise }: { mint: string; promise: ReturnTy
     );
   }
   return <PoolsTable pools={res.data} isBaseAsset={mint === SOL_MINT} />;
-}
-
-async function LiquiditySection({
-  detail,
-  promise,
-}: {
-  detail: TokenDetail;
-  promise: ReturnType<typeof apiServer<PoolRow[]>>;
-}) {
-  const res = await promise;
-  const pools = res.ok && detail.meta.mint !== SOL_MINT ? res.data : null;
-  return <LiquiditySummary onchain={detail.onchain} pools={pools} />;
 }
 
 function Message({ title, body }: { title: string; body: string }) {
@@ -93,6 +82,7 @@ export default async function TokenPage({ params }: PageProps<"/token/[mint]">) 
   return (
     <div className="space-y-5">
       <TokenHeader detail={detail} />
+      <GenerateReportButton mint={mint} />
       <StatsGrid detail={detail} />
       <div className="grid gap-4 lg:grid-cols-12">
         <div className="lg:col-span-8">
@@ -100,9 +90,7 @@ export default async function TokenPage({ params }: PageProps<"/token/[mint]">) 
         </div>
         <div className="grid gap-4 lg:col-span-4">
           <SectionBoundary title="On-chain liquidity">
-            <Suspense fallback={<PanelSkeleton title="On-chain liquidity" rows={3} />}>
-              <LiquiditySection detail={detail} promise={poolsPromise} />
-            </Suspense>
+            <LiquiditySummary liquidity={detail.liquidity} isBaseAsset={mint === SOL_MINT} />
           </SectionBoundary>
           <IndicatorsPanel indicators={detail.indicators} />
         </div>

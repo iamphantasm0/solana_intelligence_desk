@@ -126,3 +126,51 @@ h3 {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Print: reports read as plain light documents. Colours here are the one intentional
+   exception to the dark tokens; they are overridden via the same variables, not new literals in components. */
+@media print {
+  :root {
+    color-scheme: light;
+    --surface: #ffffff;
+    --surface-raised: #ffffff;
+    --surface-sunken: #ffffff;
+    --surface-hover: #ffffff;
+    --fg: #111111;
+    --fg-muted: #333333;
+    --fg-faint: #555555;
+    --line: #bbbbbb;
+    --line-strong: #888888;
+    --accent: #6b4a00;
+    --accent-soft: #f3ecdb;
+  }
+  html,
+  body {
+    background: #ffffff !important;
+    color: #111111;
+  }
+  * {
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+  header[class*="sticky"],
+  [data-print="hide"] {
+    display: none !important;
+  }
+  main {
+    padding: 0 !important;
+  }
+  .report-statement,
+  .report-section tr,
+  .report-section table {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .report-section > h2 {
+    break-after: avoid;
+  }
+  a {
+    color: inherit;
+    text-decoration: underline;
+  }
+}
