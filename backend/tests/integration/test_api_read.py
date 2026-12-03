@@ -2,6 +2,7 @@ import os
 from collections.abc import AsyncIterator, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
+from types import SimpleNamespace
 from typing import Any
 
 import base58
@@ -550,7 +551,10 @@ async def test_read_rate_limit_429(env: Env) -> None:
     assert int(limited.headers["retry-after"]) >= 1
 
 
-async def test_random_mints_capped_per_ip(env: Env) -> None:
+async def test_random_mints_capped_per_ip(env: Env, monkeypatch: pytest.MonkeyPatch) -> None:
+    # Pin the limiter's clock: the 50 requests must not straddle a fixed-window boundary, or
+    # the counter resets mid-test and a second window's quota leaks through.
+    monkeypatch.setattr("app.api.limits.time", SimpleNamespace(time=lambda: 1_800_000_030.0))
     mints = [base58.b58encode(os.urandom(32)).decode() for _ in range(50)]
     with respx.mock(assert_all_called=False) as router:
         route = router.get(url__regex=rf"^{OC}/tokens/.+").mock(
