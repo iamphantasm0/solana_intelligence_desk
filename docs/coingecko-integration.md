@@ -74,8 +74,8 @@ Only the rows that changed carry a "Change" note; the rest are confirmed as writ
 | Coin detail | `/coins/{id}?localization=false&tickers=false&community_data=false&developer_data=false` | 5 min | 24 h | trimming params mandatory |
 | History chart | `/coins/{id}/market_chart?vs_currency=usd&days=1\|7\|30\|90\|365` | 5-30 min | 1d: 30 min; >=7d: 6 h | `vs_currency` required; spacing 5 min / 1 h / 1 h / 1 h / 1 d; no `interval` param |
 | Trending pools | `/onchain/networks/solana/trending_pools` | 2 min | 15 min | confirmed (20 pools); response cached 30 s by CDN |
-| Token on demand | `.../tokens/{mint}`, `.../info`, `.../pools` | 60 s / 1 h / 60 s | 15 min / 7 d / 15 min | confirmed; `/pools` returns 20 |
-| Pool | `.../pools/{addr}`, `.../ohlcv/hour?aggregate=1&limit=100&currency=usd` | 60 s / 5 min | 15 min / 1 h | confirmed |
+| Token on demand | `.../tokens/{mint}`, `.../info`, `.../pools` | 60 s / 1 h / 60 s | 2 h / 7 d / 2 h | confirmed; `/pools` returns 20. Max stale raised from 15 min to 2 h on 3 Dec so token pages show flagged stale values instead of gaps |
+| Pool | `.../pools/{addr}`, `.../ohlcv/hour?aggregate=1&limit=100&currency=usd` | 60 s / 5 min | 2 h / 1 h | confirmed. Pool max stale raised from 15 min to 2 h on 3 Dec |
 | Trades (Should) | `.../tokens/{mint}/trades` (also `.../pools/{addr}/trades`) | 30 s | 5 min | available; 180-310 KB per call, `meta.next_cursor` pagination |
 | Search | `/search?query=`, `/onchain/search/pools?query=&network=solana` | 5 min | 1 h | confirmed |
 | Health | `/ping` | | | confirmed |
