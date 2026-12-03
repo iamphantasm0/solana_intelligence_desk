@@ -24,7 +24,7 @@ Ports 8080 and 3000 belong to the other app and must never be used by SID.
    curl -fsSLO https://raw.githubusercontent.com/iamphantasm0/solana_intelligence_desk/main/infra/scripts/setup-vps.sh
    bash setup-vps.sh
    ```
-3. **Fill `/opt/sid/.env`.** Set `COINGECKO_API_KEY`, `ENV=prod`, `PUBLIC_DOMAIN` (hostname only), `PUBLIC_BASE_URL` (`https://<hostname>`), `POSTGRES_PASSWORD` and the same password inside `DATABASE_URL`. In compose the hosts are `postgres` and `redis`, so `DATABASE_URL=postgresql+asyncpg://sid:<password>@postgres:5432/sid` and `REDIS_URL=redis://redis:6379/0`. Keep `SID_WEB_PORT`/`SID_API_PORT` at 3310/8310 unless those are taken. Check `ls -l /opt/sid/.env` shows `-rw-------`.
+3. **Fill `/opt/sid/.env`.** Set `COINGECKO_API_KEY`, `ENV=prod`, `PUBLIC_DOMAIN` (hostname only), `PUBLIC_BASE_URL` (`https://<hostname>`), and `POSTGRES_PASSWORD` (generate it with `openssl rand -hex 24`; it must be URL-safe, and `deploy.sh` refuses the placeholder). Leave `DATABASE_URL` and `REDIS_URL` alone: compose sets them for the api, worker and migrate containers, building `DATABASE_URL` from the `POSTGRES_*` values, so the password lives in one place. The password only takes effect when the database volume is first created; to change it later, also run `ALTER USER` inside Postgres. Keep `SID_WEB_PORT`/`SID_API_PORT` at 3310/8310 unless those are taken. Check `ls -l /opt/sid/.env` shows `-rw-------`.
 4. **First deploy** (builds both images, needs about 1.5 GB free RAM):
    ```bash
    cd /opt/sid/app && infra/scripts/deploy.sh

@@ -10,6 +10,11 @@ name: sid
 x-restart: &restart
   restart: unless-stopped
 
+# Built from the POSTGRES_* values (interpolated from `--env-file /opt/sid/.env`), so the password
+# lives in one place. `environment:` wins over env_file, so a DATABASE_URL in .env is ignored.
+# The password must be URL-safe (deploy.sh checks): use `openssl rand -hex 24`.
+x-database-url: &database-url postgresql+asyncpg://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@postgres:5432/${POSTGRES_DB:?}
+
 services:
   web:
     <<: *restart
@@ -33,6 +38,7 @@ services:
     mem_limit: 512m
     env_file: ${SID_ENV_FILE:-/opt/sid/.env}
     environment:
+      DATABASE_URL: *database-url
       REDIS_URL: redis://redis:6379/0
     ports:
       - "127.0.0.1:${SID_API_PORT:-8310}:8000"
@@ -51,6 +57,7 @@ services:
     command: ["arq", "app.worker.settings.WorkerSettings"]
     env_file: ${SID_ENV_FILE:-/opt/sid/.env}
     environment:
+      DATABASE_URL: *database-url
       REDIS_URL: redis://redis:6379/0
     # The api image's HEALTHCHECK probes the HTTP server, which the worker does not run.
     healthcheck:
@@ -69,6 +76,8 @@ services:
     command: ["alembic", "upgrade", "head"]
     profiles: ["migrate"]
     env_file: ${SID_ENV_FILE:-/opt/sid/.env}
+    environment:
+      DATABASE_URL: *database-url
     depends_on:
       postgres:
         condition: service_healthy
