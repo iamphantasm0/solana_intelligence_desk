@@ -8,7 +8,13 @@ import fakeredis
 import httpx
 import pytest
 
-from app.api.limits import UPSTREAM_MISS, current_client_ip, hit
+from app.api.limits import (
+    UPSTREAM_MISS,
+    current_client_ip,
+    exempt_upstream_misses,
+    hit,
+    upstream_miss_exempt,
+)
 from app.coingecko.cache import cache_key, cached_fetch
 from app.coingecko.errors import UpstreamBadRequest, UpstreamUnavailable
 from app.coingecko.policies import POLICIES
@@ -267,3 +273,56 @@ async def test_quota_exceeded_serves_stale_when_available(
     finally:
         current_client_ip.reset(token)
     assert r.stale and r.data == 1
+
+
+async def miss_count(redis: fakeredis.FakeAsyncRedis, ip: str) -> int:
+    keys = await redis.keys(f"rl:{UPSTREAM_MISS.name}:{ip}:*")
+    values = await redis.mget(keys) if keys else []
+    return sum(int(v or 0) for v in values)
+
+
+async def test_exempt_misses_not_charged_to_ip(redis: fakeredis.FakeAsyncRedis) -> None:
+    calls: list[int] = []
+    ip_token = current_client_ip.set("203.0.113.7")
+    try:
+        with exempt_upstream_misses(True):
+            assert upstream_miss_exempt.get() is True
+            for i in range(2 * UPSTREAM_MISS.limit):
+                await cached_fetch(
+                    redis, "search", {"i": i}, fetcher_of(i, calls), priority="interactive"
+                )
+        assert await miss_count(redis, "203.0.113.7") == 0
+        # the flag is gone once the block exits: the next miss is charged again
+        assert upstream_miss_exempt.get() is False
+        await cached_fetch(redis, "search", {"i": -1}, fetcher_of(0, calls), priority="interactive")
+        assert await miss_count(redis, "203.0.113.7") == 1
+    finally:
+        current_client_ip.reset(ip_token)
+    assert len(calls) == 2 * UPSTREAM_MISS.limit + 1
+
+
+async def test_exempt_flag_reset_on_error() -> None:
+    with pytest.raises(RuntimeError), exempt_upstream_misses(True):
+        raise RuntimeError("boom")
+    assert upstream_miss_exempt.get() is False
+    with exempt_upstream_misses(False):
+        assert upstream_miss_exempt.get() is False
+
+
+@pytest.mark.parametrize("name", ["onchain_token", "onchain_token_pools", "onchain_pool"])
+async def test_onchain_token_data_served_stale_for_two_hours(
+    redis: fakeredis.FakeAsyncRedis, name: str
+) -> None:
+    """On-chain token and pool data keep a 60 s fresh TTL but a 2 h stale window, so a token
+    page degrades to stale values instead of 'unavailable' when the upstream refuses."""
+    assert (POLICIES[name].fresh_ttl, POLICIES[name].max_stale) == (60, 2 * 3600)
+    clock = Clock()
+    await cached_fetch(redis, name, {"m": "x"}, fetcher_of(1, []), clock=clock)
+    assert await redis.ttl(cache_key(name, {"m": "x"})) == 2 * 3600
+
+    async def refused() -> Any:
+        raise UpstreamBudgetExceeded("budget")
+
+    clock.now += timedelta(minutes=90)
+    r = await cached_fetch(redis, name, {"m": "x"}, refused, clock=clock, priority="interactive")
+    assert r.stale and r.data == 1 and r.as_of == T0

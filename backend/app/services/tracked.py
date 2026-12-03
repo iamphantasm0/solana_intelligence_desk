@@ -80,6 +80,13 @@ async def load_tokens(session: AsyncSession, set_name: SetName) -> list[Token]:
     return list((await session.execute(stmt)).scalars().all())
 
 
+async def is_tracked(session: AsyncSession, mint: str) -> bool:
+    """Whether ``mint`` is in the core or watch set. One primary-key lookup; the row stays in
+    the session's identity map, so the route's later ``resolve_mint`` reuses it without a query."""
+    token = await session.get(Token, mint)
+    return token is not None and token.tracking in (TokenTracking.core, TokenTracking.watch)
+
+
 async def count_tracked(session: AsyncSession) -> tuple[int, int]:
     rows = (
         await session.execute(

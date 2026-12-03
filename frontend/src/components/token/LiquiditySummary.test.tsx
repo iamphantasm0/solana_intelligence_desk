@@ -19,6 +19,22 @@ describe("LiquiditySummary", () => {
     expect(screen.getByRole("link", { name: /JUP \/ SOL/ })).toHaveAttribute("href", "/pool/PoolAddr");
   });
 
+  it("shows liquidity and reserves as compact dollars", () => {
+    render(
+      <LiquiditySummary
+        liquidity={{
+          total_usd: 371_081.89,
+          pool_count: 20,
+          top_pool_share: 0.331,
+          top_pool: { address: "PoolAddr", name: "STRK / USDC", dex: "meteora", reserve_usd: 122_925.34 },
+        }}
+      />,
+    );
+    expect(screen.getByText("$371K")).toBeInTheDocument();
+    expect(screen.getByText("$123K")).toBeInTheDocument();
+    expect(screen.queryByText("$371,081.89")).toBeNull();
+  });
+
   it("shows dashes for the base asset", () => {
     render(<LiquiditySummary liquidity={null} isBaseAsset />);
     expect(screen.getAllByText("Not meaningful for SOL, the base asset of most pools").length).toBeGreaterThan(0);

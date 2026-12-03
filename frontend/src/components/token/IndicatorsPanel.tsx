@@ -6,7 +6,7 @@ import { cardClass } from "@/components/ui/Card";
 import { SectionHeader } from "@/components/ui/Headings";
 import { SegBar, SegLegend } from "@/components/ui/viz";
 import type { Metric, TokenDetail } from "@/lib/api/types";
-import { DASH, formatDex, formatRatio, formatShare, formatUsd, formatVsMedian } from "@/lib/format";
+import { DASH, formatDex, formatRatio, formatShare, formatUsdCompact, formatVsMedian } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import { VolumeDays } from "./VolumeDays";
 
@@ -39,7 +39,7 @@ const DEFS: Def[] = [
         text: (
           <>
             <span>{formatVsMedian(v)}</span>
-            {median != null && `: ${formatUsd(vol)} in the last 24h against a ${formatUsd(median)} median day.`}
+            {median != null && `: ${formatUsdCompact(vol)} in the last 24h against a ${formatUsdCompact(median)} median day.`}
           </>
         ),
         viz:
@@ -67,7 +67,7 @@ const DEFS: Def[] = [
           vol != null && liq != null ? (
             <>
               <SegBar
-                label={`Volume ${formatUsd(vol)} against liquidity ${formatUsd(liq)}`}
+                label={`Volume ${formatUsdCompact(vol)} against liquidity ${formatUsdCompact(liq)}`}
                 parts={[
                   { value: vol, tone: "series", label: "Volume" },
                   { value: liq, tone: "dim", label: "Liquidity" },
@@ -76,12 +76,12 @@ const DEFS: Def[] = [
               <SegLegend
                 left={
                   <>
-                    Volume <b>{formatUsd(vol)}</b>
+                    Volume <b>{formatUsdCompact(vol)}</b>
                   </>
                 }
                 right={
                   <>
-                    Liquidity <b>{formatUsd(liq)}</b>
+                    Liquidity <b>{formatUsdCompact(liq)}</b>
                   </>
                 }
               />
@@ -96,8 +96,11 @@ const DEFS: Def[] = [
     read: (v, _m, d) => {
       const top = d.liquidity?.top_pool;
       const others = Math.max(0, (d.liquidity?.pool_count ?? 1) - 1);
+      // The backend's figure, so this card and "The read" quote one number: the top pool's 24h
+      // volume over the token's DEX volume across all pools. The fallback is the same formula.
       const volShare =
-        top?.volume_24h_usd != null && d.onchain?.volume_24h_usd ? Math.min(1, top.volume_24h_usd / d.onchain.volume_24h_usd) : null;
+        d.context?.top_pool_volume_share ??
+        (top?.volume_24h_usd != null && d.onchain?.volume_24h_usd ? Math.min(1, top.volume_24h_usd / d.onchain.volume_24h_usd) : null);
       const otherLabel = `other ${others} ${others === 1 ? "pool" : "pools"}`;
       return {
         value: formatShare(v),

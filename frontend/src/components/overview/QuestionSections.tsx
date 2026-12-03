@@ -8,15 +8,15 @@ import { Flag } from "@/components/ui/Flag";
 import { QuestionHeader } from "@/components/ui/Headings";
 import { SegBar } from "@/components/ui/viz";
 import type { MoneyInsight, PoolsInsight, UnusualInsight } from "@/lib/api/types";
-import { DASH, formatCompact, formatDex, formatPct, formatRatio, formatShare, formatUsd } from "@/lib/format";
+import { DASH, formatDex, formatPct, formatRatio, formatShare, formatUsdCompact } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
 const pct = (n: number | null | undefined) => formatPct(n, { sign: true, digits: 1 });
 const chg = (n: number | null | undefined) => (
   <span className={n == null ? "" : n > 0 ? "text-up" : n < 0 ? "text-down" : ""}>{pct(n)}</span>
 );
-/** Compact dollars for table cells: "$584.7K", "$11.52M". */
-const usd = (n: number | null | undefined) => (!n ? DASH : n >= 1000 ? `$${formatCompact(n)}` : formatUsd(n));
+/** Compact dollars for table cells: "$585K", "$11.52M"; zero or missing is a dash. */
+const usd = (n: number | null | undefined) => (!n ? DASH : formatUsdCompact(n));
 
 /** Inline bar after a number, scaled to the column's largest value. */
 const Bar = ({ frac, max }: { frac: number; max: number }) => (

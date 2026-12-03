@@ -68,6 +68,41 @@ describe("TokenHeader", () => {
   });
 });
 
+describe("TokenHeader categories", () => {
+  const many = Array.from({ length: 25 }, (_, i) => `Category ${i + 1}`);
+  const withCategories = (categories: string[]): TokenDetail => {
+    const d = detail([]);
+    return { ...d, meta: { ...d.meta, categories } };
+  };
+
+  it("shows the first five chips and a toggle for the rest", () => {
+    render(<TokenHeader detail={withCategories(many)} />);
+    const list = screen.getByRole("list", { name: "Categories" });
+    expect(list.querySelectorAll("li")).toHaveLength(5);
+    expect(screen.getByText("Category 5")).toBeInTheDocument();
+    expect(screen.queryByText("Category 6")).toBeNull();
+    const toggle = screen.getByRole("button", { name: "+20 more" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(toggle).toHaveAttribute("aria-controls", list.id);
+
+    fireEvent.click(toggle);
+    expect(list.querySelectorAll("li")).toHaveLength(25);
+    expect(screen.getByText("Category 25")).toBeInTheDocument();
+    const less = screen.getByRole("button", { name: "Show fewer" });
+    expect(less).toHaveAttribute("aria-expanded", "true");
+
+    fireEvent.click(less);
+    expect(list.querySelectorAll("li")).toHaveLength(5);
+    expect(screen.getByRole("button", { name: "+20 more" })).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("has no toggle at five categories or fewer", () => {
+    render(<TokenHeader detail={withCategories(many.slice(0, 5))} />);
+    expect(screen.getByRole("list", { name: "Categories" }).querySelectorAll("li")).toHaveLength(5);
+    expect(screen.queryByRole("button", { name: /more/ })).toBeNull();
+  });
+});
+
 describe("TheRead", () => {
   it("lists the read with Fact and Analysis chips", () => {
     render(

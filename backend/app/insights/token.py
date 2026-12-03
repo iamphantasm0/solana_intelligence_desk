@@ -13,7 +13,6 @@ from app.domain.schemas import (
     MarketQuote,
     Metric,
     OnchainStats,
-    PoolRow,
     Statement,
     TokenContext,
     TokenRow,
@@ -78,24 +77,48 @@ def change_line(value: float | None, others: Sequence[float]) -> ContextLine | N
     n = len(others)
     above = sum(1 for v in others if v > value)
     below = sum(1 for v in others if v < value)
+    # Beyond every other token (strictly): "more than 57 of 57" reads as a count, not a rank.
+    every = f"any other tracked token ({n} {r.plural(n, 'other', 'others')})"
     if value < 0:
-        text = f"Fell more than {above} of {n} other {_tokens(n)}"
+        if above == n:
+            text = f"Fell more than {every}"
+        elif below == n:
+            text = f"Fell less than {every}"
+        else:
+            text = f"Fell more than {above} of {n} other {_tokens(n)}"
     elif value > 0:
-        text = f"Rose more than {below} of {n} other {_tokens(n)}"
+        if below == n:
+            text = f"Rose more than {every}"
+        elif above == n:
+            text = f"Rose less than {every}"
+        else:
+            text = f"Rose more than {below} of {n} other {_tokens(n)}"
     else:
         text = f"Unchanged, while {above} of {n} other {_tokens(n)} rose"
     return ContextLine(text=text, rank=above + 1, of=n + 1)
 
 
 def rank_line(
-    value: float | None, others: Sequence[float], template: Callable[[str, int], str]
+    value: float | None,
+    others: Sequence[float],
+    template: Callable[[str, int], str],
+    *,
+    first: str,
+    last: str,
 ) -> ContextLine | None:
-    """Rank of ``value`` (largest first) among ``others`` plus the token itself."""
+    """Rank of ``value`` (largest first) among ``others`` plus the token itself. At either end
+    ``first``/``last`` replace the ordinal ("Largest of 61", not "1st largest of 61")."""
     if value is None or not others:
         return None
     rank = sum(1 for v in others if v > value) + 1
     of = len(others) + 1
-    return ContextLine(text=template(r.ordinal(rank), of), rank=rank, of=of)
+    if rank == 1:
+        text = f"{first} of {of} {_tokens(of)}"
+    elif rank == of:
+        text = f"{last} of {of} {_tokens(of)}"
+    else:
+        text = template(r.ordinal(rank), of)
+    return ContextLine(text=text, rank=rank, of=of)
 
 
 def _values(rows: Sequence[TokenRow], get: Callable[[TokenRow], float | None]) -> list[float]:
@@ -111,16 +134,17 @@ def _dex_volume(row: TokenRow) -> float | None:
 
 
 def top_pool_volume_share(
-    liquidity: LiquiditySummary | None, pools: Sequence[PoolRow] | None
+    liquidity: LiquiditySummary | None, onchain: OnchainStats | None
 ) -> float | None:
-    """The top pool (by reserves) as a share of the pools list's summed 24h volume."""
-    if liquidity is None or liquidity.top_pool is None or not pools:
+    """The top pool's (by reserves) 24h volume as a share of the token's DEX volume across all
+    pools, capped at 1: the figure the Top pool share card shows. Not the pools list's summed
+    volume, which leaves out the long tail of pools and so overstates the share."""
+    if liquidity is None or liquidity.top_pool is None or onchain is None:
         return None
-    top = r.ok(liquidity.top_pool.volume_24h_usd)
-    total = sum(v for v in (r.ok(p.volume_24h_usd) for p in pools) if v is not None)
-    if top is None or total <= 0:
+    top, total = r.ok(liquidity.top_pool.volume_24h_usd), r.ok(onchain.volume_24h_usd)
+    if top is None or total is None or total <= 0:
         return None
-    return top / total
+    return min(1.0, top / total)
 
 
 def dex_volume_share(market: MarketQuote | None, onchain: OnchainStats | None) -> float | None:
@@ -139,7 +163,6 @@ def token_context(
     market: MarketQuote | None,
     onchain: OnchainStats | None,
     liquidity: LiquiditySummary | None,
-    pools: Sequence[PoolRow] | None,
     core_rows: Sequence[TokenRow],
     sol_mint: str,
     base_asset: bool = False,
@@ -149,7 +172,7 @@ def token_context(
     ctx = TokenContext(
         sol_change_24h_pct=r.ok(sol_market.change_24h_pct) if sol_market else None,
         sol_change_7d_pct=r.ok(sol_market.change_7d_pct) if sol_market else None,
-        top_pool_volume_share=None if base_asset else top_pool_volume_share(liquidity, pools),
+        top_pool_volume_share=None if base_asset else top_pool_volume_share(liquidity, onchain),
         dex_volume_share=None if base_asset else dex_volume_share(market, onchain),
     )
     if not any(row.mint == mint for row in core_rows):
@@ -171,17 +194,23 @@ def token_context(
         r.ok(m.market_cap_usd) if m else None,
         _values(others, _m("market_cap_usd")),
         lambda o, n: f"{o} largest of {n} {_tokens(n)}",
+        first="Largest",
+        last="Smallest",
     )
     ctx.volume_24h = rank_line(
         r.ok(m.volume_24h_usd) if m else None,
         _values(others, _m("volume_24h_usd")),
         lambda o, n: f"{o} most traded of {n} {_tokens(n)}",
+        first="Most traded",
+        last="Least traded",
     )
     if not base_asset:
         ctx.dex_volume_24h = rank_line(
             r.ok(onchain.volume_24h_usd) if onchain else None,
             _values(others, _dex_volume),
             lambda o, n: f"{o} by DEX volume of {n} {_tokens(n)}",
+            first="Highest DEX volume",
+            last="Lowest DEX volume",
         )
     return ctx
 

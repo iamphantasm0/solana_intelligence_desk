@@ -2,7 +2,8 @@
 
 import ipaddress
 import time
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterator
+from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import Annotated, Literal
@@ -34,6 +35,22 @@ UPSTREAM_MISS = RateLimit("upstream_miss", 20, 60, "ip")
 # The caller's IP for the current request, set by the READ dependency so the CoinGecko layer
 # can charge upstream misses to the right client without threading it through every call.
 current_client_ip: ContextVar[str | None] = ContextVar("current_client_ip", default=None)
+
+# True while a token route serves a tracked (core or watch) mint: its upstream misses are not
+# charged to the caller's IP. Only the per-IP charge is skipped; the global interactive budget
+# (BudgetGuard) still applies. Set it only through ``exempt_upstream_misses``.
+upstream_miss_exempt: ContextVar[bool] = ContextVar("upstream_miss_exempt", default=False)
+
+
+@contextmanager
+def exempt_upstream_misses(exempt: bool) -> Iterator[None]:
+    """Set ``upstream_miss_exempt`` for the block and always restore the previous value, so the
+    flag cannot outlive the request that set it."""
+    token = upstream_miss_exempt.set(exempt)
+    try:
+        yield
+    finally:
+        upstream_miss_exempt.reset(token)
 
 
 class RateLimitExceeded(Exception):  # noqa: N818

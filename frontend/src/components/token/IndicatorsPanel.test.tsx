@@ -1,6 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import type { Metric } from "@/lib/api/types";
+import type { Metric, TokenDetail } from "@/lib/api/types";
 import { IndicatorsPanel } from "./IndicatorsPanel";
 
 const full: Record<string, Metric> = {
@@ -58,6 +58,41 @@ describe("IndicatorsPanel", () => {
       const link = document.querySelector(`a[href="/methodology#${id}"]`);
       expect(link).not.toBeNull();
     }
+  });
+
+  it("quotes the backend's top pool share of DEX volume, the figure the read uses", () => {
+    const detail = {
+      onchain: { volume_24h_usd: 12_640_000 },
+      liquidity: { total_usd: 371_081.89, pool_count: 20, top_pool_share: 0.331, top_pool: { address: "p", name: "STRK / USDC", dex: "meteora", volume_24h_usd: 5_010_000 } },
+      context: { tracked: false, top_pool_volume_share: 0.4 },
+    } as Partial<TokenDetail>;
+    render(<IndicatorsPanel indicators={full} detail={detail} />);
+    const card = row("Top pool share");
+    expect(card).toHaveTextContent("STRK / USDC on Meteora holds the largest slice of liquidity and 40.0% of DEX volume.");
+  });
+
+  it("falls back to the top pool over all DEX volume without a backend share", () => {
+    const detail = {
+      onchain: { volume_24h_usd: 12_640_000 },
+      liquidity: { total_usd: 371_081.89, pool_count: 20, top_pool_share: 0.331, top_pool: { address: "p", name: "STRK / USDC", dex: "meteora", volume_24h_usd: 5_010_000 } },
+    } as Partial<TokenDetail>;
+    render(<IndicatorsPanel indicators={full} detail={detail} />);
+    expect(row("Top pool share")).toHaveTextContent("and 39.6% of DEX volume.");
+  });
+
+  it("shows liquidity and volume as compact dollars", () => {
+    const detail = {
+      market: { coingecko_id: "x", volume_24h_usd: 1_359_000 },
+      onchain: { volume_24h_usd: 452_100 },
+      liquidity: { total_usd: 371_081.89, pool_count: 20, top_pool_share: 0.331 },
+    } as Partial<TokenDetail>;
+    render(<IndicatorsPanel indicators={{ ...full, volume_vs_median: { value: 0.5, source: "coingecko_aggregate" } }} detail={detail} />);
+    // $1,359,000 over 1.5 gives a $906,000 median day
+    expect(row("Volume vs median")).toHaveTextContent("$1.36M in the last 24h against a $906K median day.");
+    const dex = row("DEX volume to liquidity");
+    expect(within(dex).getByText("$452K")).toBeInTheDocument();
+    expect(within(dex).getByText("$371K")).toBeInTheDocument();
+    expect(dex).not.toHaveTextContent("$371,081.89");
   });
 
   it("copes with an empty indicators object", () => {

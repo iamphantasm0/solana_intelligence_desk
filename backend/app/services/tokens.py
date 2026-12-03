@@ -271,7 +271,6 @@ async def get_token_detail(
         market=market,
         onchain=onchain,
         liquidity=liquidity,
-        pools=pools,
         core_rows=core_rows,
         sol_mint=WSOL_MINT,
         base_asset=base_asset,
