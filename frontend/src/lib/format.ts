@@ -63,6 +63,21 @@ export function formatUsd(n: Maybe, opts: { compact?: boolean } = {}): string {
   return `${sign}$${abs.toFixed(decimals)}`;
 }
 
+const usdShortFmt = new Intl.NumberFormat("en-US", { notation: "compact", maximumSignificantDigits: 3 });
+
+/**
+ * Currency for dense tables: 3 significant figures from $1,000 up ($453K, $12.3K, $1.23M),
+ * otherwise the same as formatUsd.
+ */
+export function formatUsdCompact(n: Maybe): string {
+  if (!isValid(n)) return DASH;
+  const abs = Math.abs(n);
+  if (abs < 1000) return formatUsd(n);
+  if (abs >= 1e6) return formatUsd(n);
+  const body = usdShortFmt.format(abs);
+  return `${n < 0 ? "-" : ""}$${body}`;
+}
+
 /** Input is already a percentage (12.34 means 12.34%). */
 export function formatPct(n: Maybe, opts: { sign?: boolean; digits?: number } = {}): string {
   if (!isValid(n)) return DASH;

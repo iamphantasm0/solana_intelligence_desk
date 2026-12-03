@@ -4,7 +4,7 @@ import { DataTable, type Column } from "@/components/data/DataTable";
 import { MetricValue } from "@/components/data/MetricValue";
 import { Card } from "@/components/ui/Card";
 import type { PoolRow } from "@/lib/api/types";
-import { DASH, formatDex, formatNumber, formatUsd } from "@/lib/format";
+import { DASH, formatDex, formatNumber, formatUsd, formatUsdCompact } from "@/lib/format";
 
 const opened = (iso: string | null | undefined) => {
   if (!iso) return DASH;
@@ -26,8 +26,8 @@ const columns: Column<PoolRow>[] = [
       </>
     ),
   },
-  { key: "reserve", header: "Liquidity", numeric: true, cell: (p) => <MetricValue value={p.reserve_usd} format={formatUsd} /> },
-  { key: "vol", header: "24h volume", numeric: true, cell: (p) => <MetricValue value={p.volume_24h_usd} format={formatUsd} /> },
+  { key: "reserve", header: "Liquidity", numeric: true, cell: (p) => <MetricValue value={p.reserve_usd} format={formatUsdCompact} /> },
+  { key: "vol", header: "24h volume", numeric: true, cell: (p) => <MetricValue value={p.volume_24h_usd} format={formatUsdCompact} /> },
   { key: "price", header: "Price", numeric: true, cell: (p) => <MetricValue value={p.price_usd} format={formatUsd} /> },
   { key: "buys", header: "Buys", numeric: true, cell: (p) => count(p.buys_24h) },
   { key: "sells", header: "Sells", numeric: true, cell: (p) => count(p.sells_24h) },

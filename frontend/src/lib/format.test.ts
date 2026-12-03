@@ -9,6 +9,7 @@ import {
   formatRelativeTime,
   formatShare,
   formatUsd,
+  formatUsdCompact,
   formatVsMedian,
   shortAddress,
 } from "./format";
@@ -29,6 +30,17 @@ describe("format", () => {
     expect(formatUsd(1234.5)).toBe("$1,234.50");
     expect(formatUsd(0)).toBe("$0.00");
     expect(formatUsd(-2500)).toBe("-$2,500.00");
+  });
+
+  it("formats USD compactly for tables", () => {
+    expect(formatUsdCompact(452835.78)).toBe("$453K");
+    expect(formatUsdCompact(12345)).toBe("$12.3K");
+    expect(formatUsdCompact(999_600)).toBe("$1M");
+    expect(formatUsdCompact(1234567)).toBe("$1.23M");
+    expect(formatUsdCompact(4_560_000_000)).toBe("$4.56B");
+    expect(formatUsdCompact(512.34)).toBe("$512.34");
+    expect(formatUsdCompact(-2500)).toBe("-$2.5K");
+    expect(formatUsdCompact(null)).toBe("—");
   });
 
   it("keeps significant digits for small prices", () => {
