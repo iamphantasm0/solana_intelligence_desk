@@ -95,7 +95,6 @@ def jup_context(
         market=JUP_MARKET,
         onchain=JUP_ONCHAIN,
         liquidity=liquidity_summary(ps),
-        pools=ps,
         core_rows=core() if rows is None else rows,
         sol_mint=WSOL,
     )
@@ -114,7 +113,8 @@ def jup_read(ctx: TokenContext, ps: list[PoolRow] | None = None) -> list[Stateme
 def test_read_listed_token_exact() -> None:
     ctx = jup_context()
     assert ctx.sol_change_24h_pct == -8.4 and ctx.sol_change_7d_pct == -0.9
-    assert ctx.top_pool_volume_share == pytest.approx(1e6 / (1e6 + 5e5 + 1e6 / 3))
+    # The top pool's 24h volume over the token's DEX volume across all pools.
+    assert ctx.top_pool_volume_share == pytest.approx(1e6 / 3.5e6)
     assert ctx.dex_volume_share == pytest.approx(3.5e6 / 38.1e6)
     read = jup_read(ctx)
     assert [(s.kind, s.text) for s in read] == [
@@ -129,8 +129,8 @@ def test_read_listed_token_exact() -> None:
         ),
         (
             "analysis",
-            "46% of on-chain liquidity sits in one pool, JUP / SOL 0 on Raydium, and a similar "
-            "55% of DEX volume.",
+            "46% of on-chain liquidity sits in one pool, JUP / SOL 0 on Raydium, but it handled "
+            "only 29% of DEX volume, so trading is spread across pools.",
         ),
         (
             "analysis",
@@ -161,6 +161,60 @@ def test_context_ranks_exclude_stablecoins() -> None:
     assert ctx.dex_volume_24h.text == "3rd by DEX volume of 4 tracked tokens"  # BBB has no DEX data
 
 
+def strk_pools() -> list[PoolRow]:
+    """STRK on 3 Dec: the top pool did $5.01M of the token's $12.64M DEX volume, while the
+    listed pools summed only $10.2M (most of the long tail is not in the list)."""
+    vols = [5.01e6, 2.6e6, 1.5e6, 1.1e6]
+    reserves = [122_925.34, 100e3, 80e3, 68_156.55]
+    return [
+        PoolRow(address=f"s{i}", name="STRK / USDC", dex="meteora", reserve_usd=r, volume_24h_usd=v)
+        for i, (r, v) in enumerate(zip(reserves, vols, strict=True))
+    ]
+
+
+def test_read_and_indicator_card_quote_one_top_pool_volume_share() -> None:
+    """The read's "N% of DEX volume" and the Top pool share card use one figure: the top pool's
+    24h volume over the token's DEX volume across all pools (the card's own definition), not
+    over the pools list's summed volume (which gave 49% against the card's 39.6%)."""
+    ps = strk_pools()
+    onchain = OnchainStats(volume_24h_usd=12.64e6)
+    liquidity = liquidity_summary(ps)
+    ctx = token_context(
+        mint=mint(7),
+        market=None,
+        onchain=onchain,
+        liquidity=liquidity,
+        core_rows=[],
+        sol_mint=WSOL,
+    )
+    assert liquidity.top_pool is not None
+    card = min(1.0, (liquidity.top_pool.volume_24h_usd or 0) / 12.64e6)  # IndicatorsPanel
+    assert ctx.top_pool_volume_share == pytest.approx(card)
+    assert ctx.top_pool_volume_share == pytest.approx(0.396, abs=5e-4)
+    read = token_read(symbol="STRK", market=None, indicators={}, liquidity=liquidity, context=ctx)
+    assert read[0].text == (
+        "33% of on-chain liquidity sits in one pool, STRK / USDC on Meteora, and a similar "
+        "40% of DEX volume."
+    )
+
+
+def test_top_pool_volume_share_is_capped_and_needs_dex_volume() -> None:
+    ps = strk_pools()
+
+    def share(dex: float | None) -> float | None:
+        return token_context(
+            mint=mint(7),
+            market=None,
+            onchain=OnchainStats(volume_24h_usd=dex),
+            liquidity=liquidity_summary(ps),
+            core_rows=[],
+            sol_mint=WSOL,
+        ).top_pool_volume_share
+
+    assert share(4e6) == 1.0  # sources disagree: never above 100%
+    assert share(0.0) is None and share(None) is None
+
+
 def test_change_line_directions() -> None:
     others = [-3.0, 0.0, 2.0, 5.0]
     up = change_line(2.5, others)
@@ -169,9 +223,65 @@ def test_change_line_directions() -> None:
     flat = change_line(0.0, others)
     assert flat is not None and flat.text == "Unchanged, while 2 of 4 other tracked tokens rose"
     one = change_line(-1.0, [2.0])
-    assert one is not None and one.text == "Fell more than 1 of 1 other tracked token"
+    assert one is not None and one.text == "Fell more than any other tracked token (1 other)"
     assert change_line(None, others) is None
     assert change_line(1.0, []) is None
+
+
+@pytest.mark.parametrize(
+    ("value", "others", "text", "rank"),
+    [
+        (9.0, [1.0, 2.0, 3.0], "Rose more than any other tracked token (3 others)", 1),
+        (9.0, [1.0], "Rose more than any other tracked token (1 other)", 1),
+        (-9.0, [-1.0, 2.0, 3.0], "Fell more than any other tracked token (3 others)", 4),
+        (0.5, [1.0, 2.0, 3.0], "Rose less than any other tracked token (3 others)", 4),
+        (-0.5, [-1.0, -2.0, -3.0], "Fell less than any other tracked token (3 others)", 1),
+        # ties keep the counted wording: "any other" would not be true
+        (3.0, [1.0, 3.0], "Rose more than 1 of 2 other tracked tokens", 1),
+    ],
+)
+def test_change_line_extremes(value: float, others: list[float], text: str, rank: int) -> None:
+    line = change_line(value, others)
+    assert line is not None and line.text == text and line.rank == rank
+
+
+@pytest.mark.parametrize(
+    ("value", "first", "last", "middle"),
+    [
+        ("market_cap_usd", "Largest of 3 tracked tokens", "Smallest of 3 tracked tokens",
+         "2nd largest of 3 tracked tokens"),
+        ("volume_24h_usd", "Most traded of 3 tracked tokens", "Least traded of 3 tracked tokens",
+         "2nd most traded of 3 tracked tokens"),
+        ("dex", "Highest DEX volume of 3 tracked tokens", "Lowest DEX volume of 3 tracked tokens",
+         "2nd by DEX volume of 3 tracked tokens"),
+    ],
+)  # fmt: skip
+def test_rank_lines_at_first_and_last(value: str, first: str, last: str, middle: str) -> None:
+    rows = [
+        core_row(WSOL, "SOL", -1.0, mcap=100.0, vol=100.0, dex=100.0),
+        core_row(mint(1), "AAA", -1.0, mcap=50.0, vol=50.0, dex=50.0),
+        core_row(JUP, "JUP", -1.0),
+    ]
+
+    def line(x: float) -> str | None:
+        ctx = token_context(
+            mint=JUP,
+            market=quote(-1.0, None, mcap=x, vol=x),
+            onchain=OnchainStats(volume_24h_usd=x),
+            liquidity=None,
+            core_rows=rows,
+            sol_mint=WSOL,
+        )
+        got = {
+            "market_cap_usd": ctx.market_cap,
+            "volume_24h_usd": ctx.volume_24h,
+            "dex": ctx.dex_volume_24h,
+        }[value]
+        return got.text if got is not None else None
+
+    assert line(200.0) == first
+    assert line(10.0) == last
+    assert line(75.0) == middle
 
 
 def test_untracked_token_has_null_context_lines() -> None:
@@ -210,7 +320,6 @@ def test_sol_page_has_no_comparison_liquidity_or_dex_share() -> None:
         market=sol_market,
         onchain=OnchainStats(volume_24h_usd=1e9),
         liquidity=None,
-        pools=None,
         core_rows=core(),
         sol_mint=WSOL,
         base_asset=True,
@@ -237,7 +346,6 @@ def test_onchain_only_token_and_zero_pools() -> None:
         market=None,
         onchain=onchain,
         liquidity=liquidity_summary(pools()),
-        pools=pools(),
         core_rows=core(),
         sol_mint=WSOL,
     )
@@ -254,7 +362,6 @@ def test_onchain_only_token_and_zero_pools() -> None:
         market=None,
         onchain=None,
         liquidity=None,
-        pools=[],
         core_rows=[],
         sol_mint=WSOL,
     )
@@ -269,7 +376,6 @@ def test_null_market_values() -> None:
         market=market,
         onchain=None,
         liquidity=None,
-        pools=None,
         core_rows=core(),
         sol_mint=WSOL,
     )

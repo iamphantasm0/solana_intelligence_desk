@@ -355,7 +355,8 @@ export default function MethodologyPage() {
             </li>
             <li>
               <strong className="text-fg">Top pool</strong> (analysis): the top pool&apos;s share of
-              liquidity against its share of DEX volume, more than 10 points apart or similar.
+              liquidity against its share of DEX volume (its 24h volume over the token&apos;s DEX volume
+              across all pools, the figure the Top pool share card shows), more than 10 points apart or similar.
             </li>
             <li>
               <strong className="text-fg">DEX share</strong> (analysis): Solana DEX volume over
@@ -366,7 +367,9 @@ export default function MethodologyPage() {
           <p className={P}>
             The lines under the big figures rank the token among the other tracked tokens, stable-value tokens left out
             (&quot;Fell more than 55 of 62 other tracked tokens&quot;, &quot;9th largest of 66 tracked
-            tokens&quot;). Tokens outside the tracked set have no rank lines.
+            tokens&quot;). At either end the count gives way to plain words (&quot;Rose more than any other
+            tracked token (57 others)&quot;, &quot;Largest of 61 tracked tokens&quot;). Tokens outside the tracked set
+            have no rank lines.
           </p>
 
           <h3 className={H3}>Reports</h3>
