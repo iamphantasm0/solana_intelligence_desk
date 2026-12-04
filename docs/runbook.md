@@ -148,6 +148,8 @@ cd backend && uv run python scripts/run_job.py refresh_core_market refresh_core_
 
 Jobs: `refresh_token_registry`, `refresh_watch_set`, `refresh_core_market`, `refresh_core_onchain`, `refresh_watch_rows`.
 
+Scheduled budget: `CG_SCHEDULED_MONTHLY_CAP` (30000) covers the core set plus the watch set. `WATCH_REFRESH_CAP` (default 10, set in `/opt/sid/.env`) is the number of watchlisted non-core tokens refreshed on a schedule. Each watch-set slot costs about 5 scheduled calls a day, so raising the cap needs budget headroom (see `docs/capability-matrix.md` section 4).
+
 Quality gates (these replace CI; run before merging):
 
 ```bash

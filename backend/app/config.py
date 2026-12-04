@@ -30,7 +30,7 @@ class Settings(BaseSettings):
     JUPITER_BASE_URL: str = "https://api.jup.ag"
     JUPITER_RATE_LIMIT_PER_MIN: int = 50  # free key: 1 req/s, with headroom
     CORE_SET_SIZE: int = 100
-    WATCH_REFRESH_CAP: int = 50
+    WATCH_REFRESH_CAP: int = 10
     DATABASE_URL: str = "postgresql+asyncpg://sid:sid@localhost:5432/sid"
     REDIS_URL: str = "redis://localhost:6379/0"
     PUBLIC_BASE_URL: str = "http://localhost:3000"

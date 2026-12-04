@@ -53,7 +53,7 @@ class UniverseCapExceeded(RuntimeError):
 def assert_universe_cap(
     core_count: int, watch_count: int, settings: Settings | None = None
 ) -> None:
-    """The scheduled universe is hard-capped at CORE_SET_SIZE + WATCH_REFRESH_CAP (150)."""
+    """The scheduled universe is hard-capped at CORE_SET_SIZE + WATCH_REFRESH_CAP (110 by default)."""
     s = settings or get_settings()
     cap = s.CORE_SET_SIZE + s.WATCH_REFRESH_CAP
     if core_count + watch_count > cap:
