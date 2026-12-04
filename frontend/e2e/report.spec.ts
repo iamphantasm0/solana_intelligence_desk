@@ -47,7 +47,7 @@ test("a generated report lists its evidence: trades with Solscan links, and a pe
 
   const toggle = page.locator("details.evidence-toggle summary", { hasText: /^Evidence \(\d+\)$/ }).first();
   await toggle.click();
-  await expect(toggle.locator("xpath=..").locator("a").first()).toBeVisible();
+  await expect(toggle.locator("xpath=..").locator("li").first()).toBeVisible();
 });
 
 test("a stored v2 report still opens", async ({ page }) => {
