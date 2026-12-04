@@ -119,13 +119,13 @@ def rate_limited(rl: RateLimit) -> Callable[..., Awaitable[None]]:
     async def dependency(request: Request, redis: Annotated[Redis, Depends(get_redis)]) -> None:
         ip = client_ip(request, get_settings())
         current_client_ip.set(ip)  # upstream misses of this request are charged to the caller
-        subject = ip
+        # The IP is always charged, so throwaway sessions on one IP stay bounded by the
+        # per-IP rate. A signed-in caller is charged to their user key as well.
+        await hit(redis, rl, ip)
         if rl.key == "user_or_ip":
-            # Signed in: the budget follows the user, not the (possibly shared) IP.
             user = await session_user_from_request(request, redis)
             if user is not None:
-                subject = f"user:{user.user_id}"
-        await hit(redis, rl, subject)
+                await hit(redis, rl, f"user:{user.user_id}")
 
     return dependency
 

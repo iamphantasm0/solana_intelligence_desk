@@ -171,15 +171,30 @@ async def test_user_or_ip_keys_on_session_user() -> None:
     alice = await create_session(redis, user_id=7, address="alice", ttl_s=60)
     bob = await create_session(redis, user_id=8, address="bob", ttl_s=60)
     async with AsyncClient(transport=ASGITransport(app=app), base_url="https://test") as c:
-        # Same IP, different signed-in users: separate budgets.
+        # A signed-in request is charged to the user AND to the IP ceiling.
         assert (await c.get("/x", headers={"Cookie": f"sid={alice}"})).status_code == 200
-        assert (await c.get("/x", headers={"Cookie": f"sid={bob}"})).status_code == 200
-        assert (await c.get("/x", headers={"Cookie": f"sid={alice}"})).status_code == 429
-        # Anonymous (or an unknown session id) falls back to the IP.
-        assert (await c.get("/x")).status_code == 200
-        assert (await c.get("/x", headers={"Cookie": "sid=unknown"})).status_code == 429
+        # Same IP: the shared IP bucket (limit 1) is already spent, so bob is refused too.
+        assert (await c.get("/x", headers={"Cookie": f"sid={bob}"})).status_code == 429
+        assert (await c.get("/x")).status_code == 429
     keys = sorted([k.decode().rsplit(":", 1)[0] async for k in redis.scan_iter("rl:u:*")])
-    assert keys == ["rl:u:127.0.0.1", "rl:u:user:7", "rl:u:user:8"]
+    assert keys == ["rl:u:127.0.0.1", "rl:u:user:7"]
+
+
+async def test_sessions_on_one_ip_cannot_exceed_the_per_ip_report_limit() -> None:
+    from app.auth.sessions import create_session
+
+    app, redis = _limited_app(REPORT_CREATE)
+    sessions = [
+        await create_session(redis, user_id=100 + i, address=f"w{i}", ttl_s=60) for i in range(12)
+    ]
+    codes = []
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="https://test") as c:
+        for sid in sessions:  # a fresh throwaway wallet each request, one IP
+            codes.append((await c.get("/x", headers={"Cookie": f"sid={sid}"})).status_code)
+        # Anonymous callers on the same IP share the same ceiling.
+        codes.append((await c.get("/x")).status_code)
+    assert codes.count(200) == REPORT_CREATE.limit
+    assert all(code == 429 for code in codes[REPORT_CREATE.limit :])
 
 
 async def test_ip_limits_ignore_the_session() -> None:
