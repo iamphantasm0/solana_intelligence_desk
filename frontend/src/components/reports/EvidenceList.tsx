@@ -2,7 +2,7 @@ import type { EvidenceItem } from "@/lib/api/types";
 import { formatUtc } from "@/lib/report-format";
 
 const GROUPS: { kind: EvidenceItem["kind"]; heading: string }[] = [
-  { kind: "trade", heading: "Trades" },
+  { kind: "trade", heading: "Trades (a sample of the largest in the window)" },
   { kind: "wallet", heading: "Wallets" },
   { kind: "pool", heading: "Pools" },
   { kind: "quote", heading: "Quotes" },

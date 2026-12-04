@@ -198,4 +198,17 @@ describe("Evidence", () => {
     expect(screen.getAllByText(/^Evidence \(/)).toHaveLength(1);
     expect(screen.getByText("Evidence (1)")).toBeInTheDocument();
   });
+
+  it("labels a Jupiter figure 'Quote by Jupiter' next to the sentence", () => {
+    render(
+      <ul>
+        <Statement
+          statement={{ kind: "fact", text: "Jupiter's quote implies about 2.0%.", refs: [], evidence: ["quote:10000"] }}
+        />
+        <Statement statement={{ kind: "fact", text: "Pool only.", refs: [], evidence: ["pool:p"] }} />
+      </ul>,
+    );
+    expect(screen.getAllByText(/Quote by Jupiter: an estimate, not a guaranteed fill/)).toHaveLength(1);
+    expect(screen.getByText("Jupiter's quote implies about 2.0%.").closest("li")).toHaveTextContent("Quote by Jupiter");
+  });
 });

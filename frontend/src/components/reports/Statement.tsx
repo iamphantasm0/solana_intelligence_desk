@@ -17,6 +17,7 @@ export function Statement({
   /** The report's evidence by id; a statement with ids in it gets an "Evidence (n)" toggle. */
   evidence?: Map<string, EvidenceItem>;
 }) {
+  const quoted = (statement.evidence ?? []).some((id) => id.startsWith("quote:"));
   const items = (statement.evidence ?? []).flatMap((id) => {
     const item = evidence?.get(id);
     return item ? [item] : [];
@@ -31,6 +32,12 @@ export function Statement({
     >
       <KindChip kind={statement.kind === "analysis" ? "analysis" : "fact"} />
       <span>{statement.text}</span>
+      {quoted && (
+        // Shown in print too: a Jupiter figure always carries its provenance.
+        <span data-testid="jupiter-label" className="text-[12.5px] text-muted">
+          Quote by Jupiter: an estimate, not a guaranteed fill
+        </span>
+      )}
       {items.length > 0 && (
         // Native <details>: works without JavaScript. Hidden in print, where the Evidence section
         // lists everything expanded.

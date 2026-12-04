@@ -39,6 +39,7 @@ test("a generated report lists its evidence: trades with Solscan links, and a pe
   await page.getByRole("button", { name: "Generate report" }).click();
   await page.waitForURL(/\/reports\/[a-z0-9-]+-\d{8}-[a-z0-9]{6}$/, { timeout: 30_000 });
 
+  await expect(page.getByTestId("jupiter-label").first()).toHaveText(/Quote by Jupiter/);
   const evidence = page.locator('[data-section="evidence"]');
   await expect(evidence.getByRole("heading", { name: "Evidence", level: 2 })).toBeVisible();
   const trade = evidence.locator('[data-evidence-group="trade"] a').first();
