@@ -605,7 +605,7 @@
         "type": "object"
       },
       "EvidenceItem": {
-        "description": "A thing a statement rests on. ``id`` is deterministic (``trade:<tx>``, ``wallet:<addr>``,\n``pool:<addr>``, ``quote:<size_usd>``, ``source:<key>``); ``ref`` is the tx hash, address,\npool address, quoted mint or URL it points at.",
+        "description": "A thing a statement rests on. ``id`` is deterministic: ``trade:<tx>``,\n``wallet:<addr>:holder`` or ``wallet:<addr>:trader`` (older reports: ``wallet:<addr>``),\n``pool:<addr>``, ``quote:<size_usd>``, ``source:<key>``. ``ref`` is the tx hash, address,\npool address, quoted mint or URL it points at.",
         "properties": {
           "id": {
             "title": "Id",

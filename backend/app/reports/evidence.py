@@ -61,9 +61,9 @@ class EvidenceBook:
     def wallet(
         self, address: str, label: str, at: datetime | None, src: str, role: str = ""
     ) -> str:
-        """One item per (address, role). The first role keeps the plain ``wallet:<addr>`` id (so
-        stored reports stay valid); the others get ``:<role>`` so each label matches the
-        statement that cites it, never another role's label."""
+        """One item per (address, role). With a role the id is ``wallet:<addr>:<role>`` (callers
+        pass ``holder`` or ``trader``), so each label matches the statement that cites it, never
+        another role's label. With no role the id is the plain ``wallet:<addr>`` (older reports)."""
         key = f"{address}:{role}" if role else address
         return self._add("wallet", key, label, address, at, src)
 

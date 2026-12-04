@@ -591,8 +591,9 @@ class ReportSection(BaseModel):
 
 
 class EvidenceItem(BaseModel):
-    """A thing a statement rests on. ``id`` is deterministic (``trade:<tx>``, ``wallet:<addr>``,
-    ``pool:<addr>``, ``quote:<size_usd>``, ``source:<key>``); ``ref`` is the tx hash, address,
+    """A thing a statement rests on. ``id`` is deterministic: ``trade:<tx>``,
+    ``wallet:<addr>:holder`` or ``wallet:<addr>:trader`` (older reports: ``wallet:<addr>``),
+    ``pool:<addr>``, ``quote:<size_usd>``, ``source:<key>``. ``ref`` is the tx hash, address,
     pool address, quoted mint or URL it points at."""
 
     id: str
