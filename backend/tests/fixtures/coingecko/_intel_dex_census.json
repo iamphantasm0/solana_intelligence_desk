@@ -1,0 +1,44 @@
+{
+ "raydium-clmm": {
+  "pools": 8,
+  "fee_populated": 0,
+  "fee_values": [],
+  "example_pool": "CEvMnd2b79GFzsxSvJntvBZyjwJvrEaXbEfUURkyHg4f",
+  "example_name": "BCH / USDT"
+ },
+ "orca": {
+  "pools": 12,
+  "fee_populated": 0,
+  "fee_values": [],
+  "example_pool": "C4Nnrur8ZDVsdX4Y3vwaCFJXCHWRrS9LdRxV7wuU6Xrr",
+  "example_name": "LINK / SOL"
+ },
+ "zerofi": {
+  "pools": 1,
+  "fee_populated": 0,
+  "fee_values": [],
+  "example_pool": "2yfN16vb3Fmmj7uFYPbfzyvYNAvSxEtNyd1dtXzzPvEx",
+  "example_name": "PAXG / USDC"
+ },
+ "meteora": {
+  "pools": 3,
+  "fee_populated": 0,
+  "fee_values": [],
+  "example_pool": "43ZNaAM4nec3jByhrqWaAHwcqHYqNz6jr9dN16qHbwBw",
+  "example_name": "AAVE / USDC"
+ },
+ "jup-lend-amm": {
+  "pools": 1,
+  "fee_populated": 0,
+  "fee_values": [],
+  "example_pool": "B5UUGqshnzEp5XzkbnMn64rpJy5WMFJFU2JP8zd1yBX8",
+  "example_name": "USDGO / USDC"
+ },
+ "pumpswap": {
+  "pools": 1,
+  "fee_populated": 0,
+  "fee_values": [],
+  "example_pool": "2uF4Xh61rDwxnG9woyxsVQP7zuA6kLFpb3NvnRQeoiSd",
+  "example_name": "PUMP / USDC"
+ }
+}

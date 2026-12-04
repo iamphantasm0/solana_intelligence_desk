@@ -7,6 +7,7 @@
 Usage:
     uv run backend/scripts/capture_fixtures.py            # capture fixtures (~80 calls)
     uv run backend/scripts/capture_fixtures.py burst      # ~520 /ping calls, rate-limit test
+    uv run backend/scripts/capture_fixtures.py intel      # Task 0 capability spike (<40 CG calls, 3 Jupiter calls)
 
 Reads COINGECKO_API_KEY from backend/.env (parsed by hand). The key is never
 printed or written: every saved/printed string is scrubbed.
@@ -337,9 +338,174 @@ async def burst(total=520, conc=20, stop_after=10):
         encoding="utf-8")
 
 
+def load_env(name: str) -> str:
+    for line in (ROOT / ".env").read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line.startswith(name + "="):
+            return line.split("=", 1)[1].strip().strip("'\"")
+    raise SystemExit(f"{name} missing in backend/.env")
+
+
+JUP_DIR = ROOT / "tests" / "fixtures" / "jupiter"
+USDC = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
+OC = "/onchain/networks/solana"
+
+
+def intel():
+    """Task 0 spike: wallet intelligence + pool composition + Jupiter quote. Writes a call log
+    (status + latency, no secrets) to fixtures/coingecko/_intel_capture_log.json."""
+    jup_key = load_env("JUPITER_API_KEY")
+    log: list[dict] = []
+    cg = httpx.Client(headers={"x-cg-pro-api-key": KEY, "accept": "application/json"}, timeout=60)
+
+    def secrets_scrub(t: str) -> str:
+        return scrub(t).replace(jup_key, "<REDACTED>")
+
+    def call(client, base, path, params, name, limit, dest, label):
+        t = time.perf_counter()
+        r = client.get(base + path, params=params)
+        ms = round((time.perf_counter() - t) * 1000)
+        try:
+            body = r.json()
+        except Exception:
+            body = {"_nonjson": secrets_scrub(r.text[:500])}
+        log.append({"call": label, "name": name, "status": r.status_code, "latency_ms": ms, "bytes": len(r.content)})
+        print(f"{label} -> {r.status_code} {ms}ms {len(r.content)}B")
+        if name:
+            dest.mkdir(parents=True, exist_ok=True)
+            data = body if r.status_code == 200 else {"status": r.status_code, "body": body}
+            if r.status_code == 200 and limit:
+                data = trim(data, limit)
+            (dest / f"{name}.json").write_text(
+                secrets_scrub(json.dumps(data, indent=1, ensure_ascii=False)), encoding="utf-8")
+        time.sleep(0.2)
+        return r.status_code, body
+
+    def g(path, params=None, name=None, limit=10):
+        return call(cg, BASE, path, params, name, limit, FIX, "CG " + path.replace(OC, "")[:70])
+
+    # 1. long-tail token: rank ~40-60 with a Solana mint
+    _, mk = g("/coins/markets", {"vs_currency": "usd", "category": "solana-ecosystem", "per_page": 100})
+    _, cl = g("/coins/list", {"include_platform": "true"})
+    plat = {c["id"]: c["platforms"]["solana"] for c in cl if c.get("platforms", {}).get("solana")}
+    cands = [(i, m) for i, m in enumerate(mk) if 38 <= i <= 70 and m["id"] in plat and m["id"] not in ("solana",)]
+    print("candidates:", [(i, m["id"], m.get("market_cap_rank")) for i, m in cands[:8]])
+    lt = None
+    for i, m in cands[:5]:
+        mint = plat[m["id"]]
+        st, body = g(f"{OC}/tokens/{mint}/top_traders", {"traders": 20, "include_address_label": "true"})
+        if st == 200 and body.get("data"):
+            lt = (i, m, mint, body)
+            save("onchain_token_top_traders_longtail", body, 10)
+            break
+    if not lt:
+        raise SystemExit("no long-tail token returned top_traders")
+    i, m, mint, tt = lt
+    print("LONGTAIL", m["id"], mint, "list idx", i, "rank", m.get("market_cap_rank"))
+    (FIX / "_intel_longtail.json").write_text(json.dumps(
+        {"coingecko_id": m["id"], "symbol": m["symbol"], "mint": mint, "category_index": i,
+         "market_cap_rank": m.get("market_cap_rank")}, indent=1), encoding="utf-8")
+
+    # 2. token endpoints
+    JUP = "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN"
+    g(f"{OC}/tokens/{mint}/top_holders", {"holders": 40, "include_pnl_details": "true"}, "onchain_token_top_holders_longtail")
+    _, tr = g(f"{OC}/tokens/{mint}/trades", None, "onchain_token_trades_longtail")
+    _, pools = g(f"{OC}/tokens/{mint}/pools", None, "onchain_token_pools_longtail")
+    _, tok = g(f"{OC}/tokens/{mint}", None, "onchain_token_longtail")
+    g(f"{OC}/tokens/{SOL_MINT}/top_traders", {"traders": 20}, "error_or_ok_top_traders_sol")
+    g(f"{OC}/tokens/{JUP}/top_traders", {"traders": 20, "include_address_label": "true"}, "onchain_token_top_traders_jup")
+    g(f"{OC}/tokens/{JUP}/top_holders", {"holders": 20, "include_pnl_details": "true"}, "onchain_token_top_holders_jup")
+
+    # 3. wallets: from trades, then top_traders
+    wallets: list[str] = []
+    for t in (tr.get("data") or []):
+        a = t.get("attributes", {}).get("tx_from_address")
+        if a and a not in wallets:
+            wallets.append(a)
+    ttw = []
+    attrs = (tt.get("data") or {}).get("attributes") or {}
+    for t in attrs.get("traders", []):
+        if t.get("address"):
+            ttw.append(t["address"])
+    print("wallets from trades:", len(wallets), "from top_traders:", len(ttw))
+    pick = (ttw[:1] + wallets[:1]) or wallets[:2]
+    for n, w in enumerate(pick):
+        g(f"{OC}/wallets/{w}/trades", None, f"wallet_trades_{n}")
+        g(f"/onchain/wallets/{w}/pnl", {"networks": "solana"}, f"wallet_pnl_{n}")
+
+    # 4. pool composition
+    def pool_addrs(body):
+        return [p["attributes"]["address"] for p in (body.get("data") or [])]
+    lp = pool_addrs(pools)[:1]
+    for a in lp:
+        g(f"{OC}/pools/{a}", {"include": "dex,base_token,quote_token", "include_composition": "true"}, "onchain_pool_composition_longtail")
+    _, jp = g(f"{OC}/tokens/{JUP}/pools", None, "onchain_token_pools_jup")
+    for a in pool_addrs(jp)[:1]:
+        g(f"{OC}/pools/{a}", {"include": "dex", "include_composition": "true"}, "onchain_pool_composition_jup")
+    sp = json.loads((FIX / "onchain_token_pools_sol.json").read_text(encoding="utf-8"))
+    for a in pool_addrs(sp)[:1]:
+        g(f"{OC}/pools/{a}", {"include": "dex", "include_composition": "true"}, "onchain_pool_composition_sol")
+
+    # 5. dex id census: one multi call over up to 30 core mints
+    mints = [plat[x["id"]] for x in mk if x["id"] in plat][:30]
+    _, mb = g(f"{OC}/tokens/multi/{','.join(mints)}", {"include": "top_pools"}, None)
+    census: dict[str, dict] = {}
+    for p in (mb.get("included") or []):
+        a = p.get("attributes", {})
+        d = p.get("relationships", {}).get("dex", {}).get("data", {}).get("id")
+        c = census.setdefault(d, {"pools": 0, "fee_populated": 0, "fee_values": set(), "example_pool": a.get("address"),
+                                  "example_name": a.get("name")})
+        c["pools"] += 1
+        if a.get("pool_fee_percentage") is not None:
+            c["fee_populated"] += 1
+            c["fee_values"].add(str(a["pool_fee_percentage"]))
+    for c in census.values():
+        c["fee_values"] = sorted(c["fee_values"])
+    (FIX / "_intel_dex_census.json").write_text(json.dumps(census, indent=1), encoding="utf-8")
+    print("DEX CENSUS", json.dumps(census))
+
+    # 6. Jupiter quote-only
+    price = float((tok.get("data", {}).get("attributes", {}) or {}).get("price_usd") or 0)
+    dec = int((tok.get("data", {}).get("attributes", {}) or {}).get("decimals") or 6)
+    amt = int(1000 / price * 10 ** dec) if price else 0
+    jc = httpx.Client(headers={"x-api-key": jup_key, "accept": "application/json"}, timeout=30)
+    j = lambda path, p, name, label: call(jc, "https://api.jup.ag", path, p, name, None, JUP_DIR, label)
+    j("/swap/v2/order", {"inputMint": mint, "outputMint": USDC, "amount": amt}, "quote_v2_order_longtail", "JUP v2/order longtail")
+    j("/swap/v1/quote", {"inputMint": mint, "outputMint": USDC, "amount": amt, "slippageBps": 50}, "quote_v1_longtail", "JUP v1/quote longtail")
+    jdec, jprice = 6, float(((json.loads((FIX / "onchain_token_jup.json").read_text(encoding="utf-8")).get("data") or {}).get("attributes") or {}).get("price_usd") or 0)
+    j("/swap/v2/order", {"inputMint": JUP, "outputMint": USDC, "amount": int(1000 / jprice * 10 ** jdec) if jprice else 0}, "quote_v2_order_jup", "JUP v2/order JUP")
+
+    (FIX / "_intel_capture_log.json").write_text(json.dumps(log, indent=1), encoding="utf-8")
+    cgn = sum(1 for x in log if x["call"].startswith("CG"))
+    print("CG calls:", cgn, "Jupiter calls:", len(log) - cgn)
+    # leak check across saved fixtures
+    for d in (FIX, JUP_DIR):
+        for f in d.glob("*.json"):
+            t = f.read_text(encoding="utf-8")
+            assert KEY not in t and jup_key not in t, f"key leaked in {f.name}"
+    print("key leak check passed")
+
+
+def intel_extra():
+    """Follow-up (2 calls): pool composition for a `raydium` (AMM v4/CPMM) and a `pumpswap` pool."""
+    cg = httpx.Client(headers={"x-cg-pro-api-key": KEY, "accept": "application/json"}, timeout=60)
+    for name, addr in (("raydium", "3xwCGDWimy9xYBiWBbjwfhsSMsVbVdGMFeapBBbve391"),
+                       ("pumpswap", "Fe7bpDYCs74GqiCUF14HwgUMToPKV1d9mDYVX5BTohFr")):
+        t = time.perf_counter()
+        r = cg.get(f"{BASE}{OC}/pools/{addr}", params={"include": "dex", "include_composition": "true"})
+        print(name, r.status_code, round((time.perf_counter() - t) * 1000), "ms")
+        save(f"onchain_pool_composition_{name}", r.json(), 10)
+        a = r.json()["data"]["attributes"]
+        print({k: a.get(k) for k in ("name", "pool_fee_percentage", "base_token_balance", "quote_token_balance")})
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "capture"
-    if cmd == "burst":
+    if cmd == "intel-extra":
+        intel_extra()
+    elif cmd == "intel":
+        intel()
+    elif cmd == "burst":
         asyncio.run(burst())
     else:
         capture()

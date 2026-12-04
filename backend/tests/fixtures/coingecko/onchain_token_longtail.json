@@ -1,0 +1,41 @@
+{
+ "data": {
+  "id": "solana_HZ1JovNiVvGrGNiiYvEozEVgZ58xaU3RKwX8eACQBCt3",
+  "type": "token",
+  "attributes": {
+   "address": "HZ1JovNiVvGrGNiiYvEozEVgZ58xaU3RKwX8eACQBCt3",
+   "name": "Pyth Network",
+   "symbol": "PYTH",
+   "decimals": 6,
+   "image_url": "https://coin-images.coingecko.com/coins/images/31924/large/pyth.png?1701245725",
+   "coingecko_coin_id": "pyth-network",
+   "total_supply": "9999957740449283.0",
+   "normalized_total_supply": "9999957740.44928",
+   "price_usd": "0.0456306832",
+   "fdv_usd": "456304903.674037",
+   "total_reserve_in_usd": "664039.07374513392022448858316607806719036246612217765873239572229779595545353397171598700798",
+   "volume_usd": {
+    "h24": "667840.958269646"
+   },
+   "market_cap_usd": "359339701.872717"
+  },
+  "relationships": {
+   "top_pools": {
+    "data": [
+     {
+      "id": "solana_9n3dSLrERZQp95dHXywft7xV8D8xnGFLaUHtEhQVaXaC",
+      "type": "pool"
+     },
+     {
+      "id": "solana_8erNF5u3CHrqZJXtkfY8CjSxFYF1yqHmN8uDbAhk6tWM",
+      "type": "pool"
+     },
+     {
+      "id": "solana_3v2am7LrJD3Vc3XN6b6gH8whQqXbR3u2La3N4BdCzxu3",
+      "type": "pool"
+     }
+    ]
+   }
+  }
+ }
+}

@@ -1,0 +1,116 @@
+{
+ "data": {
+  "id": "solana_Fe7bpDYCs74GqiCUF14HwgUMToPKV1d9mDYVX5BTohFr",
+  "type": "pool",
+  "attributes": {
+   "base_token_price_usd": "0.0096968597673880989816407817199594296481581077330783522233891812",
+   "base_token_price_native_currency": "0.000143275017832027",
+   "base_token_balance": "24442094.295768",
+   "base_token_liquidity_usd": "237548.4391256958954114448801222248436605921007722470955",
+   "quote_token_price_usd": "67.780582838916708426376034593275055620222775827",
+   "quote_token_price_native_currency": "1.0",
+   "quote_token_balance": "3490.284948107",
+   "quote_token_liquidity_usd": "236757.7363743038073889873895624639594386610025",
+   "base_token_price_quote_token": "0.0001432750178",
+   "quote_token_price_base_token": "6979.583846029",
+   "address": "Fe7bpDYCs74GqiCUF14HwgUMToPKV1d9mDYVX5BTohFr",
+   "name": "CLAUDIA / SOL",
+   "pool_name": "CLAUDIA / SOL",
+   "pool_fee_percentage": null,
+   "pool_created_at": "2026-10-07T01:44:30Z",
+   "fdv_usd": "9175282.88155944",
+   "market_cap_usd": "9175282.88782637",
+   "price_change_percentage": {
+    "m5": "-0.913",
+    "m15": "2.283",
+    "m30": "2.032",
+    "h1": "2.122",
+    "h6": "-1.209",
+    "h24": "-2.262"
+   },
+   "transactions": {
+    "m5": {
+     "buys": 0,
+     "sells": 5,
+     "buyers": 0,
+     "sellers": 5,
+     "unique_traders": 5
+    },
+    "m15": {
+     "buys": 48,
+     "sells": 40,
+     "buyers": 23,
+     "sellers": 33,
+     "unique_traders": 52
+    },
+    "m30": {
+     "buys": 105,
+     "sells": 73,
+     "buyers": 37,
+     "sellers": 54,
+     "unique_traders": 84
+    },
+    "h1": {
+     "buys": 141,
+     "sells": 162,
+     "buyers": 58,
+     "sellers": 91,
+     "unique_traders": 125
+    },
+    "h6": {
+     "buys": 823,
+     "sells": 984,
+     "buyers": 375,
+     "sellers": 419,
+     "unique_traders": 644
+    },
+    "h24": {
+     "buys": 4698,
+     "sells": 5054,
+     "buyers": 1414,
+     "sellers": 1693,
+     "unique_traders": 2435
+    }
+   },
+   "volume_usd": {
+    "m5": "408.7149756927",
+    "m15": "5091.5435643717",
+    "m30": "10805.1975198862",
+    "h1": "19153.9277389813",
+    "h6": "179106.149269983",
+    "h24": "1089479.39313493"
+   },
+   "reserve_in_usd": "474306.1755",
+   "locked_liquidity_percentage": "99.9944798766033"
+  },
+  "relationships": {
+   "base_token": {
+    "data": {
+     "id": "solana_2j5SaS7xy776qCBpyPQbZjyQSAtKiFgrwjfErthnW2ZM",
+     "type": "token"
+    }
+   },
+   "quote_token": {
+    "data": {
+     "id": "solana_So11111111111111111111111111111111111111112",
+     "type": "token"
+    }
+   },
+   "dex": {
+    "data": {
+     "id": "pumpswap",
+     "type": "dex"
+    }
+   }
+  }
+ },
+ "included": [
+  {
+   "id": "pumpswap",
+   "type": "dex",
+   "attributes": {
+    "name": "PumpSwap"
+   }
+  }
+ ]
+}

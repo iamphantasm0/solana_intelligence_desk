@@ -1,0 +1,116 @@
+{
+ "data": {
+  "id": "solana_C8Gr6AUuq9hEdSYJzoEpNcdjpojPZwqG5MtQbeouNNwg",
+  "type": "pool",
+  "attributes": {
+   "base_token_price_usd": "0.23206379673401338344574141280400679292860180999873676314489204",
+   "base_token_price_native_currency": "0.0034061976785636",
+   "base_token_balance": "3279009.443797",
+   "base_token_liquidity_usd": "760096.2669937057631715452789714528102599399594716471102",
+   "quote_token_price_usd": "68.12984175556237200770516851224684670862069566",
+   "quote_token_price_native_currency": "1.0",
+   "quote_token_balance": "12255.492842942",
+   "quote_token_liquidity_usd": "834039.9704062916933565595600806334520149111554",
+   "base_token_price_quote_token": "0.003406197679",
+   "quote_token_price_base_token": "293.582491202",
+   "address": "C8Gr6AUuq9hEdSYJzoEpNcdjpojPZwqG5MtQbeouNNwg",
+   "name": "JUP / SOL",
+   "pool_name": "JUP / SOL",
+   "pool_fee_percentage": null,
+   "pool_created_at": "2024-03-19T03:11:43Z",
+   "fdv_usd": "1592302352.91069",
+   "market_cap_usd": "770305420.21516",
+   "price_change_percentage": {
+    "m5": "0",
+    "m15": "1.859",
+    "m30": "1.859",
+    "h1": "0.685",
+    "h6": "1.119",
+    "h24": "8.171"
+   },
+   "transactions": {
+    "m5": {
+     "buys": 1,
+     "sells": 1,
+     "buyers": 1,
+     "sellers": 1,
+     "unique_traders": 2
+    },
+    "m15": {
+     "buys": 1,
+     "sells": 3,
+     "buyers": 1,
+     "sellers": 3,
+     "unique_traders": 4
+    },
+    "m30": {
+     "buys": 1,
+     "sells": 3,
+     "buyers": 1,
+     "sellers": 3,
+     "unique_traders": 4
+    },
+    "h1": {
+     "buys": 16,
+     "sells": 53,
+     "buyers": 7,
+     "sellers": 18,
+     "unique_traders": 22
+    },
+    "h6": {
+     "buys": 194,
+     "sells": 177,
+     "buyers": 36,
+     "sellers": 47,
+     "unique_traders": 72
+    },
+    "h24": {
+     "buys": 1576,
+     "sells": 1427,
+     "buyers": 242,
+     "sellers": 248,
+     "unique_traders": 388
+    }
+   },
+   "volume_usd": {
+    "m5": "142.5532300351",
+    "m15": "164.4156568185",
+    "m30": "164.4156568185",
+    "h1": "60385.5938415883",
+    "h6": "307359.625110218",
+    "h24": "2588743.48022642"
+   },
+   "reserve_in_usd": "1594136.2374",
+   "locked_liquidity_percentage": null
+  },
+  "relationships": {
+   "base_token": {
+    "data": {
+     "id": "solana_JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+     "type": "token"
+    }
+   },
+   "quote_token": {
+    "data": {
+     "id": "solana_So11111111111111111111111111111111111111112",
+     "type": "token"
+    }
+   },
+   "dex": {
+    "data": {
+     "id": "meteora",
+     "type": "dex"
+    }
+   }
+  }
+ },
+ "included": [
+  {
+   "id": "meteora",
+   "type": "dex",
+   "attributes": {
+    "name": "Meteora"
+   }
+  }
+ ]
+}
