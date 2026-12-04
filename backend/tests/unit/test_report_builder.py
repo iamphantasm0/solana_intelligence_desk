@@ -220,7 +220,7 @@ def test_data_as_of_is_oldest_component() -> None:
     p = build(listed_bundle())
     assert p.data_as_of == T_CHART == min(p.components_as_of.values())
     assert [s.id for s in p.sections] == ["market", "performance", "liquidity", "activity", "notes"]
-    assert p.methodology_version == "1.2" and p.schema_version == 2
+    assert p.methodology_version == "1.3" and p.schema_version == 2
     table = p.sections[2].table
     assert table is not None and len(table.rows) <= 10 and len(table.rows) == 3
 

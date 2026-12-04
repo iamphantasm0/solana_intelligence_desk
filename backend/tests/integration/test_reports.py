@@ -68,7 +68,7 @@ async def test_create_report_returns_slug_and_persists(env: Env, jup_token: Toke
     slug = r.json()["slug"]
     assert slug.startswith("jup-") and len(slug.split("-")[1]) == 8
     row = (await env.session.execute(select(Report).where(Report.slug == slug))).scalar_one()
-    assert row.subject_mint == JUP and row.methodology_version == "1.2"
+    assert row.subject_mint == JUP and row.methodology_version == "1.3"
     assert row.created_ip_hash and len(row.created_ip_hash) == 64
     assert "127.0.0.1" not in row.created_ip_hash and row.created_by is None
     ids = [s["id"] for s in row.payload["sections"]]
