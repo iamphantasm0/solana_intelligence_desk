@@ -323,6 +323,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/wallets/{address}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Wallet Profile */
+        get: operations["wallet_profile_api_v1_wallets__address__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/watchlist": {
         parameters: {
             query?: never;
@@ -1608,6 +1625,55 @@ export interface components {
             output: components["schemas"]["SignInOutput"];
         };
         /**
+         * WalletActivity
+         * @description What the wallet did in the last 7 days, from the trades CoinGecko returned (USD at
+         *     trade time). Nothing here is PnL.
+         */
+        WalletActivity: {
+            /** Buy Usd 7D */
+            buy_usd_7d: number;
+            /** First Seen Window */
+            first_seen_window?: string | null;
+            /** Last Trade At */
+            last_trade_at?: string | null;
+            /** Median Trade Usd */
+            median_trade_usd?: number | null;
+            /** Net Usd 7D */
+            net_usd_7d: number;
+            /** Pools 7D */
+            pools_7d: number;
+            /** Sell Usd 7D */
+            sell_usd_7d: number;
+            /** Tokens 7D */
+            tokens_7d: number;
+            /** Trades 7D */
+            trades_7d: number;
+        };
+        /** WalletCoverage */
+        WalletCoverage: {
+            /** Note */
+            note: string;
+            /**
+             * Source
+             * @default coingecko_wallet_trades
+             * @constant
+             */
+            source: "coingecko_wallet_trades";
+            /** Trades Seen */
+            trades_seen: number;
+            /**
+             * Truncated
+             * @default false
+             */
+            truncated: boolean;
+            /**
+             * Window
+             * @default 7d
+             * @constant
+             */
+            window: "7d";
+        };
+        /**
          * WalletFlow
          * @description One wallet's trades of the token in the sampled window (USD at trade time).
          */
@@ -1624,6 +1690,156 @@ export interface components {
             sell_usd: number;
             /** Sells */
             sells: number;
+        };
+        /**
+         * WalletPnl
+         * @description All-time PnL as CoinGecko reports it. Can be wrong for individual wallets.
+         */
+        WalletPnl: {
+            /**
+             * Tokens
+             * @default []
+             */
+            tokens: components["schemas"]["WalletPnlToken"][];
+            /** Total Realized Usd */
+            total_realized_usd?: number | null;
+            /** Total Unrealized Usd */
+            total_unrealized_usd?: number | null;
+        };
+        /**
+         * WalletPnlToken
+         * @description CoinGecko's all-time figures for one token. Passed through, never computed by SID.
+         */
+        WalletPnlToken: {
+            /** Buy Usd */
+            buy_usd?: number | null;
+            /** Buys */
+            buys?: number | null;
+            /** Mint */
+            mint: string;
+            /** Name */
+            name?: string | null;
+            /** Realized Pnl Usd */
+            realized_pnl_usd?: number | null;
+            /** Sell Usd */
+            sell_usd?: number | null;
+            /** Sells */
+            sells?: number | null;
+            /** Symbol */
+            symbol?: string | null;
+            /** Unrealized Pnl Usd */
+            unrealized_pnl_usd?: number | null;
+        };
+        /** WalletProfile */
+        WalletProfile: {
+            activity: components["schemas"]["WalletActivity"];
+            /** Address */
+            address: string;
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            coverage: components["schemas"]["WalletCoverage"];
+            /** Explorer Url */
+            explorer_url: string;
+            pnl?: components["schemas"]["WalletPnl"] | null;
+            /**
+             * Read
+             * @default []
+             */
+            read: components["schemas"]["Statement"][];
+            /**
+             * Recent Trades
+             * @default []
+             */
+            recent_trades: components["schemas"]["WalletTrade"][];
+            /**
+             * Stale
+             * @default false
+             */
+            stale: boolean;
+            /**
+             * Tags
+             * @default []
+             */
+            tags: components["schemas"]["WalletTag"][];
+            /**
+             * Token Activity
+             * @default []
+             */
+            token_activity: components["schemas"]["WalletTokenFlow"][];
+            /**
+             * Unavailable
+             * @default {}
+             */
+            unavailable: {
+                [key: string]: string;
+            };
+        };
+        /**
+         * WalletTag
+         * @description A behaviour observed in the window, with the transactions that support it.
+         */
+        WalletTag: {
+            /** Evidence */
+            evidence: string[];
+            /** Evidence Count */
+            evidence_count: number;
+            /** Subject Mint */
+            subject_mint?: string | null;
+            /** Subject Symbol */
+            subject_symbol?: string | null;
+            /**
+             * Tag
+             * @enum {string}
+             */
+            tag: "accumulator" | "distributor" | "frequent_trader" | "large_trader" | "early_entrant";
+            /** Window */
+            window: string;
+        };
+        /**
+         * WalletTokenFlow
+         * @description One token in the wallet's 7-day trades.
+         */
+        WalletTokenFlow: {
+            /** Buy Usd */
+            buy_usd: number;
+            /** Mint */
+            mint: string;
+            /** Net Usd */
+            net_usd: number;
+            /** Sell Usd */
+            sell_usd: number;
+            /** Symbol */
+            symbol?: string | null;
+            /** Trades */
+            trades: number;
+        };
+        /** WalletTrade */
+        WalletTrade: {
+            /**
+             * Block Time
+             * Format: date-time
+             */
+            block_time: string;
+            /** Explorer Url */
+            explorer_url: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "buy" | "sell";
+            /** Mint */
+            mint: string;
+            /** Pool Address */
+            pool_address?: string | null;
+            /** Symbol */
+            symbol?: string | null;
+            /** Tx Hash */
+            tx_hash: string;
+            /** Volume Usd */
+            volume_usd: number;
         };
         /** WatchlistMints */
         WatchlistMints: {
@@ -2771,6 +2987,82 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TokenWallets"];
+                };
+            };
+            /** @description Cross-origin request refused */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unknown token or pool */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Upstream rejected the request */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Upstream unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    wallet_profile_api_v1_wallets__address__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                address: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WalletProfile"];
                 };
             };
             /** @description Cross-origin request refused */

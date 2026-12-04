@@ -3877,6 +3877,115 @@
         "title": "VerifyRequest",
         "type": "object"
       },
+      "WalletActivity": {
+        "description": "What the wallet did in the last 7 days, from the trades CoinGecko returned (USD at\ntrade time). Nothing here is PnL.",
+        "properties": {
+          "buy_usd_7d": {
+            "title": "Buy Usd 7D",
+            "type": "number"
+          },
+          "first_seen_window": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Seen Window"
+          },
+          "last_trade_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Trade At"
+          },
+          "median_trade_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Trade Usd"
+          },
+          "net_usd_7d": {
+            "title": "Net Usd 7D",
+            "type": "number"
+          },
+          "pools_7d": {
+            "title": "Pools 7D",
+            "type": "integer"
+          },
+          "sell_usd_7d": {
+            "title": "Sell Usd 7D",
+            "type": "number"
+          },
+          "tokens_7d": {
+            "title": "Tokens 7D",
+            "type": "integer"
+          },
+          "trades_7d": {
+            "title": "Trades 7D",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "trades_7d",
+          "tokens_7d",
+          "pools_7d",
+          "buy_usd_7d",
+          "sell_usd_7d",
+          "net_usd_7d"
+        ],
+        "title": "WalletActivity",
+        "type": "object"
+      },
+      "WalletCoverage": {
+        "properties": {
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "source": {
+            "const": "coingecko_wallet_trades",
+            "default": "coingecko_wallet_trades",
+            "title": "Source",
+            "type": "string"
+          },
+          "trades_seen": {
+            "title": "Trades Seen",
+            "type": "integer"
+          },
+          "truncated": {
+            "default": false,
+            "title": "Truncated",
+            "type": "boolean"
+          },
+          "window": {
+            "const": "7d",
+            "default": "7d",
+            "title": "Window",
+            "type": "string"
+          }
+        },
+        "required": [
+          "trades_seen",
+          "note"
+        ],
+        "title": "WalletCoverage",
+        "type": "object"
+      },
       "WalletFlow": {
         "description": "One wallet's trades of the token in the sampled window (USD at trade time).",
         "properties": {
@@ -3914,6 +4023,403 @@
           "net_usd"
         ],
         "title": "WalletFlow",
+        "type": "object"
+      },
+      "WalletPnl": {
+        "description": "All-time PnL as CoinGecko reports it. Can be wrong for individual wallets.",
+        "properties": {
+          "tokens": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/WalletPnlToken"
+            },
+            "title": "Tokens",
+            "type": "array"
+          },
+          "total_realized_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Realized Usd"
+          },
+          "total_unrealized_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Unrealized Usd"
+          }
+        },
+        "title": "WalletPnl",
+        "type": "object"
+      },
+      "WalletPnlToken": {
+        "description": "CoinGecko's all-time figures for one token. Passed through, never computed by SID.",
+        "properties": {
+          "buy_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buy Usd"
+          },
+          "buys": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buys"
+          },
+          "mint": {
+            "title": "Mint",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "realized_pnl_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Realized Pnl Usd"
+          },
+          "sell_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sell Usd"
+          },
+          "sells": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sells"
+          },
+          "symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symbol"
+          },
+          "unrealized_pnl_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unrealized Pnl Usd"
+          }
+        },
+        "required": [
+          "mint"
+        ],
+        "title": "WalletPnlToken",
+        "type": "object"
+      },
+      "WalletProfile": {
+        "properties": {
+          "activity": {
+            "$ref": "#/components/schemas/WalletActivity"
+          },
+          "address": {
+            "title": "Address",
+            "type": "string"
+          },
+          "as_of": {
+            "format": "date-time",
+            "title": "As Of",
+            "type": "string"
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/WalletCoverage"
+          },
+          "explorer_url": {
+            "title": "Explorer Url",
+            "type": "string"
+          },
+          "pnl": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WalletPnl"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "read": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Statement"
+            },
+            "title": "Read",
+            "type": "array"
+          },
+          "recent_trades": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/WalletTrade"
+            },
+            "title": "Recent Trades",
+            "type": "array"
+          },
+          "stale": {
+            "default": false,
+            "title": "Stale",
+            "type": "boolean"
+          },
+          "tags": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/WalletTag"
+            },
+            "title": "Tags",
+            "type": "array"
+          },
+          "token_activity": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/WalletTokenFlow"
+            },
+            "title": "Token Activity",
+            "type": "array"
+          },
+          "unavailable": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {},
+            "title": "Unavailable",
+            "type": "object"
+          }
+        },
+        "required": [
+          "address",
+          "explorer_url",
+          "activity",
+          "coverage",
+          "as_of"
+        ],
+        "title": "WalletProfile",
+        "type": "object"
+      },
+      "WalletTag": {
+        "description": "A behaviour observed in the window, with the transactions that support it.",
+        "properties": {
+          "evidence": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "evidence_count": {
+            "title": "Evidence Count",
+            "type": "integer"
+          },
+          "subject_mint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject Mint"
+          },
+          "subject_symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject Symbol"
+          },
+          "tag": {
+            "enum": [
+              "accumulator",
+              "distributor",
+              "frequent_trader",
+              "large_trader",
+              "early_entrant"
+            ],
+            "title": "Tag",
+            "type": "string"
+          },
+          "window": {
+            "title": "Window",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tag",
+          "window",
+          "evidence_count",
+          "evidence"
+        ],
+        "title": "WalletTag",
+        "type": "object"
+      },
+      "WalletTokenFlow": {
+        "description": "One token in the wallet's 7-day trades.",
+        "properties": {
+          "buy_usd": {
+            "title": "Buy Usd",
+            "type": "number"
+          },
+          "mint": {
+            "title": "Mint",
+            "type": "string"
+          },
+          "net_usd": {
+            "title": "Net Usd",
+            "type": "number"
+          },
+          "sell_usd": {
+            "title": "Sell Usd",
+            "type": "number"
+          },
+          "symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symbol"
+          },
+          "trades": {
+            "title": "Trades",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "mint",
+          "trades",
+          "buy_usd",
+          "sell_usd",
+          "net_usd"
+        ],
+        "title": "WalletTokenFlow",
+        "type": "object"
+      },
+      "WalletTrade": {
+        "properties": {
+          "block_time": {
+            "format": "date-time",
+            "title": "Block Time",
+            "type": "string"
+          },
+          "explorer_url": {
+            "title": "Explorer Url",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "buy",
+              "sell"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "mint": {
+            "title": "Mint",
+            "type": "string"
+          },
+          "pool_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pool Address"
+          },
+          "symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symbol"
+          },
+          "tx_hash": {
+            "title": "Tx Hash",
+            "type": "string"
+          },
+          "volume_usd": {
+            "title": "Volume Usd",
+            "type": "number"
+          }
+        },
+        "required": [
+          "tx_hash",
+          "mint",
+          "kind",
+          "volume_usd",
+          "block_time",
+          "explorer_url"
+        ],
+        "title": "WalletTrade",
         "type": "object"
       },
       "WatchlistMints": {
@@ -5451,6 +5957,99 @@
         "summary": "Token Wallets",
         "tags": [
           "tokens"
+        ]
+      }
+    },
+    "/api/v1/wallets/{address}": {
+      "get": {
+        "operationId": "wallet_profile_api_v1_wallets__address__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "address",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "title": "Address",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletProfile"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Cross-origin request refused"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unknown token or pool"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Rate limited; see Retry-After"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Upstream rejected the request"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Upstream unavailable"
+          }
+        },
+        "summary": "Wallet Profile",
+        "tags": [
+          "wallets"
         ]
       }
     },
