@@ -37,7 +37,7 @@ export async function generateMetadata({ params }: PageProps<"/reports/[slug]">)
     title: { absolute: title },
     description,
     openGraph: { title, description, type: "article", url: `/reports/${slug}` },
-    twitter: { card: "summary" },
+    twitter: { card: "summary_large_image", title, description },
   };
 }
 
