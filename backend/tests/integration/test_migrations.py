@@ -40,6 +40,21 @@ async def _inspect(url: str) -> tuple[bool, set[str], bool]:
         await engine.dispose()
 
 
+AUTH_TABLES = {"users", "wallets", "watchlist_items"}
+
+
+async def _tables(url: str) -> set[str]:
+    engine = create_async_engine(url)
+    try:
+        async with engine.connect() as conn:
+            rows = await conn.execute(
+                text("SELECT tablename FROM pg_tables WHERE schemaname = 'public'")
+            )
+            return {r[0] for r in rows}
+    finally:
+        await engine.dispose()
+
+
 def test_upgrade_downgrade_roundtrip(monkeypatch: pytest.MonkeyPatch) -> None:
     assert TEST_DATABASE_URL
     guard_test_database(TEST_DATABASE_URL)
@@ -54,11 +69,13 @@ def test_upgrade_downgrade_roundtrip(monkeypatch: pytest.MonkeyPatch) -> None:
         table, idx, enum = asyncio.run(_inspect(TEST_DATABASE_URL))
         assert table and enum
         assert TRGM_INDEXES <= idx
+        assert AUTH_TABLES <= asyncio.run(_tables(TEST_DATABASE_URL))
 
         command.downgrade(cfg, "base")
         table, idx, enum = asyncio.run(_inspect(TEST_DATABASE_URL))
         assert not table and not enum
         assert not (TRGM_INDEXES & idx)
+        assert not (AUTH_TABLES & asyncio.run(_tables(TEST_DATABASE_URL)))
 
         command.upgrade(cfg, "head")
         table, idx, _ = asyncio.run(_inspect(TEST_DATABASE_URL))

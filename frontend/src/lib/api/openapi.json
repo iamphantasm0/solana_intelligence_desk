@@ -430,6 +430,60 @@
         "title": "InsightPopulation",
         "type": "object"
       },
+      "IssuedSignInInput": {
+        "description": "The ``SolanaSignInInput`` the server issues: always exactly these fields, so the wallet\n(or the ``signMessage`` fallback) signs a message the server can rebuild byte for byte.",
+        "properties": {
+          "address": {
+            "title": "Address",
+            "type": "string"
+          },
+          "chainId": {
+            "title": "Chainid",
+            "type": "string"
+          },
+          "domain": {
+            "title": "Domain",
+            "type": "string"
+          },
+          "expirationTime": {
+            "title": "Expirationtime",
+            "type": "string"
+          },
+          "issuedAt": {
+            "title": "Issuedat",
+            "type": "string"
+          },
+          "nonce": {
+            "title": "Nonce",
+            "type": "string"
+          },
+          "statement": {
+            "title": "Statement",
+            "type": "string"
+          },
+          "uri": {
+            "title": "Uri",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "domain",
+          "address",
+          "statement",
+          "uri",
+          "version",
+          "chainId",
+          "nonce",
+          "issuedAt",
+          "expirationTime"
+        ],
+        "title": "IssuedSignInInput",
+        "type": "object"
+      },
       "LiquidityRow": {
         "properties": {
           "liquidity_usd": {
@@ -849,6 +903,20 @@
           "thin_market"
         ],
         "title": "MultipleRow",
+        "type": "object"
+      },
+      "NonceRequest": {
+        "properties": {
+          "address": {
+            "maxLength": 64,
+            "title": "Address",
+            "type": "string"
+          }
+        },
+        "required": [
+          "address"
+        ],
+        "title": "NonceRequest",
         "type": "object"
       },
       "OnchainStats": {
@@ -2333,6 +2401,102 @@
         "title": "ShareRow",
         "type": "object"
       },
+      "SignInAccount": {
+        "properties": {
+          "address": {
+            "maxLength": 64,
+            "title": "Address",
+            "type": "string"
+          },
+          "publicKey": {
+            "description": "base64",
+            "maxLength": 64,
+            "title": "Publickey",
+            "type": "string"
+          }
+        },
+        "required": [
+          "address",
+          "publicKey"
+        ],
+        "title": "SignInAccount",
+        "type": "object"
+      },
+      "SignInOutput": {
+        "description": "``SolanaSignInOutput`` with the byte fields base64-encoded.",
+        "properties": {
+          "account": {
+            "$ref": "#/components/schemas/SignInAccount"
+          },
+          "signature": {
+            "description": "base64",
+            "maxLength": 128,
+            "title": "Signature",
+            "type": "string"
+          },
+          "signedMessage": {
+            "description": "base64",
+            "maxLength": 2732,
+            "title": "Signedmessage",
+            "type": "string"
+          },
+          "signedMessageFormat": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SignedMessageFormat"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "account",
+          "signedMessage",
+          "signature"
+        ],
+        "title": "SignInOutput",
+        "type": "object"
+      },
+      "SignedInUser": {
+        "properties": {
+          "address": {
+            "title": "Address",
+            "type": "string"
+          }
+        },
+        "required": [
+          "address"
+        ],
+        "title": "SignedInUser",
+        "type": "object"
+      },
+      "SignedMessageFormat": {
+        "properties": {
+          "kind": {
+            "maxLength": 64,
+            "title": "Kind",
+            "type": "string"
+          },
+          "messageVersion": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Messageversion"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "SignedMessageFormat",
+        "type": "object"
+      },
       "SolRelative": {
         "properties": {
           "answer": {
@@ -3333,6 +3497,24 @@
         ],
         "title": "ValidationError",
         "type": "object"
+      },
+      "VerifyRequest": {
+        "properties": {
+          "nonce": {
+            "pattern": "^[A-Za-z0-9]{16}$",
+            "title": "Nonce",
+            "type": "string"
+          },
+          "output": {
+            "$ref": "#/components/schemas/SignInOutput"
+          }
+        },
+        "required": [
+          "nonce",
+          "output"
+        ],
+        "title": "VerifyRequest",
+        "type": "object"
       }
     }
   },
@@ -3342,6 +3524,247 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/auth/logout": {
+      "post": {
+        "description": "Revoke the session server-side and clear the cookie. Idempotent.",
+        "operationId": "logout_api_v1_auth_logout_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Sign-in refused or no valid session"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Cross-origin request refused"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Rate limited; see Retry-After"
+          }
+        },
+        "summary": "Logout",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "description": "The signed-in wallet; 401 ``unauthorized`` without a valid session.",
+        "operationId": "me_api_v1_auth_me_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedInUser"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Sign-in refused or no valid session"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Cross-origin request refused"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Rate limited; see Retry-After"
+          }
+        },
+        "summary": "Me",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/nonce": {
+      "post": {
+        "description": "The exact ``SolanaSignInInput`` the wallet must sign; stored server-side for 300 s.",
+        "operationId": "create_nonce_api_v1_auth_nonce_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NonceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssuedSignInInput"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Sign-in refused or no valid session"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Cross-origin request refused"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Rate limited; see Retry-After"
+          }
+        },
+        "summary": "Create Nonce",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/verify": {
+      "post": {
+        "description": "Verify a ``solana:signIn`` (or ``signMessage`` fallback) output against the stored input\nand start a session. Refusals are 401 with a stable ``error`` code.",
+        "operationId": "verify_api_v1_auth_verify_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedInUser"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Sign-in refused or no valid session"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Cross-origin request refused"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Rate limited; see Retry-After"
+          }
+        },
+        "summary": "Verify",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/api/v1/health/live": {
       "get": {
         "operationId": "live_api_v1_health_live_get",

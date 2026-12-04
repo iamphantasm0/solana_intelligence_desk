@@ -4,6 +4,87 @@
  */
 
 export interface paths {
+    "/api/v1/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Logout
+         * @description Revoke the session server-side and clear the cookie. Idempotent.
+         */
+        post: operations["logout_api_v1_auth_logout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Me
+         * @description The signed-in wallet; 401 ``unauthorized`` without a valid session.
+         */
+        get: operations["me_api_v1_auth_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/nonce": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Nonce
+         * @description The exact ``SolanaSignInInput`` the wallet must sign; stored server-side for 300 s.
+         */
+        post: operations["create_nonce_api_v1_auth_nonce_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify
+         * @description Verify a ``solana:signIn`` (or ``signMessage`` fallback) output against the stored input
+         *     and start a session. Refusals are 401 with a stable ``error`` code.
+         */
+        post: operations["verify_api_v1_auth_verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health/live": {
         parameters: {
             query?: never;
@@ -389,6 +470,31 @@ export interface components {
             /** Tracked Tokens */
             tracked_tokens: number;
         };
+        /**
+         * IssuedSignInInput
+         * @description The ``SolanaSignInInput`` the server issues: always exactly these fields, so the wallet
+         *     (or the ``signMessage`` fallback) signs a message the server can rebuild byte for byte.
+         */
+        IssuedSignInInput: {
+            /** Address */
+            address: string;
+            /** Chainid */
+            chainId: string;
+            /** Domain */
+            domain: string;
+            /** Expirationtime */
+            expirationTime: string;
+            /** Issuedat */
+            issuedAt: string;
+            /** Nonce */
+            nonce: string;
+            /** Statement */
+            statement: string;
+            /** Uri */
+            uri: string;
+            /** Version */
+            version: string;
+        };
         /** LiquidityRow */
         LiquidityRow: {
             /** Liquidity Usd */
@@ -522,6 +628,11 @@ export interface components {
             symbol: string;
             /** Thin Market */
             thin_market: boolean;
+        };
+        /** NonceRequest */
+        NonceRequest: {
+            /** Address */
+            address: string;
         };
         /** OnchainStats */
         OnchainStats: {
@@ -942,6 +1053,46 @@ export interface components {
             /** Symbol */
             symbol: string;
         };
+        /** SignInAccount */
+        SignInAccount: {
+            /** Address */
+            address: string;
+            /**
+             * Publickey
+             * @description base64
+             */
+            publicKey: string;
+        };
+        /**
+         * SignInOutput
+         * @description ``SolanaSignInOutput`` with the byte fields base64-encoded.
+         */
+        SignInOutput: {
+            account: components["schemas"]["SignInAccount"];
+            /**
+             * Signature
+             * @description base64
+             */
+            signature: string;
+            /**
+             * Signedmessage
+             * @description base64
+             */
+            signedMessage: string;
+            signedMessageFormat?: components["schemas"]["SignedMessageFormat"] | null;
+        };
+        /** SignedInUser */
+        SignedInUser: {
+            /** Address */
+            address: string;
+        };
+        /** SignedMessageFormat */
+        SignedMessageFormat: {
+            /** Kind */
+            kind: string;
+            /** Messageversion */
+            messageVersion?: number | null;
+        };
         /** SolRelative */
         SolRelative: {
             answer: components["schemas"]["Statement"];
@@ -1253,6 +1404,12 @@ export interface components {
             /** Error Type */
             type: string;
         };
+        /** VerifyRequest */
+        VerifyRequest: {
+            /** Nonce */
+            nonce: string;
+            output: components["schemas"]["SignInOutput"];
+        };
     };
     responses: never;
     parameters: never;
@@ -1262,6 +1419,218 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    logout_api_v1_auth_logout_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sign-in refused or no valid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Cross-origin request refused */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    me_api_v1_auth_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignedInUser"];
+                };
+            };
+            /** @description Sign-in refused or no valid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Cross-origin request refused */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    create_nonce_api_v1_auth_nonce_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NonceRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssuedSignInInput"];
+                };
+            };
+            /** @description Sign-in refused or no valid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Cross-origin request refused */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    verify_api_v1_auth_verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignedInUser"];
+                };
+            };
+            /** @description Sign-in refused or no valid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Cross-origin request refused */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     live_api_v1_health_live_get: {
         parameters: {
             query?: never;
