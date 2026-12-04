@@ -22,6 +22,7 @@ from app.coingecko import CoinGeckoClient, UpstreamUnavailable, get_coingecko
 from app.config import get_settings
 from app.db import get_session
 from app.domain.schemas import Page, ReportPayload, ReportSubject, ReportSummary, StoredReport
+from app.jupiter import JupiterClient, get_jupiter
 from app.models import Report
 from app.redis import get_redis
 from app.reports.builder import build_token_report
@@ -73,9 +74,10 @@ async def create_token_report(
     redis: Annotated[Redis, Depends(get_redis)],
     session: Session,
     client: Annotated[CoinGeckoClient, Depends(get_coingecko)],
+    jupiter: Annotated[JupiterClient, Depends(get_jupiter)],
     user: OptionalUser,
 ) -> CreatedReport:
-    bundle = await collect_token_bundle(redis, session, client, mint)
+    bundle = await collect_token_bundle(redis, session, client, jupiter, mint)
     generated_at = datetime.now(UTC)  # after the fetch, so data_as_of <= generated_at
     if not has_usable_data(bundle):
         raise UpstreamUnavailable("report")  # nothing usable: do not store an empty report

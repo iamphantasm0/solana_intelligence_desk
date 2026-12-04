@@ -589,6 +589,29 @@ export interface components {
             error: string;
         };
         /**
+         * EvidenceItem
+         * @description A thing a statement rests on. ``id`` is deterministic (``trade:<tx>``, ``wallet:<addr>``,
+         *     ``pool:<addr>``, ``quote:<size_usd>``, ``source:<key>``); ``ref`` is the tx hash, address,
+         *     pool address, quoted mint or URL it points at.
+         */
+        EvidenceItem: {
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "trade" | "wallet" | "pool" | "quote" | "source";
+            /** Label */
+            label: string;
+            /** Observed At */
+            observed_at?: string | null;
+            /** Ref */
+            ref: string;
+            /** Source */
+            source: string;
+        };
+        /**
          * Glance
          * @description Each tile is null when no token has its input.
          */
@@ -1017,6 +1040,11 @@ export interface components {
              */
             data_as_of: string;
             /**
+             * Evidence
+             * @default []
+             */
+            evidence: components["schemas"]["EvidenceItem"][];
+            /**
              * Generated At
              * Format: date-time
              */
@@ -1025,10 +1053,10 @@ export interface components {
             methodology_version: string;
             /**
              * Schema Version
-             * @default 2
+             * @default 3
              * @enum {integer}
              */
-            schema_version: 1 | 2;
+            schema_version: 1 | 2 | 3;
             /** Sections */
             sections: components["schemas"]["ReportSection"][];
             /** Sources */
@@ -1361,6 +1389,11 @@ export interface components {
          *     ``refs`` are keys of ``ReportPayload.values``.
          */
         Statement: {
+            /**
+             * Evidence
+             * @default []
+             */
+            evidence: string[];
             /**
              * Kind
              * @enum {string}

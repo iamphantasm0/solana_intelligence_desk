@@ -77,6 +77,8 @@ class Statement(BaseModel):
     kind: Literal["fact", "analysis"]
     text: str
     refs: list[str] = []
+    # Ids into ``ReportPayload.evidence`` (schema v3); empty on token-page sentences and v1/v2.
+    evidence: list[str] = []
 
 
 class MarketQuote(BaseModel):
@@ -533,6 +535,17 @@ class TokenDetail(BaseModel):
     stale: bool = False
 
 
+class BundleTrade(BaseModel):
+    """One stored trade of the token, cited as evidence in a report."""
+
+    tx_hash: str
+    wallet: str
+    kind: Literal["buy", "sell"]
+    volume_usd: float
+    block_time: datetime
+    source: str
+
+
 class TokenBundle(BaseModel):
     """Everything a report needs, fetched once through the token page's services. A component
     that failed is None/empty and its reason is recorded in ``unavailable``."""
@@ -545,12 +558,16 @@ class TokenBundle(BaseModel):
     components_as_of: dict[str, datetime] = {}
     sources: dict[str, str] = {}
     unavailable: dict[str, str] = {}
+    wallets: "TokenWallets | None" = None
+    depth: "TokenDepth | None" = None
+    trades: list[BundleTrade] = []  # the largest trades in the wallets window (evidence)
 
 
 # -- research reports ------------------------------------------------------------------------
 
-# 2 adds an optional first "summary" section; version 1 payloads stay valid.
-REPORT_SCHEMA_VERSION = 2
+# 2 adds an optional first "summary" section; 3 adds wallets/depth sections and ``evidence``.
+# Stored v1 and v2 payloads stay valid (every new field has a default).
+REPORT_SCHEMA_VERSION = 3
 
 
 class ReportSubject(BaseModel):
@@ -573,8 +590,21 @@ class ReportSection(BaseModel):
     table: ReportTable | None = None
 
 
+class EvidenceItem(BaseModel):
+    """A thing a statement rests on. ``id`` is deterministic (``trade:<tx>``, ``wallet:<addr>``,
+    ``pool:<addr>``, ``quote:<size_usd>``, ``source:<key>``); ``ref`` is the tx hash, address,
+    pool address, quoted mint or URL it points at."""
+
+    id: str
+    kind: Literal["trade", "wallet", "pool", "quote", "source"]
+    label: str
+    ref: str
+    observed_at: datetime | None = None
+    source: str
+
+
 class ReportPayload(BaseModel):
-    schema_version: Literal[1, 2] = 2
+    schema_version: Literal[1, 2, 3] = 3
     title: str
     subject: ReportSubject
     generated_at: datetime
@@ -584,6 +614,7 @@ class ReportPayload(BaseModel):
     sources: dict[str, str]
     values: dict[str, float | str | None]
     sections: list[ReportSection]
+    evidence: list[EvidenceItem] = []
 
 
 class StoredReport(BaseModel):
@@ -858,6 +889,9 @@ class TokenDepth(BaseModel):
     quoted_at: datetime | None = None
     as_of: datetime
     stale: bool = False
+
+
+TokenBundle.model_rebuild()  # resolves the forward references to TokenWallets and TokenDepth
 
 
 # -- wallet profile --------------------------------------------------------------------------

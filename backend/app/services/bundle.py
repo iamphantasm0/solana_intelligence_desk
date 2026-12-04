@@ -9,6 +9,8 @@ from typing import Literal
 
 import structlog
 from redis.asyncio import Redis
+from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.errors import NotFound
@@ -18,17 +20,30 @@ from app.coingecko import (
     UpstreamBudgetExceeded,
     UpstreamUnavailable,
 )
-from app.domain.schemas import PoolRow, TokenBundle, TokenDetail, TokenMeta
+from app.domain.schemas import (
+    BundleTrade,
+    PoolRow,
+    TokenBundle,
+    TokenDetail,
+    TokenMeta,
+    TokenWallets,
+)
+from app.jupiter import JupiterClient
 from app.models import Token
+from app.models.trade_event import TradeEvent
+from app.services.depth import get_token_depth
 from app.services.registry import resolve_mint
 from app.services.tokens import fetch_token_pools, get_token_chart, get_token_detail
+from app.services.wallets import get_token_wallets
 
 log = structlog.get_logger(__name__)
 
 POOLS_IN_REPORT = 10
+TRADES_IN_REPORT = 8
 CHART_DAYS: Literal[30] = 30
 SOURCE_MARKET = "CoinGecko"
 SOURCE_ONCHAIN = "GeckoTerminal (CoinGecko API)"
+SOURCE_DEPTH = "Jupiter quotes and GeckoTerminal pool data"
 _FAILURES = (
     UpstreamUnavailable,
     UpstreamBudgetExceeded,
@@ -39,7 +54,7 @@ _FAILURES = (
 async def _try[T](coro: Awaitable[T], part: str, unavailable: dict[str, str]) -> T | None:
     try:
         return await coro
-    except _FAILURES as exc:
+    except (*_FAILURES, NotFound) as exc:
         log.warning("bundle_component_failed", part=part, error=type(exc).__name__)
         unavailable[part] = "data_unavailable"
         return None
@@ -49,6 +64,7 @@ async def collect_token_bundle(
     redis: Redis,
     session: AsyncSession,
     client: CoinGeckoClient,
+    jup: JupiterClient,
     mint: str,
     now: datetime | None = None,
 ) -> TokenBundle:
@@ -64,6 +80,11 @@ async def collect_token_bundle(
         _try(get_token_chart(session, client, mint, CHART_DAYS), "price_chart_30d", unavailable),
         _try(fetch_token_pools(session, client, mint), "pools", unavailable),
     )
+    # Wallets and depth share the session, so they run one after the other (and after the
+    # concurrent parts above). Each fails on its own.
+    wallets = await _try(get_token_wallets(session, client, mint), "wallets", unavailable)
+    depth = await _try(get_token_depth(session, client, jup, mint), "depth", unavailable)
+    trades = await _stored_trades(session, mint, wallets)
     pools: list[PoolRow] = []
     as_of: dict[str, datetime] = {}
     sources: dict[str, str] = {}
@@ -83,6 +104,12 @@ async def collect_token_bundle(
         if pools_res[1] is not None:
             as_of["pools"] = pools_res[1]
             sources["pools"] = SOURCE_ONCHAIN
+    if wallets is not None:
+        as_of["wallets"] = wallets.as_of
+        sources["wallets"] = SOURCE_ONCHAIN
+    if depth is not None:
+        as_of["depth"] = depth.as_of
+        sources["depth"] = SOURCE_DEPTH
     return TokenBundle(
         meta=_meta(token, detail),
         detail=detail,
@@ -92,7 +119,47 @@ async def collect_token_bundle(
         components_as_of=as_of,
         sources=sources,
         unavailable=unavailable,
+        wallets=wallets,
+        depth=depth,
+        trades=trades,
     )
+
+
+async def _stored_trades(
+    session: AsyncSession, mint: str, wallets: TokenWallets | None
+) -> list[BundleTrade]:
+    """The largest trades inside the window the wallets part describes, read back from the
+    trades it just stored (no upstream call). Empty when storage failed or nothing is stored."""
+    act = wallets.activity if wallets is not None else None
+    if act is None or act.window_start is None or act.window_end is None:
+        return []
+    try:
+        rows = (
+            await session.execute(
+                select(TradeEvent)
+                .where(
+                    TradeEvent.mint == mint,
+                    TradeEvent.block_time >= act.window_start,
+                    TradeEvent.block_time <= act.window_end,
+                )
+                .order_by(TradeEvent.volume_usd.desc(), TradeEvent.tx_hash)
+                .limit(TRADES_IN_REPORT)
+            )
+        ).scalars()
+        return [
+            BundleTrade(
+                tx_hash=r.tx_hash,
+                wallet=r.wallet,
+                kind="buy" if r.kind == "buy" else "sell",
+                volume_usd=float(r.volume_usd),
+                block_time=r.block_time,
+                source=r.source,
+            )
+            for r in rows
+        ]
+    except SQLAlchemyError as exc:
+        log.warning("bundle_trades_failed", error=type(exc).__name__)
+        return []
 
 
 def _meta(token: Token, detail: TokenDetail | None) -> TokenMeta:

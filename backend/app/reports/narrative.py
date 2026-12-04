@@ -51,6 +51,7 @@ REASON_TEXT = {
     "no_liquidity": "no liquidity was reported",
     "no_pools": "no pools were found",
     "no_sells": "there were no sells in the last 24 hours",
+    "not_supported_for_token": "CoinGecko does not provide it for this token",
     "not_meaningful_for_base_asset": "it is not meaningful for SOL, the base asset of most pools",
 }
 INDICATOR_NAMES = {
@@ -63,6 +64,11 @@ COMPONENT_NAMES = {
     "token_detail": "Market and on-chain data",
     "price_chart_30d": "The 30-day price history",
     "pools": "The pool list",
+    "wallets": "Wallet activity",
+    "wallets_activity": "Recent wallet activity",
+    "wallets_top_traders": "The top traders list",
+    "wallets_holders": "The holder list",
+    "depth": "Market depth",
 }
 
 
@@ -337,6 +343,7 @@ def notes_statements(
     unavailable: Mapping[str, str],
     null_indicators: Mapping[str, str | None],
     extra: list[str],
+    coverage: list[str] | None = None,
 ) -> list[Statement]:
     out: list[Statement] = []
     for key, reason in unavailable.items():
@@ -346,5 +353,6 @@ def notes_statements(
         name = INDICATOR_NAMES.get(key, key)
         out.append(fact(f"{name} is not shown because {reason_text(why)}."))
     out.extend(fact(text) for text in extra)
+    out.extend(fact(text) for text in coverage or [])
     out.append(fact(NOT_ADVICE))
     return out

@@ -3,6 +3,7 @@ import os
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from typing import Any
 
 import pytest
@@ -12,6 +13,7 @@ from sqlalchemy import select, update
 
 import tests.integration.test_api_read as api
 from app.config import get_settings
+from app.intelligence.observations import record_observation
 from app.models import Report, Token, TokenTracking
 from tests.conftest import load_fixture
 from tests.integration.test_api_read import BASE, JUP, JUP_ID, OC, Env
@@ -28,6 +30,15 @@ pytestmark = [
 
 def origin() -> dict[str, str]:
     return {"Origin": get_settings().PUBLIC_BASE_URL}
+
+
+LONGTAIL = "HZ1JovNiVvGrGNiiYvEozEVgZ58xaU3RKwX8eACQBCt3"
+
+
+def jup_trades() -> Any:
+    """The recorded longtail trades, re-pointed at JUP (trades of other mints are dropped)."""
+    raw = json.dumps(load_fixture("onchain_token_trades_longtail"))
+    return json.loads(raw.replace(LONGTAIL, JUP))
 
 
 @contextmanager
@@ -50,6 +61,15 @@ def jup_upstream() -> Iterator[respx.MockRouter]:
                 200, json=load_fixture("market_chart_jupiter-exchange-solana_8d_daily")
             )
         )
+        # The wallets part (trades are stored, so they become evidence); the rest 404s.
+        router.get(f"{OC}/tokens/{JUP}/trades").mock(return_value=Response(200, json=jup_trades()))
+        router.get(f"{OC}/tokens/{JUP}/top_traders").mock(
+            return_value=Response(200, json=load_fixture("onchain_token_top_traders_longtail"))
+        )
+        router.get(f"{OC}/tokens/{JUP}/top_holders").mock(
+            return_value=Response(200, json=load_fixture("onchain_token_top_holders_longtail"))
+        )
+        router.route().mock(return_value=Response(404, json={}))
         yield router
 
 
@@ -72,8 +92,17 @@ async def test_create_report_returns_slug_and_persists(env: Env, jup_token: Toke
     assert row.created_ip_hash and len(row.created_ip_hash) == 64
     assert "127.0.0.1" not in row.created_ip_hash and row.created_by is None
     ids = [s["id"] for s in row.payload["sections"]]
-    assert ids == ["summary", "market", "performance", "liquidity", "activity", "notes"]
-    assert row.payload["schema_version"] == 2
+    assert ids == [
+        "summary",
+        "market",
+        "liquidity",
+        "wallets",
+        "performance",
+        "activity",
+        "evidence",
+        "notes",
+    ]
+    assert row.payload["schema_version"] == 3
     assert row.data_as_of <= row.generated_at
 
 
@@ -230,3 +259,44 @@ async def test_report_created_while_signed_in_records_the_user(env: Env, jup_tok
     assert r.status_code == 201, r.text
     row = (await env.session.execute(select(Report))).scalars().one()
     assert row.created_by == user.id
+
+
+async def test_report_wallet_statements_cite_stored_trades(env: Env, jup_token: Token) -> None:
+    env.session.add(jup_token)
+    await env.session.flush()
+    with jup_upstream():
+        slug = (await create(env)).json()["slug"]
+    payload = (await env.http.get(f"/api/v1/reports/{slug}")).json()["payload"]
+    evidence = {e["id"]: e for e in payload["evidence"]}
+    wallets = next(sec for sec in payload["sections"] if sec["id"] == "wallets")
+    assert wallets["statements"]
+    for st in wallets["statements"]:
+        assert st["evidence"] and set(st["evidence"]) <= set(evidence)
+    trades = [e for e in evidence.values() if e["kind"] == "trade"]
+    assert trades and all(e["ref"] == e["id"].split(":", 1)[1] and e["observed_at"] for e in trades)
+
+
+async def test_report_unchanged_after_new_observations(env: Env, jup_token: Token) -> None:
+    env.session.add(jup_token)
+    await env.session.flush()
+    with jup_upstream():
+        slug = (await create(env)).json()["slug"]
+    first = await env.http.get(f"/api/v1/reports/{slug}")
+    row = (await env.session.execute(select(Report).where(Report.slug == slug))).scalar_one()
+    stored = json.dumps(row.payload, sort_keys=True)
+    for i in range(3):
+        await record_observation(
+            env.session,
+            subject_type="token",
+            subject_id=JUP,
+            kind="token.wallet_concentration",
+            value=Decimal(i) / 10,
+            window="latest_10_trades",
+            source="test",
+            evidence={"n": i},
+        )
+    await env.session.commit()
+    again = await env.http.get(f"/api/v1/reports/{slug}")
+    assert again.content == first.content  # byte-identical
+    await env.session.refresh(row)
+    assert json.dumps(row.payload, sort_keys=True) == stored

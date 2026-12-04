@@ -5,21 +5,35 @@ from datetime import UTC, datetime, timedelta
 import respx
 
 from app.domain.schemas import (
+    AmmDepth,
+    BundleTrade,
+    DepthPool,
+    DepthRow,
+    HolderRow,
+    HolderSummary,
     MarketQuote,
     Metric,
     OnchainStats,
     PoolRow,
     ReportPayload,
+    RouteDepth,
     Series,
     Statement,
     TokenBundle,
     TokenContext,
+    TokenDepth,
     TokenDetail,
     TokenLinks,
     TokenMeta,
+    TokenWallets,
+    TraderRow,
+    TraderSummary,
+    WalletFlow,
     to_top_pool,
 )
+from app.insights.depth import depth_read
 from app.insights.token import token_read
+from app.insights.wallets import wallet_read
 from app.reports.builder import build_token_report
 from app.reports.narrative import advice_words, fmt_fraction_pct, fmt_pct, fmt_usd
 from app.services.indicators import liquidity_summary
@@ -219,9 +233,16 @@ def test_no_analysis_without_supporting_fact() -> None:
 def test_data_as_of_is_oldest_component() -> None:
     p = build(listed_bundle())
     assert p.data_as_of == T_CHART == min(p.components_as_of.values())
-    assert [s.id for s in p.sections] == ["market", "performance", "liquidity", "activity", "notes"]
-    assert p.methodology_version == "1.3" and p.schema_version == 2
-    table = p.sections[2].table
+    assert [s.id for s in p.sections] == [
+        "market",
+        "liquidity",
+        "performance",
+        "activity",
+        "evidence",
+        "notes",
+    ]
+    assert p.methodology_version == "1.3" and p.schema_version == 3
+    table = p.sections[1].table
     assert table is not None and len(table.rows) <= 10 and len(table.rows) == 3
 
 
@@ -332,14 +353,15 @@ def test_summary_is_the_first_section_with_the_read() -> None:
     assert [s.id for s in p.sections] == [
         "summary",
         "market",
-        "performance",
         "liquidity",
+        "performance",
         "activity",
+        "evidence",
         "notes",
     ]
     assert p.sections[0].heading == "Summary"
     assert b.detail is not None and p.sections[0].statements == b.detail.read
-    assert p.schema_version == 2
+    assert p.schema_version == 3
     assert p.values["sol_change_24h_pct"] == -8.4
     assert p.values["top_pool_volume_share"] == 0.55
     statements = [s for sec in p.sections for s in sec.statements]
@@ -399,3 +421,194 @@ def test_narrative_formatters_use_the_minus_sign() -> None:
     assert fmt_pct(4.2, signed=True) == "+4.2%"
     assert fmt_fraction_pct(-0.21, signed=True) == "−21%"
     assert fmt_usd(-1500.0) == "−$1.5K"
+
+
+# -- v3: wallets, depth and evidence ---------------------------------------------------------
+
+T_TRADES = datetime(2026, 12, 9, 11, 45, tzinfo=UTC)
+TX = [f"tx{i}" + "a" * 40 for i in range(3)]
+WALLETS = [mint(100 + i) for i in range(6)]
+
+
+def evidence_bundle() -> TokenBundle:
+    b = listed_bundle()
+    flows = [
+        WalletFlow(
+            address=a, buys=3, sells=1, buy_usd=1000.0 * (i + 1), sell_usd=100.0, net_usd=900.0
+        )
+        for i, a in enumerate(WALLETS)
+    ]
+    activity = TraderSummary(
+        trade_count=120,
+        distinct_wallets=40,
+        buyer_wallets=25,
+        net_buyer_wallets=22,
+        net_seller_wallets=18,
+        total_buy_usd=50_000.0,
+        total_sell_usd=40_000.0,
+        top5_buy_share=0.62,
+        window_start=T_TRADES - timedelta(minutes=30),
+        window_end=T_TRADES,
+        wallets=flows,
+    )
+    holders = HolderSummary(
+        top10_pct=41.0,
+        holders=[
+            HolderRow(
+                rank=i + 1,
+                address=mint(200 + i),
+                percentage=10.0 - i,
+                explorer_url="https://solscan.io/account/x",
+            )
+            for i in range(10)
+        ],
+        last_updated_at=T_TRADES,
+    )
+    traders = [
+        TraderRow(
+            address=mint(300 + i),
+            buys=5,
+            sells=2,
+            buy_usd=900.0,
+            sell_usd=300.0,
+            realized_pnl_usd=1e9,  # an outlier: must never reach a sentence
+            explorer_url="https://solscan.io/account/x",
+        )
+        for i in range(7)
+    ]
+    wallets = TokenWallets(
+        activity=activity,
+        top_traders=traders,
+        holders=holders,
+        read=wallet_read(activity, holders),
+        as_of=T_TRADES,
+    )
+    rows = [
+        DepthRow(
+            size_usd=s,
+            amm=AmmDepth(status="ok", output_usd=s * 0.97, cost_pct=3.0 + s / 10_000),
+            route=RouteDepth(
+                status="ok", output_usd=s * 0.98, cost_pct=2.0, hops=2, quoted_at=T_TRADES
+            ),
+            difference_pts=-1.0,
+        )
+        for s in (1_000.0, 10_000.0)
+    ]
+    pool = DepthPool(
+        address="pool0", dex="raydium", model="constant_product", fee=0.0025, fee_source="pool"
+    )
+    depth = TokenDepth(
+        sizes_usd=[1_000.0, 10_000.0],
+        rows=rows,
+        pool=pool,
+        read=depth_read(rows, pool),
+        quoted_at=T_TRADES,
+        as_of=T_TRADES,
+    )
+    trades = [
+        BundleTrade(
+            tx_hash=tx,
+            wallet=WALLETS[i],
+            kind="buy" if i % 2 == 0 else "sell",
+            volume_usd=5000.0 - i,
+            block_time=T_TRADES - timedelta(minutes=i),
+            source="geckoterminal_trades",
+        )
+        for i, tx in enumerate(TX)
+    ]
+    return b.model_copy(
+        update={
+            "wallets": wallets,
+            "depth": depth,
+            "trades": trades,
+            "components_as_of": {**b.components_as_of, "wallets": T_TRADES, "depth": T_TRADES},
+        }
+    )
+
+
+def test_v3_every_wallet_statement_has_evidence() -> None:
+    p = build(evidence_bundle())
+    assert p.schema_version == 3
+    ids = [s.id for s in p.sections]
+    assert ids == [
+        "market",
+        "liquidity",
+        "wallets",
+        "performance",
+        "activity",
+        "evidence",
+        "notes",
+    ]
+    known = {e.id for e in p.evidence}
+    assert len(known) == len(p.evidence)  # ids are unique
+    wallets = next(s for s in p.sections if s.id == "wallets")
+    assert wallets.statements
+    for st in wallets.statements:
+        assert st.evidence, st
+        assert set(st.evidence) <= known
+    for sec in p.sections:
+        for st in sec.statements:
+            assert set(st.evidence) <= known, st
+            assert set(st.refs) <= set(p.values), st
+    assert {f"trade:{tx}" for tx in TX} <= known
+    assert {e.kind for e in p.evidence} == {"trade", "wallet", "pool", "quote", "source"}
+    assert all(e.source for e in p.evidence)
+    # Every analysis is still backed by a fact that states the same number.
+    statements = [s for sec in p.sections for s in sec.statements]
+    fact_refs = {r for s in statements if s.kind == "fact" for r in s.refs}
+    assert all(set(s.refs) & fact_refs for s in statements if s.kind == "analysis")
+
+
+def test_v3_depth_states_both_costs_without_a_verdict() -> None:
+    p = build(evidence_bundle())
+    liq = next(s for s in p.sections if s.id == "liquidity")
+    depth = [s for s in liq.statements if s.evidence]
+    assert [s.evidence[0] for s in depth] == ["pool:pool0", "quote:10000"]
+    assert "about 4.0%" in depth[0].text and "about 2.0%" in depth[1].text
+    assert all(w not in s.text for s in depth for w in ("better", "worse", "cheaper", "gap"))
+    assert p.values["depth_amm_cost_pct"] == 4.0 and p.values["depth_route_cost_pct"] == 2.0
+
+
+def test_v3_pnl_never_in_statements_and_is_labelled_in_the_table() -> None:
+    p = build(evidence_bundle())
+    assert all("PnL" not in t and "1.0B" not in t for t in all_texts(p))
+    wallets = next(s for s in p.sections if s.id == "wallets")
+    assert wallets.table is not None and len(wallets.table.rows) == 5
+    assert "CoinGecko realised PnL (USD)" in wallets.table.columns
+    assert "1.0B" not in " ".join(s.text for s in wallets.statements)
+    assert advice_words(all_texts(p)) == []
+    notes = " ".join(s.text for s in p.sections[-1].statements)
+    assert "Methodology version 1.3" in notes and "Jupiter" in notes
+    assert "not part of reports" in notes  # tags are omitted, and the notes say so
+
+
+def test_v3_builder_is_deterministic_and_degrades_without_wallets_or_depth() -> None:
+    b = evidence_bundle()
+    assert build(b).model_dump_json() == build(b).model_dump_json()
+    bare = build(listed_bundle())
+    assert "wallets" not in [s.id for s in bare.sections]
+    only_depth = build(b.model_copy(update={"wallets": None, "trades": []}))
+    assert "wallets" not in [s.id for s in only_depth.sections]
+    failed = build(
+        b.model_copy(
+            update={
+                "wallets": b.wallets.model_copy(  # type: ignore[union-attr]
+                    update={
+                        "activity": None,
+                        "top_traders": [],
+                        "holders": None,
+                        "read": [],
+                        "unavailable": {
+                            "activity": "data_unavailable",
+                            "top_traders": "not_supported_for_token",
+                        },
+                    }
+                ),
+                "trades": [],
+            }
+        )
+    )
+    assert "wallets" not in [s.id for s in failed.sections]
+    notes = " ".join(s.text for s in failed.sections[-1].statements)
+    assert "Recent wallet activity could not be retrieved" in notes
+    assert "does not provide it for this token" in notes
