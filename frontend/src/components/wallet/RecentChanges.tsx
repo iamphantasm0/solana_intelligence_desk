@@ -21,6 +21,13 @@ export function formatAgo(iso: string, now: number = Date.now()): string {
   return `${Math.floor(mins / (60 * 24))} d ago`;
 }
 
+export const COVERAGE_NOTE =
+  "Alerts cover tokens SID refreshes on a schedule: the tracked set and the most-watched tokens. A newly added token needs a few days of volume history and about a day of liquidity history.";
+
+function CoverageNote() {
+  return <p className="mb-2 text-[13px] text-muted">{COVERAGE_NOTE}</p>;
+}
+
 /** Volume and liquidity changes on the watched tokens over the last 7 days (stored data only). */
 export function RecentChanges() {
   const q = useQuery({
@@ -30,10 +37,18 @@ export function RecentChanges() {
   if (q.isPending) return <p className="text-muted">Loading recent changes…</p>;
   if (q.isError) return <p role="alert">Couldn&apos;t load recent changes. Reload to try again.</p>;
   if (q.data.items.length === 0) {
-    return <p className="text-[15px] text-muted">No changes in the last 7 days</p>;
+    return (
+      <>
+        <CoverageNote />
+        <p className="text-[15px] text-muted">
+          No changes in the last 7 days among the tokens alerts cover.
+        </p>
+      </>
+    );
   }
   return (
     <>
+    <CoverageNote />
     <ul className={`${cardClass} divide-y divide-line`} aria-label="Recent changes, newest first">
       {q.data.items.map((a) => (
         <li key={a.id} className="space-y-1 px-4 py-3">

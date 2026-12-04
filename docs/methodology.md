@@ -111,8 +111,9 @@ SOL's own row included, so SOL's change is the same in every sentence. The insig
   stable-value tokens excluded"). The subline does not repeat the population.
 - **Movers**: the population's tokens other than SOL that have a 24h change. The headline, breadth,
   the SOL comparison and the gain/loss cards all count movers, so they always quote the same total.
-- Volume share, unusual activity and liquidity use the whole population (SOL included), each limited
-  to the tokens that have that input.
+- Volume share, unusual activity and liquidity use the population, each limited to the tokens that
+  have that input. SOL is excluded from every tile's token count; its volume still counts in the
+  volume-share figure, which names it ("across SOL and N other tokens").
 
 ### Stablecoins and other stable-value tokens
 
@@ -317,7 +318,13 @@ never rewritten.
 
 "Recent changes" on the watchlist page lists alerts for tokens a signed-in wallet has starred. An
 alert is a stored fact about a change, not a signal. Alerts use only data the scheduled jobs already
-stored, so they make no CoinGecko calls of their own. There are two rules:
+stored, so they make no CoinGecko calls of their own.
+
+Alerts cover tokens SID refreshes on a schedule: the tracked set and the most-watched tokens (the 10
+most-starred tokens outside the tracked set, across all users). A starred token outside that group is
+not evaluated. A newly added token needs at least 3 complete days of volume history before the volume
+rule can apply, and about a day of liquidity history (a snapshot 20 to 28 hours old) before the
+liquidity rule can. The feed's empty state says so. There are two rules:
 
 | Alert | Rule | Threshold |
 | --- | --- | --- |

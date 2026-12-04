@@ -266,7 +266,7 @@ export default function MethodologyPage() {
             <li>
               <strong className="text-fg">Population:</strong> tracked tokens with market data, a 24h
               change and a 24h volume, minus stable-value tokens unless you switch them on. Every tile counts
-              this same set (SOL is shown separately and is in no count), so they quote the same total; a token with no liquidity or volume
+              this same set (SOL is shown separately and is excluded from every tile&apos;s token count; its volume still counts in the volume-share figure, which names it), so they quote the same total; a token with no liquidity or volume
               baseline reading stays in the set and simply has no such reading. The page states the count it
               covers and how many tokens were left out for missing data.
             </li>
@@ -432,6 +432,13 @@ export default function MethodologyPage() {
             &ldquo;Recent changes&rdquo; on the watchlist page lists alerts for tokens a signed-in wallet
             has starred. An alert is a stored fact about a change, not a signal. Alerts use only data
             the scheduled jobs already stored, so they make no CoinGecko calls of their own.
+          </p>
+          <p className="text-[15px] leading-relaxed">
+            Alerts cover tokens SID refreshes on a schedule: the tracked set and the most-watched tokens
+            (the 10 most-starred tokens outside the tracked set, across all users). A starred token
+            outside that group is not evaluated. A newly added token needs at least 3 complete days of
+            volume history before the volume rule can apply, and about a day of liquidity history
+            (a snapshot 20 to 28 hours old) before the liquidity rule can.
           </p>
           <ul className="list-disc space-y-1.5 pl-5 text-[13px] leading-relaxed">
             <li><b>Volume surge</b>: 24-hour volume is at least 2× the usual day (volume vs median of 1.0 or more, as defined above).</li>

@@ -30,7 +30,11 @@ describe("RecentChanges", () => {
   it("shows the empty state", async () => {
     reply(Response.json({ items: [], window_days: 7 }));
     renderIt();
-    expect(await screen.findByText("No changes in the last 7 days")).toBeInTheDocument();
+    expect(
+      await screen.findByText("No changes in the last 7 days among the tokens alerts cover."),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Alerts cover tokens SID refreshes on a schedule/)).toBeInTheDocument();
+    expect(screen.getByText(/a few days of volume history and about a day of liquidity history/)).toBeInTheDocument();
   });
 
   it("shows an error state", async () => {
@@ -61,6 +65,7 @@ describe("RecentChanges", () => {
     expect(await screen.findByText(/Trading volume reached 3.4×/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "JUP" })).toHaveAttribute("href", `/token/${MINT}`);
     expect(screen.getByText("3 h ago")).toBeInTheDocument();
+    expect(screen.getByText(/Alerts cover tokens SID refreshes on a schedule/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Data provided by CoinGecko" })).toBeInTheDocument();
   });
 });

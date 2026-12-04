@@ -43,7 +43,9 @@ tokens or wallets as safe or unsafe.
   unchanged, have a share link, and show a link preview (og:image) when posted.
 - **Sign in with a Solana wallet.** Sign-In With Solana (SIWS): one signature, no transaction, no
   fee. Signed-in users get a watchlist and a "Recent changes" feed of alerts (volume at 2× the usual
-  day, liquidity down 20% or more against about 24 hours ago).
+  day, liquidity down 20% or more against about 24 hours ago). Alerts cover tokens SID refreshes on a
+  schedule (the tracked set and the 10 most-starred others); a newly added token needs a few days of
+  volume history and about a day of liquidity history.
 - **Methodology.** `/methodology` explains each indicator, tag and alert rule.
 
 ## Screenshots
