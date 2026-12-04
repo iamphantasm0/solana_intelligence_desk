@@ -2,6 +2,7 @@ import { AsOfBadge } from "@/components/data/AsOfBadge";
 import { TokenIcon } from "@/components/data/TokenIcon";
 import type { TokenDetail } from "@/lib/api/types";
 import { shortAddress } from "@/lib/format";
+import { WatchButton } from "@/components/wallet/WatchButton";
 import { CategoryChips } from "./CategoryChips";
 import { CopyButton } from "./CopyButton";
 import { ExternalLinks } from "./ExternalLinks";
@@ -29,6 +30,7 @@ export function TokenHeader({ detail }: { detail: TokenDetail }) {
           </span>
           <ExternalLinks links={detail.links} />
           <AsOfBadge asOf={detail.as_of} stale={detail.stale} />
+          <WatchButton mint={meta.mint} />
         </div>
       </div>
       <CategoryChips categories={meta.categories} />

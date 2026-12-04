@@ -7,6 +7,9 @@ import { RangeTabsView } from "./RangeTabs";
 import { TheRead } from "./TheRead";
 import { TokenHeader } from "./TokenHeader";
 
+// The watch star needs a QueryClient and a session; it has its own tests.
+vi.mock("@/components/wallet/WatchButton", () => ({ WatchButton: () => null }));
+
 const detail = (notices: string[]): TokenDetail => ({
   meta: { mint: "F48FcVZSX7yj17mN8ig4GQKY6gM4QK3gzRgxTrTegam4", symbol: "Warren", name: "Warren Currency", categories: ["Meme"] },
   indicators: {},
