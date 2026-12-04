@@ -41,6 +41,8 @@ POLICIES: dict[str, CachePolicy] = {
     "wallet_trades": CachePolicy(5 * MIN, 30 * MIN),
     "wallet_pnl": CachePolicy(HOUR, 6 * HOUR),
     "onchain_pool_composition": CachePolicy(2 * MIN, 10 * MIN),
+    # Jupiter quote-only depth estimates (a quote is only meaningful for a minute).
+    "jupiter_quote": CachePolicy(MIN, 10 * MIN),
     "search": CachePolicy(5 * MIN, HOUR),
     "onchain_search_pools": CachePolicy(5 * MIN, HOUR),
 }
