@@ -18,6 +18,9 @@ FLAT_PCT = 0.5  # |24h change| under this counts as flat in breadth (up > +0.5, 
 SOL_FLAT_PCT = 0.5  # |SOL 24h change| under this: a flat day (neutral wording)
 WITH_SOL_PTS = 2.0  # within +/- 2.0 percentage points of SOL's 24h change = moved with SOL
 UNUSUAL_VVM = 1.0  # volume_vs_median >= 1.0, i.e. 24h volume >= 2x the 7-day median day
+ALERT_VOLUME_SURGE_VVM = (
+    1.0  # watchlist volume alert: volume_vs_median >= 1.0, i.e. 2x the usual day
+)
 UNUSUAL_MIN_VOLUME_USD = 100_000.0  # ... on at least $100K of 24h volume
 THIN_LIQUIDITY_USD = 250_000.0  # known on-chain liquidity under $250K = thin (missing: no flag)
 DEEP_LIQUIDITY_USD = 1_000_000.0  # on-chain liquidity over $1M = deep

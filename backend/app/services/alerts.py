@@ -17,6 +17,7 @@ from redis.asyncio import Redis
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.insights.rules import ALERT_VOLUME_SURGE_VVM
 from app.intelligence.observations import record_observation
 from app.models import LiquiditySnapshot, Observation, Token, TokenTracking, WatchlistItem
 from app.services.indicators import attach_indicators
@@ -28,7 +29,7 @@ KIND_VOLUME_SURGE = "alert.volume_surge"
 KIND_LIQUIDITY_DROP = "alert.liquidity_drop"
 ALERT_KINDS = (KIND_VOLUME_SURGE, KIND_LIQUIDITY_DROP)
 
-VOLUME_SURGE_MIN = 2.0  # stored volume_vs_median (24h volume / 7-day median day - 1)
+VOLUME_SURGE_MIN = ALERT_VOLUME_SURGE_VVM  # stored volume_vs_median = volume / median day - 1
 LIQUIDITY_DROP_MIN_PCT = Decimal("20")
 DEDUP_WINDOW = timedelta(hours=6)
 COMPARE_MIN_AGE = timedelta(hours=20)
@@ -110,6 +111,7 @@ async def _snapshots(
         .where(
             LiquiditySnapshot.mint == mint,
             LiquiditySnapshot.captured_at >= now - COMPARE_MAX_AGE,
+            LiquiditySnapshot.reserve_usd.is_not(None),  # NOT NULL in the schema; skip defensively
         )
         .order_by(LiquiditySnapshot.captured_at.desc())
     )

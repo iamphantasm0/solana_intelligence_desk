@@ -190,3 +190,12 @@ async def test_refresh_onchain_rows_writes_a_snapshot_without_extra_upstream_cal
         router.get(url__regex=multi).mock(return_value=Response(200, json=raw))
         await refresh_onchain_rows("core", session, client, redis)
     assert await session.scalar(select(func.count()).select_from(LiquiditySnapshot)) >= len(snaps)
+
+
+async def test_surge_fires_at_the_unusual_multiple_boundary(session: AsyncSession) -> None:
+    _cg, redis, _s, _h = make_client()
+    await _seed_token(session, M, volume=0, watched=True)
+    await _store_rows(redis, {M: 1_990_000.0})  # vvm = 0.99
+    assert await evaluate_alerts(session, redis, NOW) == 0
+    await _store_rows(redis, {M: 2_000_000.0})  # vvm = 1.0 (2x the usual day)
+    assert await evaluate_alerts(session, redis, NOW) == 1

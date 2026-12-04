@@ -61,6 +61,7 @@ describe("RecentChanges", () => {
     expect(await screen.findByText(/Trading volume reached 3.4×/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "JUP" })).toHaveAttribute("href", `/token/${MINT}`);
     expect(screen.getByText("3 h ago")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Data provided by CoinGecko" })).toBeInTheDocument();
   });
 });
 

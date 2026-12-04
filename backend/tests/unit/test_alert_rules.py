@@ -17,11 +17,11 @@ NOW = datetime(2026, 12, 4, 14, 12, tzinfo=UTC)
 
 
 def test_volume_surge_fires_at_exactly_threshold() -> None:
-    assert volume_surge_hit(2.0) is True
+    assert volume_surge_hit(1.0) is True
 
 
 def test_volume_surge_does_not_fire_just_below() -> None:
-    assert volume_surge_hit(1.99) is False
+    assert volume_surge_hit(0.99) is False
 
 
 def test_missing_volume_vs_median_gives_no_alert() -> None:

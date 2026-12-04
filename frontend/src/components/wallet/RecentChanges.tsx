@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
+import { CoinGeckoAttribution } from "@/components/attribution/CoinGeckoAttribution";
 import { cardClass } from "@/components/ui/Card";
 import { apiClient } from "@/lib/api/client";
 import type { components } from "@/lib/api/schema";
@@ -32,6 +33,7 @@ export function RecentChanges() {
     return <p className="text-[15px] text-muted">No changes in the last 7 days</p>;
   }
   return (
+    <>
     <ul className={`${cardClass} divide-y divide-line`} aria-label="Recent changes, newest first">
       {q.data.items.map((a) => (
         <li key={a.id} className="space-y-1 px-4 py-3">
@@ -48,5 +50,7 @@ export function RecentChanges() {
         </li>
       ))}
     </ul>
+    <CoinGeckoAttribution variant="inline" />
+    </>
   );
 }
