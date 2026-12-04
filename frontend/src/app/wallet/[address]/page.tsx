@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Unavailable } from "@/components/data/Unavailable";
+import { CoTraders } from "@/components/profile/CoTraders";
 import { CoverageNote } from "@/components/profile/CoverageNote";
 import { ProfileHeader } from "@/components/profile/ProfileHeader";
 import { ProfileTags } from "@/components/profile/ProfileTags";
@@ -55,6 +56,7 @@ export default async function WalletPage({ params }: PageProps<"/wallet/[address
       )}
       <div className="space-y-3">
         <ProfileTags tags={profile.tags} />
+        <CoTraders rows={profile.co_traders ?? []} unavailable={"co_trading" in profile.unavailable} />
         {profile.token_activity.length > 0 && <TokenActivityTable rows={profile.token_activity} pnl={profile.pnl} />}
         {profile.recent_trades.length > 0 && <RecentTrades trades={profile.recent_trades} />}
       </div>

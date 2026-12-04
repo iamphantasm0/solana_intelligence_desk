@@ -378,6 +378,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/watchlist/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Watchlist Alerts
+         * @description Volume and liquidity changes on the user's mints in the last 7 days, newest first. Built
+         *     from stored observations only: no upstream calls.
+         */
+        get: operations["get_watchlist_alerts_api_v1_watchlist_alerts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/watchlist/mints": {
         parameters: {
             query?: never;
@@ -426,6 +447,30 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AlertView */
+        AlertView: {
+            /** Evidence */
+            evidence: {
+                [key: string]: unknown;
+            };
+            /** Id */
+            id: number;
+            /** Kind */
+            kind: string;
+            /** Mint */
+            mint: string;
+            /** Name */
+            name?: string | null;
+            /**
+             * Observed At
+             * Format: date-time
+             */
+            observed_at: string;
+            /** Sentence */
+            sentence: string;
+            /** Symbol */
+            symbol?: string | null;
+        };
         /**
          * AmmDepth
          * @description The constant-product estimate for one sell size. Numbers exist only when status is ok.
@@ -492,6 +537,38 @@ export interface components {
          * @enum {integer}
          */
         ChartDays: 1 | 7 | 30 | 90 | 365;
+        /** CoTraderEvidence */
+        CoTraderEvidence: {
+            /** Explorer Url */
+            explorer_url: string;
+            /** Tx Hash */
+            tx_hash: string;
+        };
+        /**
+         * CoTraderRow
+         * @description A wallet seen trading the same tokens within 10 minutes of this wallet. Co-timing only.
+         */
+        CoTraderRow: {
+            /** Address */
+            address: string;
+            /** Evidence */
+            evidence: components["schemas"]["CoTraderEvidence"][];
+            /** Explorer Url */
+            explorer_url: string;
+            /** Paired Trades */
+            paired_trades: number;
+            /** Token Count */
+            token_count: number;
+            /** Tokens */
+            tokens: components["schemas"]["CoTraderToken"][];
+        };
+        /** CoTraderToken */
+        CoTraderToken: {
+            /** Mint */
+            mint: string;
+            /** Symbol */
+            symbol?: string | null;
+        };
         /** ConcentrationTile */
         ConcentrationTile: {
             /** Caveat */
@@ -590,8 +667,9 @@ export interface components {
         };
         /**
          * EvidenceItem
-         * @description A thing a statement rests on. ``id`` is deterministic (``trade:<tx>``, ``wallet:<addr>``,
-         *     ``pool:<addr>``, ``quote:<size_usd>``, ``source:<key>``); ``ref`` is the tx hash, address,
+         * @description A thing a statement rests on. ``id`` is deterministic: ``trade:<tx>``,
+         *     ``wallet:<addr>:holder`` or ``wallet:<addr>:trader`` (older reports: ``wallet:<addr>``),
+         *     ``pool:<addr>``, ``quote:<size_usd>``, ``source:<key>``. ``ref`` is the tx hash, address,
          *     pool address, quoted mint or URL it points at.
          */
         EvidenceItem: {
@@ -1885,6 +1963,11 @@ export interface components {
              * Format: date-time
              */
             as_of: string;
+            /**
+             * Co Traders
+             * @default []
+             */
+            co_traders: components["schemas"]["CoTraderRow"][];
             coverage: components["schemas"]["WalletCoverage"];
             /** Explorer Url */
             explorer_url: string;
@@ -1985,6 +2068,16 @@ export interface components {
             tx_hash: string;
             /** Volume Usd */
             volume_usd: number;
+        };
+        /** WatchlistAlerts */
+        WatchlistAlerts: {
+            /** Items */
+            items: components["schemas"]["AlertView"][];
+            /**
+             * Window Days
+             * @default 7
+             */
+            window_days: number;
         };
         /** WatchlistMints */
         WatchlistMints: {
@@ -3360,6 +3453,89 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WatchlistRows"];
+                };
+            };
+            /** @description No valid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Cross-origin request refused */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unknown token or pool */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Watchlist is full */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Upstream rejected the request */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Upstream unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    get_watchlist_alerts_api_v1_watchlist_alerts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchlistAlerts"];
                 };
             };
             /** @description No valid session */

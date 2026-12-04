@@ -13,6 +13,7 @@ import type { components } from "@/lib/api/schema";
 import type { Page, ReportSummary, TokenRow } from "@/lib/api/types";
 import { formatUsd } from "@/lib/format";
 import { formatUtc } from "@/lib/report-format";
+import { RecentChanges } from "./RecentChanges";
 import { useWallets } from "./WalletProviders";
 import { useSession, useSignIn } from "./useSignIn";
 
@@ -179,6 +180,12 @@ export function WatchlistView() {
         </h2>
         <WatchedTokens />
         <CoinGeckoAttribution variant="inline" />
+      </section>
+      <section aria-labelledby="wl-changes" className="space-y-3">
+        <h2 id="wl-changes" className="font-serif text-[28px] leading-tight">
+          Recent changes
+        </h2>
+        <RecentChanges />
       </section>
       <section aria-labelledby="wl-research" className="space-y-3">
         <h2 id="wl-research" className="font-serif text-[28px] leading-tight">

@@ -43,6 +43,7 @@ from app.domain.schemas import (
 from app.insights import rules
 from app.insights.wallet_profile import profile_read
 from app.insights.wallets import wallet_read
+from app.intelligence.co_traders import co_trader_rows
 from app.intelligence.observations import has_observation_since, record_observation
 from app.intelligence.tags import Tag, classify_wallet
 from app.intelligence.trades import (
@@ -401,6 +402,14 @@ async def get_wallet_profile(
 
     await _store_wallet(session, address, events, raw_tags, trades.as_of)
 
+    co_traders = []
+    try:
+        async with session.begin_nested():
+            co_traders = await co_trader_rows(session, address)
+    except SQLAlchemyError as exc:
+        log.warning("wallet_part_failed", part="co_trading", error=type(exc).__name__)
+        unavailable["co_trading"] = DATA_UNAVAILABLE
+
     tags = [
         WalletTag(
             tag=t.tag,
@@ -434,6 +443,7 @@ async def get_wallet_profile(
             for t in window[:RECENT_TRADES_MAX]
         ],
         coverage=_coverage(len(window), truncated, window),
+        co_traders=co_traders,
         read=profile_read(activity, tags, truncated=truncated),
         unavailable=unavailable,
         as_of=min(as_ofs),

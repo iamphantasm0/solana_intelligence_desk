@@ -190,7 +190,7 @@ export function buildCards({
                 <Unit> {un.n === 1 ? "token" : "tokens"}</Unit>
               </>
             ),
-            sub: un.rows[0] ? `${un.rows[0].symbol} leads at ${times(un.rows[0].multiple)}` : `Of ${un.base} with a volume baseline`,
+            sub: un.rows[0] ? `${un.rows[0].symbol} leads at ${times(un.rows[0].multiple)}` : `Of ${un.base} tracked tokens`,
             viz:
               un.rows.length > 0 ? (
                 <>

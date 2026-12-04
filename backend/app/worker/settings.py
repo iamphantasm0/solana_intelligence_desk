@@ -86,6 +86,7 @@ class WorkerSettings:
             minute={30},
             unique=True,
         ),
+        cron(jobs.evaluate_alerts, name="evaluate_alerts", minute={12, 42}, unique=True),
     ]
     on_startup = on_startup
     on_shutdown = on_shutdown

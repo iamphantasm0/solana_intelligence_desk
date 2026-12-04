@@ -111,8 +111,9 @@ SOL's own row included, so SOL's change is the same in every sentence. The insig
   stable-value tokens excluded"). The subline does not repeat the population.
 - **Movers**: the population's tokens other than SOL that have a 24h change. The headline, breadth,
   the SOL comparison and the gain/loss cards all count movers, so they always quote the same total.
-- Volume share, unusual activity and liquidity use the whole population (SOL included), each limited
-  to the tokens that have that input.
+- Volume share, unusual activity and liquidity use the population, each limited to the tokens that
+  have that input. SOL is excluded from every tile's token count; its volume still counts in the
+  volume-share figure, which names it ("across SOL and N other tokens").
 
 ### Stablecoins and other stable-value tokens
 
@@ -312,6 +313,61 @@ no tag says a wallet made or lost money.
 Each tag a profile page shows is also stored as an append-only observation
 (`wallet.tag.<name>`) with the methodology version in force; earlier observations and reports are
 never rewritten.
+
+## Watchlist alerts
+
+"Recent changes" on the watchlist page lists alerts for tokens a signed-in wallet has starred. An
+alert is a stored fact about a change, not a signal. Alerts use only data the scheduled jobs already
+stored, so they make no CoinGecko calls of their own.
+
+Alerts cover tokens SID refreshes on a schedule: the tracked set and the most-watched tokens (the 10
+most-starred tokens outside the tracked set, across all users). A starred token outside that group is
+not evaluated. A newly added token needs at least 3 complete days of volume history before the volume
+rule can apply, and about a day of liquidity history (a snapshot 20 to 28 hours old) before the
+liquidity rule can. The feed's empty state says so. There are two rules:
+
+| Alert | Rule | Threshold |
+| --- | --- | --- |
+| `alert.volume_surge` | 24h volume is at least twice the usual day (`volume_vs_median` of 1.0 or more, as defined above) | 2× the 7-day median day |
+| `alert.liquidity_drop` | Total pool liquidity CoinGecko reports is down compared with the snapshot nearest 24 hours ago | 20% or more; only snapshots 20 to 28 hours old count, and with none there is no claim |
+
+Each alert is written as an append-only observation. The same alert kind for the same token is not
+written again within 6 hours (dedup window). The alert sentence states numbers only ("Trading volume
+reached 2.4× its usual daily level"). It carries no verdict and no advice.
+
+## Seen trading alongside (co-trading)
+
+A wallet profile can list other wallets that traded the same tokens at nearly the same time. Two
+wallets are paired when, within the last 30 days of trades SID has stored, they traded the same
+token within 10 minutes of each other (plus or minus, inclusive) on **3 or more different tokens**.
+The list shows the top 10 pairs, ordered by number of shared tokens, then paired trades.
+
+**Co-timing is not common ownership.** Wallets can trade together because they react to the same news,
+use the same venue or follow the same signal. The list says nothing about who controls a wallet or
+whether wallets are linked. It only covers trades SID has already stored, so a wallet with few stored
+trades shows few pairs. The profile page shows this caveat and a coverage note.
+
+## Market depth
+
+"How deep is this market?" on a token page asks one question: how much would a sale of a given size
+cost, all in. It is research on a market, not a trading tool. There is no wallet input, no swap and no
+transaction. The standard sizes are $100, $1,000, $10,000 and $50,000, and a custom size between $10
+and $1,000,000.
+
+- **Pool model.** For the largest pool on a constant-product DEX (Raydium and PumpSwap) SID computes
+  the sale with `x * y = k`. The fee comes off the input first. The fee is the pool's own fee when
+  CoinGecko reports one, else a documented default (Raydium 0.25%) or a third-party estimate
+  (PumpSwap 0.30%). Other DEXes (for example Orca, Meteora and Raydium CLMM) are shown as unsupported
+  for this model ("Pool type not modelled") rather than guessed.
+- **Jupiter route.** Jupiter is asked for a price quote only, for the same sizes against USDC. The
+  quote is labelled "Quote by Jupiter" and is an estimate, not a guaranteed fill. It can differ from
+  the pool model because Jupiter may route through several venues.
+- **All-in cost.** The cost is the shortfall of what the sale returns against the price before the
+  sale. It includes curve slippage and fees. It is a number, not a rating: the page gives no verdict
+  such as "safe" or "risky" and no advice.
+
+When a part has no number (no route found, pool type not modelled, quote unavailable), the page
+shows a status instead of a figure. Each part fails on its own.
 
 ## Data and freshness
 

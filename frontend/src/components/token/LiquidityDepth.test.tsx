@@ -21,7 +21,7 @@ const base = (over: Partial<TokenDepth> = {}): TokenDepth => ({
   pool: { address: "P", dex: "pumpswap", model: "constant_product", fee: 0.003, fee_source: "estimated_third_party" },
   read: [
     { kind: "fact", text: "Selling $10K at once through the PumpSwap pool alone would cost about 12.6%, including its 0.30% fee.", refs: [], evidence: [] },
-    { kind: "analysis", text: "Jupiter's quote, which can route across venues, implies about 4.1%.", refs: [], evidence: [] },
+    { kind: "analysis", text: "Jupiter's quote, which can route across venues, implies a cost of about 4.1%.", refs: [], evidence: [] },
   ],
   quoted_at: QUOTED,
   as_of: "2026-12-04T10:30:00Z",
@@ -50,6 +50,13 @@ describe("LiquidityDepthView", () => {
     expect(within(table).getByText("$10K")).toBeInTheDocument();
     expect(screen.getByRole("img", { name: /All-in cost against sell size/ })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Data provided by CoinGecko" })).toBeInTheDocument();
+  });
+
+  it("ends the cost footnote without a stray space before the full stop", () => {
+    const { container } = render(<LiquidityDepthView data={base()} />);
+    const text = container.textContent ?? "";
+    expect(text).toContain("fees included.");
+    expect(text).not.toMatch(/included\s+\./);
   });
 
   it("never uses position or trading wording", () => {

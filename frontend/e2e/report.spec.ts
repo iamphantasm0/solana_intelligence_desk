@@ -58,3 +58,20 @@ test("a stored v2 report still opens", async ({ page }) => {
   await expect(page.getByText("Legacy summary sentence.")).toBeVisible();
   await expect(page.locator('[data-section="evidence"]')).toHaveCount(0);
 });
+
+test("a stored report has og/twitter metadata and a PNG share image built from the stored payload", async ({ page, request }) => {
+  await page.goto("/reports/legacy-20261201-aaaaab");
+  await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute("content", "summary_large_image");
+  const og = await page.locator('meta[property="og:image"]').getAttribute("content");
+  expect(og).toBeTruthy();
+  const res = await request.get(new URL(og!).pathname);
+  expect(res.status()).toBe(200);
+  expect(res.headers()["content-type"]).toContain("image/png");
+  expect((await res.body()).subarray(1, 4).toString()).toBe("PNG");
+});
+
+test("the share image of a missing report is a generic SID image, not an error", async ({ request }) => {
+  const res = await request.get("/reports/unknown-20261201-aaaaaa/opengraph-image");
+  expect(res.status()).toBe(200);
+  expect(res.headers()["content-type"]).toContain("image/png");
+});

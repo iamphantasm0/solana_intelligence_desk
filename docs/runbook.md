@@ -148,7 +148,7 @@ cd backend && uv run python scripts/run_job.py refresh_core_market refresh_core_
 
 Jobs: `refresh_token_registry`, `refresh_watch_set`, `refresh_core_market`, `refresh_core_onchain`, `refresh_watch_rows`.
 
-Scheduled budget: `CG_SCHEDULED_MONTHLY_CAP` (30000) covers the core set plus the watch set. `WATCH_REFRESH_CAP` (default 10, set in `/opt/sid/.env`) is the number of watchlisted non-core tokens refreshed on a schedule. Each watch-set slot costs about 5 scheduled calls a day, so raising the cap needs budget headroom (see `docs/capability-matrix.md` section 4).
+Scheduled budget: `CG_SCHEDULED_MONTHLY_CAP` (code default 30000, recommended 60000) covers the core set plus the watch set. `WATCH_REFRESH_CAP` (default 10, set in `/opt/sid/.env`) is the number of watchlisted non-core tokens refreshed on a schedule. A non-empty watch set costs about 96 scheduled calls a day (`refresh_watch_rows`, fixed) plus about 1 to 3 baseline calls per slot, so a full set of 10 is about 106 to 126 a day. With the core jobs the estimate is about 23,600 to 32,900 a month, which can exceed 30000: set `CG_SCHEDULED_MONTHLY_CAP=60000` in `/opt/sid/.env` (inside the 500k Analyst plan; `BudgetGuard` stays the hard stop). See `docs/capability-matrix.md` section 4.
 
 Quality gates (these replace CI; run before merging):
 
@@ -223,3 +223,24 @@ scp "deploy@<vps>:/opt/sid/backups/sid-*.dump" ./sid-backups/
 ## Ops hardening (Phase 6)
 
 Placeholder. Log rotation, uptime monitoring and alerting to be added in Phase 6. Host-level hardening (fail2ban, unattended-upgrades) is out of scope for SID because the host is shared.
+
+## CSP
+
+The frontend sends `Content-Security-Policy-Report-Only` on every page (`frontend/src/proxy.ts`, policy in
+`frontend/src/lib/csp.ts`). Report-Only never blocks anything; the browser only logs what it would have blocked.
+Caddy (`infra/caddy/sid.caddy`) sets HSTS, `X-Content-Type-Options` and `Referrer-Policy` and no CSP, so the two do
+not overlap. Scripts are allowed by a per-request nonce plus `'strict-dynamic'`, which is why the root layout renders
+dynamically.
+
+Reading violations during the production wallet walk (Phantom, Solflare, Backpack):
+
+1. Open the site in a browser profile with the wallet extension, then open DevTools, Console.
+2. Walk the demo spine: connect the wallet, sign in, add a token to the watchlist, generate a report.
+3. Violations appear as `[Report Only] Refused to ...` lines with the directive (for example `script-src` or
+   `connect-src`) and the blocked URL. Extension-injected scripts and `chrome-extension://` sources are expected
+   noise and are not caused by the site; ignore those.
+4. Anything from the site's own origin or a CoinGecko image host is a real gap. Fix it in `lib/csp.ts`.
+
+Switching to enforcing, only after a walk with all three wallets shows no site-origin violations:
+change `CSP_HEADER` in `frontend/src/lib/csp.ts` to `Content-Security-Policy` (also update the unit test), deploy,
+and repeat the walk once. To roll back, change it back to the Report-Only name.

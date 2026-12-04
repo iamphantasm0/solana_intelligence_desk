@@ -1182,10 +1182,14 @@ async def test_overview_insights_stablecoin_param(env: Env) -> None:
         e["population"]["stablecoins_excluded"] == 1
         and i["population"]["stablecoins_excluded"] == 0
     )
-    assert e["population"]["label"] == "5 tracked tokens besides SOL, 1 stable-value token excluded"
-    assert (e["population"]["movers"], i["population"]["movers"]) == (5, 6)  # FFF has no change
-    assert e["headline"]["text"] == "SOL is up 2.0% today, and 3 of 5 tracked tokens rose with it."
-    assert i["headline"]["text"] == "SOL is up 2.0% today, and 3 of 6 tracked tokens rose with it."
+    # CCC has no volume and FFF no 24h change: both are left out of the one shared population.
+    assert e["population"]["label"] == (
+        "4 tracked tokens besides SOL, 1 stable-value token excluded; "
+        "2 more without a 24h change or volume left out"
+    )
+    assert (e["population"]["movers"], i["population"]["movers"]) == (4, 5)
+    assert e["headline"]["text"] == "SOL is up 2.0% today, and 3 of 4 tracked tokens rose with it."
+    assert i["headline"]["text"] == "SOL is up 2.0% today, and 3 of 5 tracked tokens rose with it."
     for body, data in ((ex, e), (inc, i)):
         n = data["population"]["movers"]
         assert data["glance"]["breadth"]["n"] == n and data["sol_relative"]["n"] == n

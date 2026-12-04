@@ -81,6 +81,38 @@ async def main() -> None:
 asyncio.run(main())
 PY
 
+echo "==> seed a recent volume-surge alert for JUP (the watchlist 'Recent changes' spec)"
+"${COMPOSE[@]}" run --rm -T api python - <<'PY'
+import asyncio
+from datetime import UTC, datetime, timedelta
+
+from sqlalchemy import select
+
+from app.db import dispose_engine, get_sessionmaker
+from app.models import Observation
+
+JUP = "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN"
+
+
+async def main() -> None:
+    now = datetime.now(UTC)
+    async with get_sessionmaker()() as session:
+        recent = await session.scalar(
+            select(Observation.id).where(
+                Observation.subject_id == JUP,
+                Observation.kind == "alert.volume_surge",
+                Observation.observed_at >= now - timedelta(days=5),
+            )
+        )
+        if recent is None:
+            session.add(Observation(subject_type="token", subject_id=JUP, kind="alert.volume_surge", observed_at=now - timedelta(hours=1), methodology_version="1.3", source="coingecko", evidence={"volume_vs_median": 2.4, "multiple": 3.4}))
+            await session.commit()
+    await dispose_engine()
+
+
+asyncio.run(main())
+PY
+
 echo "==> playwright"
 cd frontend
 BASE_URL="http://localhost:8090" npx playwright test

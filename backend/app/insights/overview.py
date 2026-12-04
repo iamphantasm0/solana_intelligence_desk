@@ -3,8 +3,8 @@ of the tracked rows (SOL's change included) and the trending pools. Pure: no I/O
 
 Population: tracked rows with market data, minus stablecoins unless they are included. Movement
 counts (headline, breadth, SOL comparison, gain/loss cards) use the population's tokens other
-than SOL that have a 24h change; volume, unusual activity and liquidity use the whole population
-(SOL included), filtered to the tokens that have that input.
+than SOL that have a 24h change; volume, unusual activity and liquidity use the same tokens
+(SOL excluded from every count: it is the base asset and is shown separately).
 """
 
 from collections.abc import Sequence
@@ -70,6 +70,11 @@ def _basis_volume(row: TokenRow) -> float | None:
     return r.ok(pool.volume_24h_usd) if pool else None
 
 
+def _complete(row: TokenRow) -> bool:
+    vol = _vol(row)
+    return _chg(row) is not None and vol is not None and vol > 0
+
+
 def _fact(text: str) -> Statement:
     return Statement(kind="fact", text=text)
 
@@ -87,7 +92,8 @@ class Population:
     tracked: int
     stablecoins: int
     excluded: int
-    tokens: list[TokenRow]  # SOL included
+    tokens: list[TokenRow]  # includes SOL's row, but every displayed count excludes SOL
+    incomplete: int  # non-SOL tokens left out for lacking a 24h change or a volume
     movers: list[tuple[TokenRow, float]]  # (row, 24h change), SOL excluded
     sol: TokenRow | None
     sol_change: float | None
@@ -97,18 +103,27 @@ class Population:
         n = len(self.movers)
         base = f"{n} tracked {r.plural(n, 'token', 'tokens')} besides SOL"
         if self.mode == "include":
-            return f"{base}, stable-value tokens included"
-        if self.excluded == 0:
-            return f"{base}, stable-value tokens excluded"
-        word = r.plural(self.excluded, "stable-value token", "stable-value tokens")
-        return f"{base}, {self.excluded} {word} excluded"
+            text = f"{base}, stable-value tokens included"
+        elif self.excluded == 0:
+            text = f"{base}, stable-value tokens excluded"
+        else:
+            word = r.plural(self.excluded, "stable-value token", "stable-value tokens")
+            text = f"{base}, {self.excluded} {word} excluded"
+        if self.incomplete:
+            text += f"; {self.incomplete} more without a 24h change or volume left out"
+        return text
 
 
 def population(rows: Sequence[TokenRow], sol_mint: str, mode: StablecoinMode) -> Population:
     with_market = [row for row in rows if row.market is not None]
     sol = next((row for row in with_market if row.mint == sol_mint), None)
     stable = {row.mint for row in with_market if row.mint != sol_mint and r.stable_kind(row)}
-    tokens = with_market if mode == "include" else [t for t in with_market if t.mint not in stable]
+    wanted = with_market if mode == "include" else [t for t in with_market if t.mint not in stable]
+    # One base for every tile: a token counts only when its 24h change and volume are known
+    # (SOL is never counted). Otherwise breadth, concentration, liquidity and unusual volume
+    # would each quote a different total (56, 57, 60 ...) for the same market. Tokens lacking a
+    # liquidity or volume-baseline reading stay in the base and count as having no such reading.
+    tokens = [t for t in wanted if t.mint == sol_mint or _complete(t)]
     movers = [(row, c) for row in tokens if row.mint != sol_mint and (c := _chg(row)) is not None]
     return Population(
         mode=mode,
@@ -116,6 +131,7 @@ def population(rows: Sequence[TokenRow], sol_mint: str, mode: StablecoinMode) ->
         stablecoins=len(stable),
         excluded=0 if mode == "include" else len(stable),
         tokens=tokens,
+        incomplete=len(wanted) - len(tokens),
         movers=movers,
         sol=sol,
         sol_change=_chg(sol) if sol is not None else None,
@@ -128,7 +144,7 @@ def _population_model(pop: Population) -> InsightPopulation:
         tracked_tokens=pop.tracked,
         stablecoins_detected=pop.stablecoins,
         stablecoins_excluded=pop.excluded,
-        tokens=len(pop.tokens),
+        tokens=len(pop.movers),
         movers=len(pop.movers),
         label=pop.label,
     )
@@ -216,7 +232,8 @@ def headline(sol_change: float | None, b: Breadth) -> Statement | None:
 @dataclass(frozen=True)
 class Unusual:
     rows: list[UnusualRow]
-    base: int
+    base: int  # the shared population: what "of N tokens" quotes
+    measured: int = 0  # tokens that have a volume baseline; the market-wide share uses this
     sol_multiple: float | None = None  # SOL's multiple when it has a volume baseline
     sol_unusual: bool = False
     reference: float | None = None  # SOL's multiple, else the median multiple of the base
@@ -246,15 +263,18 @@ def unusual_rows(tokens: Sequence[TokenRow], sol_mint: str = "") -> Unusual:
     are unusual and they are 40% of the base or include SOL; then a standout is a non-SOL token
     at least twice the reference multiple (SOL's, else the base's median). Thin only when
     liquidity is known."""
-    base_rows = [(t, v) for t in tokens if (v := _vvm(t)) is not None]
-    base = len(base_rows)
+    # SOL is the base asset, reported separately: in no count, only its multiple is quoted.
+    all_rows = [(t, v) for t in tokens if (v := _vvm(t)) is not None]
+    sol = next(((t, v) for t, v in all_rows if t.mint == sol_mint), None)
+    base_rows = [(t, v) for t, v in all_rows if t.mint != sol_mint]
+    base = sum(1 for t in tokens if t.mint != sol_mint)
+    measured = len(base_rows)
     flagged = [(t, v) for t, v in base_rows if is_unusual(v, _basis_volume(t))]
     flagged.sort(key=lambda p: p[1], reverse=True)
-    sol = next(((t, v) for t, v in base_rows if t.mint == sol_mint), None)
     sol_multiple = 1.0 + sol[1] if sol is not None else None
     sol_unusual = sol is not None and is_unusual(sol[1], _basis_volume(sol[0]))
     market_wide = len(flagged) >= r.SURGE_MIN_TOKENS and (
-        len(flagged) / base >= r.SURGE_SHARE or sol_unusual
+        len(flagged) / measured >= r.SURGE_SHARE or sol_unusual
     )
     reference = (
         sol_multiple if sol_multiple is not None else r.median(1.0 + v for _, v in base_rows)
@@ -290,7 +310,7 @@ def unusual_rows(tokens: Sequence[TokenRow], sol_mint: str = "") -> Unusual:
         )
         for t, v in flagged
     ]
-    return Unusual(rows, base, sol_multiple, sol_unusual, reference, market_wide)
+    return Unusual(rows, base, measured, sol_multiple, sol_unusual, reference, market_wide)
 
 
 def surge_sentence(u: Unusual, *, daily: bool = False) -> str:
@@ -299,8 +319,6 @@ def surge_sentence(u: Unusual, *, daily: bool = False) -> str:
         f"Volume surged across the market: {u.n} of {u.base} tokens traded at least twice "
         f"their {usual}"
     )
-    if u.sol_unusual and u.sol_multiple is not None:
-        return f"{text}, SOL included ({r.times(u.sol_multiple)})."
     if u.sol_multiple is not None:
         return f"{text}; SOL was at {r.times(u.sol_multiple)}."
     return f"{text}."
@@ -348,7 +366,7 @@ def unusual_answer(u: Unusual) -> str:
 
 
 def unusual_tile(u: Unusual) -> UnusualTile | None:
-    if u.base == 0:
+    if u.measured == 0:
         return None
     caveat: str | None = None
     if u.n == 0:
@@ -396,7 +414,7 @@ def subline(b: Breadth, u: Unusual) -> Statement | None:
     parts: list[str] = []
     if b.median is not None:
         parts.append(f"Median move {r.sgn(b.median)}.")
-    if u.base:
+    if u.measured:
         stable = sum(1 for x in u.rows if x.stablecoin)
         if u.n == 0:
             parts.append("No token traded at twice its usual daily volume.")
@@ -499,12 +517,17 @@ def concentration_tile(c: Concentration) -> ConcentrationTile | None:
     )
 
 
-def money(c: Concentration) -> MoneyInsight | None:
+def money(c: Concentration, sol_mint: str = "") -> MoneyInsight | None:
     if c.n == 0:
         return None
     lead, _, share = c.rows[0]
     lead_p, _, _ = whole_pcts(share, c.top5)
-    across = f"across the {c.n} {r.plural(c.n, 'token', 'tokens')} with reported volume"
+    others = sum(1 for t, _, _ in c.rows if t.mint != sol_mint)
+    if others == c.n:
+        across = f"across the {c.n} {r.plural(c.n, 'token', 'tokens')} with reported volume"
+    else:
+        word = r.plural(others, "token", "tokens")
+        across = f"across SOL and {others} other {word} with reported volume"
     sep = " " if share >= r.ALONE_SHARE else ", "
     text = f"{lead_phrase(lead.symbol, share, f'{lead_p}%', ' of 24h volume')}{sep}{across}"
     text += f", and the top five took {round(c.top5 * 100)}%." if c.n > r.GLANCE_TOP else "."
@@ -532,7 +555,8 @@ def money(c: Concentration) -> MoneyInsight | None:
 # -- liquidity -------------------------------------------------------------------------------
 
 
-def liquidity_tile(tokens: Sequence[TokenRow]) -> LiquidityTile | None:
+def liquidity_tile(tokens: Sequence[TokenRow], sol_mint: str = "") -> LiquidityTile | None:
+    tokens = [t for t in tokens if t.mint != sol_mint]  # SOL is shown separately
     liq = [(t, v) for t in tokens if (v := _liq(t)) is not None and v > 0]
     liq.sort(key=lambda p: p[1], reverse=True)
     n = len(liq)
@@ -553,7 +577,8 @@ def liquidity_tile(tokens: Sequence[TokenRow]) -> LiquidityTile | None:
         figure=fmt_usd(med),
         figure_note="median on-chain liquidity",
         comparison=(
-            f"{deep} of {n} {r.plural(n, 'token', 'tokens')} {r.plural(deep, 'has', 'have')} "
+            f"{deep} of {len(tokens)} {r.plural(len(tokens), 'token', 'tokens')} "
+            f"{r.plural(deep, 'has', 'have')} "
             "more than $1M in Solana DEX pools."
         ),
         n=n,
@@ -771,7 +796,7 @@ def cards(
         else:
             text = f"The median tracked token moved {med}."
         out.append(CardTakeaway(id="change_24h", statement=_analysis(text)))
-    if u.base:
+    if u.measured:
         y = sum(1 for x in u.rows if x.stablecoin)
         lead_row = u.rows[0] if u.rows else None
         if u.n == 0 or lead_row is None:
@@ -865,7 +890,7 @@ def build_overview_insights(
     b = breadth_counts([c for _, c in pop.movers])
     u = unusual_rows(pop.tokens, sol_mint)
     c = concentration_rows(pop.tokens)
-    liq = liquidity_tile(pop.tokens)
+    liq = liquidity_tile(pop.tokens, sol_mint)
     pools_ins = pools_insight(pools, pools_as_of)
     return OverviewInsights(
         population=_population_model(pop),
@@ -887,9 +912,9 @@ def build_overview_insights(
             market_wide=u.market_wide,
             reference_multiple=u.reference,
         )
-        if u.base
+        if u.measured
         else None,
-        money=money(c),
+        money=money(c, sol_mint),
         pools=pools_ins,
         cards=cards(pop, b, u, pools_ins, liq),
     )

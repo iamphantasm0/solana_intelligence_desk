@@ -649,3 +649,47 @@ def test_v3_trade_evidence_is_labelled_as_a_sample() -> None:
     p = build(evidence_bundle())
     trades = [e for e in p.evidence if e.kind == "trade"]
     assert trades and all(e.label.startswith("Sample: one of the largest") for e in trades)
+
+
+def test_report_sol_base_asset_notice_appears_once() -> None:
+    """The notice sits in the liquidity section; Data notes must not repeat it."""
+    p = build(sol_bundle())
+    texts = [s.text for sec in p.sections for s in sec.statements]
+    hits = [t for t in texts if "On-chain liquidity is not meaningful for SOL" in t]
+    assert len(hits) == 1
+
+
+def test_v3_every_evidence_item_is_cited_by_a_statement() -> None:
+    """Only the headline-size quote is cited, so only that quote may be listed (no orphans)."""
+    p = build(evidence_bundle())
+    cited = {i for sec in p.sections for s in sec.statements for i in s.evidence}
+    orphans = [e.id for e in p.evidence if e.kind != "source" and e.id not in cited]
+    assert orphans == []
+    assert [e.id for e in p.evidence if e.kind == "quote"] == ["quote:10000"]
+
+
+def test_v3_a_wallet_in_several_roles_keeps_a_label_per_role() -> None:
+    b = evidence_bundle()
+    shared = WALLETS[0]
+    w = b.wallets
+    assert w is not None and w.holders is not None
+    holders = w.holders.model_copy(
+        update={"holders": [w.holders.holders[0].model_copy(update={"address": shared})]}
+    )
+    traders = [w.top_traders[0].model_copy(update={"address": shared})]
+    b = b.model_copy(
+        update={"wallets": w.model_copy(update={"holders": holders, "top_traders": traders})}
+    )
+    p = build(b)
+    by_id = {e.id: e for e in p.evidence}
+    ids = [i for i in by_id if shared in i]
+    assert len(ids) == 3 and len(set(ids)) == 3
+    labels = sorted(by_id[i].label.split(" ")[0] for i in ids)
+    assert labels == ["CoinGecko", "Holder", "Sample:"]
+    assert all(by_id[i].ref == shared for i in ids)
+    for sec in p.sections:
+        for s in sec.statements:
+            for i in s.evidence:
+                assert i in by_id
+    cited = {i for sec in p.sections for s in sec.statements for i in s.evidence}
+    assert set(ids) <= cited

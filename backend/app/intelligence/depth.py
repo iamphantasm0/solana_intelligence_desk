@@ -65,18 +65,6 @@ def cp_sell_output(
     return reserve_out * eff / (reserve_in + eff)
 
 
-def price_impact(
-    reserve_in: Decimal, reserve_out: Decimal, amount_in: Decimal, fee: Decimal
-) -> Decimal:
-    """The shortfall (a fraction, 0.1 = 10%) of the average execution price against the
-    pre-trade spot price ``reserve_out / reserve_in``. The fee is excluded: it is reported
-    separately, so ``fee`` only has to be accepted for a symmetrical signature."""
-    if amount_in <= 0 or reserve_in <= 0 or reserve_out <= 0:
-        return ZERO
-    out = cp_sell_output(reserve_in, reserve_out, amount_in, ZERO)
-    return 1 - out / (amount_in * (reserve_out / reserve_in))
-
-
 def all_in_cost(
     reserve_in: Decimal, reserve_out: Decimal, amount_in: Decimal, fee: Decimal
 ) -> Decimal:

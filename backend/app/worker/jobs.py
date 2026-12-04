@@ -18,6 +18,7 @@ from app.coingecko import (
 )
 from app.config import Settings
 from app.models import Token, WatchlistItem
+from app.services.alerts import evaluate_alerts as run_alert_evaluation
 from app.services.baselines import baselines_empty, refresh_baselines
 from app.services.registry import refresh_token_registry, refresh_watch_set
 from app.services.stablecoins import refresh_stablecoin_flags
@@ -125,3 +126,13 @@ async def refresh_volume_baselines(ctx: dict[str, Any]) -> None:
 
 async def volume_baselines_empty(session: AsyncSession) -> bool:
     return await baselines_empty(session)
+
+
+async def evaluate_alerts(ctx: dict[str, Any]) -> None:
+    """Watchlist alerts from stored data only. It makes no upstream calls, so the scheduled
+    budget guard does not apply; errors are logged and swallowed like ``_guarded`` does."""
+    try:
+        async with ctx["sessionmaker"]() as session:
+            await run_alert_evaluation(session, ctx["redis"])
+    except Exception as exc:
+        log.error("job_failed", job="evaluate_alerts", error=type(exc).__name__, detail=str(exc))

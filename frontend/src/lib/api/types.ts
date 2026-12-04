@@ -82,3 +82,4 @@ export type CardTakeaway = S["CardTakeaway"];
 export type CardId = CardTakeaway["id"];
 export type TokenContext = S["TokenContext"];
 export type ContextLine = S["ContextLine"];
+export type CoTraderRow = S["CoTraderRow"];

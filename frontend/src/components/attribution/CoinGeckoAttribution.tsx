@@ -26,18 +26,23 @@ export function CoinGeckoAttribution({ variant, onchain = false, className }: Pr
       className={cn("flex flex-wrap items-center gap-x-[22px] gap-y-1.5 text-[12.5px] text-muted", className)}
       data-variant={variant}
     >
-      <a href={COINGECKO_URL} target="_blank" rel="noopener noreferrer" className="inline-flex shrink-0">
+      {/* One link: the logo is decorative inside it, so screen readers and keyboard users get a single stop. */}
+      <a
+        href={COINGECKO_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex items-center gap-x-[22px] gap-y-1.5"
+      >
         <Image
           src={LOGO_SRC}
-          alt="CoinGecko"
+          alt=""
           width={Math.round(height * LOGO_RATIO)}
           height={height}
           unoptimized
           style={{ height, width: "auto" }}
+          className="shrink-0"
         />
-      </a>
-      <a href={COINGECKO_URL} target="_blank" rel="noopener noreferrer" className="link-u">
-        Data provided by CoinGecko
+        <span className="link-u">Data provided by CoinGecko</span>
       </a>
       {onchain && (
         <a href={GECKOTERMINAL_URL} target="_blank" rel="noopener noreferrer" className="link-u">

@@ -591,8 +591,9 @@ class ReportSection(BaseModel):
 
 
 class EvidenceItem(BaseModel):
-    """A thing a statement rests on. ``id`` is deterministic (``trade:<tx>``, ``wallet:<addr>``,
-    ``pool:<addr>``, ``quote:<size_usd>``, ``source:<key>``); ``ref`` is the tx hash, address,
+    """A thing a statement rests on. ``id`` is deterministic: ``trade:<tx>``,
+    ``wallet:<addr>:holder`` or ``wallet:<addr>:trader`` (older reports: ``wallet:<addr>``),
+    ``pool:<addr>``, ``quote:<size_usd>``, ``source:<key>``. ``ref`` is the tx hash, address,
     pool address, quoted mint or URL it points at."""
 
     id: str
@@ -975,6 +976,27 @@ class WalletCoverage(BaseModel):
     note: str
 
 
+class CoTraderToken(BaseModel):
+    mint: str
+    symbol: str | None = None
+
+
+class CoTraderEvidence(BaseModel):
+    tx_hash: str
+    explorer_url: str
+
+
+class CoTraderRow(BaseModel):
+    """A wallet seen trading the same tokens within 10 minutes of this wallet. Co-timing only."""
+
+    address: str
+    explorer_url: str
+    tokens: list[CoTraderToken]
+    token_count: int
+    paired_trades: int
+    evidence: list[CoTraderEvidence]
+
+
 class WalletProfile(BaseModel):
     address: str
     explorer_url: str
@@ -984,6 +1006,7 @@ class WalletProfile(BaseModel):
     pnl: WalletPnl | None = None
     recent_trades: list[WalletTrade] = []  # newest first, at most 25
     coverage: WalletCoverage
+    co_traders: list[CoTraderRow] = []  # seen trading alongside, from stored trades
     read: list[Statement] = []
     unavailable: dict[str, str] = {}
     as_of: datetime

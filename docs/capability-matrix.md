@@ -121,21 +121,21 @@ Limits (docs): keyless 0.5 req/s, free key 1 req/s, Developer plan 10 req/s. Rec
 
 Docker is stopped and no production figure was supplied, so this is computed from `backend/app/worker/settings.py` (cron)
 and `backend/app/worker/jobs.py` + `services/` (calls per run). Scheduled calls use `force=True` (they bypass the cache).
-Assumes `CORE_SET_SIZE=100`, the watchlist source is empty today (`watchlist_source` returns `[]`), and `MULTI_MAX_ADDRESSES=50`.
+Assumes `CORE_SET_SIZE=100`, a full watch set (`WATCH_REFRESH_CAP=10`, fed by the watchlist source, which counts watchers per token), and `MULTI_MAX_ADDRESSES=50`.
 
 | Job | Schedule | Calls per run | Runs/day | Calls/day |
 |---|---|---|---|---|
 | `refresh_core_market` | every 5 min | 1 (`coins/markets` category, 100 rows) | 288 | 288 |
 | `refresh_core_onchain` | every 10 min | 2 (`tokens/multi`, 100 mints / 50) | 144 | 288 |
-| `refresh_watch_rows` | :07 and :37 | 0 now; with a non-empty watch set 1 market + 1 multi | 48 | 0 now, up to 96 |
+| `refresh_watch_rows` | :07 and :37 | 0 with an empty watch set; with a watch set 1 market + 1 multi | 48 | counted in the watch-set line below |
 | `refresh_token_registry` | 00:00 | 2 + stablecoin category pages (1 to 3) | 1 | 3 to 5 |
 | `refresh_volume_baselines` | 00:30 | about 1 per token, plus up to 2 lookups for tokens without a CoinGecko id | 1 | about 100 to 300 |
-| `refresh_watch_set` | :05 and :35 | 0 | 48 | 0 |
+| `refresh_watch_set` | :05 and :35 | 0 (reads the database only) | 48 | 0 |
+| watch set (10 slots) | `refresh_watch_rows` 48 runs/day x (1 market + 1 multi) = 96, a fixed cost for any non-empty watch set, plus 10 to 30 of baselines (about 1 per token, plus lookups) | see left | n/a | about 106 to 126 |
 
-Total about 680 to 970 calls/day, so about **20,000 to 29,000 per 30 days** against `CG_SCHEDULED_MONTHLY_CAP=30000`.
-The watchlist feeds the watch set, so signed-in users can add scheduled work. `WATCH_REFRESH_CAP` defaults to 10 (hard universe 110: 100 core + 10 watch, ranked by watcher count), and each watch-set slot costs about 5 scheduled calls a day (baselines plus a share of the two `refresh_watch_rows` calls). Raising the cap needs headroom under `CG_SCHEDULED_MONTHLY_CAP`; check `BudgetGuard.usage()` first.
-Central estimate (about 800/day, 24,000/month) leaves about 6,000/month (about 200/day) of headroom. The upper end is within 1,000
-of the cap.
+Total about 786 to 1,096 calls/day (680 to 970 for the core jobs, plus 106 to 126 for a full watch set: 96 for `refresh_watch_rows` and 10 to 30 for baselines), so about **23,600 to 32,900 per 30 days** against `CG_SCHEDULED_MONTHLY_CAP=30000`.
+The watchlist feeds the watch set, so signed-in users can add scheduled work. `WATCH_REFRESH_CAP` defaults to 10 (hard universe 110: 100 core + 10 watch, ranked by watcher count), and a non-empty watch set costs about 96 calls a day for `refresh_watch_rows` (1 market + 1 multi, 48 runs; the same whether it holds 1 or 10 tokens) plus about 1 to 3 baseline calls per slot, so a full set of 10 is about 106 to 126 a day, not 5 per slot. Raising the cap needs headroom under `CG_SCHEDULED_MONTHLY_CAP`; check `BudgetGuard.usage()` first.
+Central estimate (about 910/day, about 27,000/month) leaves only about 3,000/month (about 100/day) of headroom under 30,000, and the upper end exceeds the cap by about 2,900. `BudgetGuard` stays the hard stop, but it would then hold back scheduled calls late in the month. Recommendation: set `CG_SCHEDULED_MONTHLY_CAP=60000` on the VPS (well inside the 500k Analyst plan). The estimate is from code and unverified against production usage.
 
 Consequence: a scheduled wallet-trade ingest at one call per tracked token per run does not fit unless the cadence is daily
 or slower (100 tokens once a day = 3,000/month). Hourly would be 72,000/month. Wallet intelligence should be on-demand

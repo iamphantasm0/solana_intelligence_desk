@@ -211,3 +211,48 @@ async def test_watchlist_source_groups_by_mint(env: Env) -> None:
     await env.session.flush()
     got = {m: n for m, n, _ in await watchlist_source(env.session)}
     assert got == {a: 2, b: 1}
+
+
+async def test_alerts_route_requires_auth_401(env: Env) -> None:
+    async with AsyncClient(transport=ASGITransport(app=env.app), base_url="https://test") as anon:
+        assert (await anon.get("/api/v1/watchlist/alerts")).status_code == 401
+
+
+async def test_alerts_route_returns_own_mints_last_7_days_newest_first(env: Env) -> None:
+    from datetime import UTC, datetime, timedelta
+
+    from app.models import Observation
+
+    mine, theirs = mint(1), mint(2)
+    await add_tokens(env, [mine, theirs], TokenTracking.core)
+    await env.http.put(f"/api/v1/watchlist/{mine}")
+    now = datetime.now(UTC)
+
+    def obs(m: str, kind: str, age: timedelta, evidence: dict[str, Any]) -> Observation:
+        return Observation(
+            subject_type="token",
+            subject_id=m,
+            kind=kind,
+            observed_at=now - age,
+            methodology_version="t",
+            source="coingecko",
+            evidence=evidence,
+        )
+
+    env.session.add_all(
+        [
+            obs(mine, "alert.volume_surge", timedelta(hours=5), {"multiple": 3.4}),
+            obs(mine, "alert.liquidity_drop", timedelta(hours=1), {"drop_pct": 23.0}),
+            obs(mine, "alert.volume_surge", timedelta(days=8), {"multiple": 9.0}),  # too old
+            obs(theirs, "alert.volume_surge", timedelta(hours=1), {"multiple": 5.0}),
+            obs(mine, "token.wallet_concentration", timedelta(hours=1), {}),  # not an alert
+        ]
+    )
+    await env.session.flush()
+    r = await env.http.get("/api/v1/watchlist/alerts")
+    assert r.status_code == 200 and r.headers["cache-control"] == "no-store"
+    items = r.json()["items"]
+    assert [i["kind"] for i in items] == ["alert.liquidity_drop", "alert.volume_surge"]
+    assert all(i["mint"] == mine and i["symbol"] == "T0" for i in items)
+    assert items[0]["sentence"].startswith("Total pool liquidity reported by CoinGecko fell 23%")
+    assert items[1]["evidence"] == {"multiple": 3.4}
