@@ -738,3 +738,75 @@ def normalise_candles(
     prices = [(ts * 1000, close) for ts, close, _ in candles]
     volumes = [(ts * 1000, vol) for ts, _, vol in candles if vol is not None]
     return prices, volumes
+
+
+# -- wallets on a token page -----------------------------------------------------------------
+
+
+class WalletFlow(BaseModel):
+    """One wallet's trades of the token in the sampled window (USD at trade time)."""
+
+    address: str
+    buys: int
+    sells: int
+    buy_usd: float
+    sell_usd: float
+    net_usd: float  # buy_usd - sell_usd
+
+
+class TraderSummary(BaseModel):
+    """Who traded the token in the latest trades CoinGecko returns (a short window)."""
+
+    trade_count: int
+    distinct_wallets: int
+    buyer_wallets: int  # wallets with at least one buy
+    net_buyer_wallets: int
+    net_seller_wallets: int
+    total_buy_usd: float
+    total_sell_usd: float
+    top5_buy_share: float | None = None  # fraction of buy USD from the five largest buyers
+    window_start: datetime | None = None
+    window_end: datetime | None = None
+    wallets: list[WalletFlow] = []  # the largest wallets by USD traded (at most 10)
+
+
+class TraderRow(BaseModel):
+    """One of CoinGecko's top traders. PnL figures are CoinGecko's own, all-time, and can be
+    wrong for individual wallets; nothing is derived from them."""
+
+    address: str
+    label: str | None = None
+    realized_pnl_usd: float | None = None
+    unrealized_pnl_usd: float | None = None
+    buys: int | None = None
+    sells: int | None = None
+    buy_usd: float | None = None
+    sell_usd: float | None = None
+    explorer_url: str
+
+
+class HolderRow(BaseModel):
+    rank: int
+    address: str
+    label: str | None = None
+    percentage: float | None = None  # percent of supply (12.7 = 12.7%)
+    amount: float | None = None
+    value_usd: float | None = None
+    explorer_url: str
+
+
+class HolderSummary(BaseModel):
+    top10_pct: float | None = None  # percent points of supply
+    top40_pct: float | None = None
+    holders: list[HolderRow] = []
+    last_updated_at: datetime | None = None
+
+
+class TokenWallets(BaseModel):
+    activity: TraderSummary | None = None
+    top_traders: list[TraderRow] = []
+    holders: HolderSummary | None = None
+    read: list[Statement] = []
+    unavailable: dict[str, str] = {}
+    as_of: datetime
+    stale: bool = False

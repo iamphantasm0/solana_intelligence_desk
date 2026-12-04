@@ -382,6 +382,121 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
+      "HolderRow": {
+        "properties": {
+          "address": {
+            "title": "Address",
+            "type": "string"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "explorer_url": {
+            "title": "Explorer Url",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "percentage": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percentage"
+          },
+          "rank": {
+            "title": "Rank",
+            "type": "integer"
+          },
+          "value_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value Usd"
+          }
+        },
+        "required": [
+          "rank",
+          "address",
+          "explorer_url"
+        ],
+        "title": "HolderRow",
+        "type": "object"
+      },
+      "HolderSummary": {
+        "properties": {
+          "holders": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/HolderRow"
+            },
+            "title": "Holders",
+            "type": "array"
+          },
+          "last_updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Updated At"
+          },
+          "top10_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top10 Pct"
+          },
+          "top40_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top40 Pct"
+          }
+        },
+        "title": "HolderSummary",
+        "type": "object"
+      },
       "InsightPopulation": {
         "description": "The one token set every overview count uses.",
         "properties": {
@@ -3149,6 +3264,69 @@
         "title": "TokenRow",
         "type": "object"
       },
+      "TokenWallets": {
+        "properties": {
+          "activity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TraderSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "as_of": {
+            "format": "date-time",
+            "title": "As Of",
+            "type": "string"
+          },
+          "holders": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HolderSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "read": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Statement"
+            },
+            "title": "Read",
+            "type": "array"
+          },
+          "stale": {
+            "default": false,
+            "title": "Stale",
+            "type": "boolean"
+          },
+          "top_traders": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/TraderRow"
+            },
+            "title": "Top Traders",
+            "type": "array"
+          },
+          "unavailable": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {},
+            "title": "Unavailable",
+            "type": "object"
+          }
+        },
+        "required": [
+          "as_of"
+        ],
+        "title": "TokenWallets",
+        "type": "object"
+      },
       "TopPool": {
         "properties": {
           "address": {
@@ -3226,6 +3404,189 @@
           "address"
         ],
         "title": "TopPool",
+        "type": "object"
+      },
+      "TraderRow": {
+        "description": "One of CoinGecko's top traders. PnL figures are CoinGecko's own, all-time, and can be\nwrong for individual wallets; nothing is derived from them.",
+        "properties": {
+          "address": {
+            "title": "Address",
+            "type": "string"
+          },
+          "buy_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buy Usd"
+          },
+          "buys": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buys"
+          },
+          "explorer_url": {
+            "title": "Explorer Url",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "realized_pnl_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Realized Pnl Usd"
+          },
+          "sell_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sell Usd"
+          },
+          "sells": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sells"
+          },
+          "unrealized_pnl_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unrealized Pnl Usd"
+          }
+        },
+        "required": [
+          "address",
+          "explorer_url"
+        ],
+        "title": "TraderRow",
+        "type": "object"
+      },
+      "TraderSummary": {
+        "description": "Who traded the token in the latest trades CoinGecko returns (a short window).",
+        "properties": {
+          "buyer_wallets": {
+            "title": "Buyer Wallets",
+            "type": "integer"
+          },
+          "distinct_wallets": {
+            "title": "Distinct Wallets",
+            "type": "integer"
+          },
+          "net_buyer_wallets": {
+            "title": "Net Buyer Wallets",
+            "type": "integer"
+          },
+          "net_seller_wallets": {
+            "title": "Net Seller Wallets",
+            "type": "integer"
+          },
+          "top5_buy_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top5 Buy Share"
+          },
+          "total_buy_usd": {
+            "title": "Total Buy Usd",
+            "type": "number"
+          },
+          "total_sell_usd": {
+            "title": "Total Sell Usd",
+            "type": "number"
+          },
+          "trade_count": {
+            "title": "Trade Count",
+            "type": "integer"
+          },
+          "wallets": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/WalletFlow"
+            },
+            "title": "Wallets",
+            "type": "array"
+          },
+          "window_end": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Window End"
+          },
+          "window_start": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Window Start"
+          }
+        },
+        "required": [
+          "trade_count",
+          "distinct_wallets",
+          "buyer_wallets",
+          "net_buyer_wallets",
+          "net_seller_wallets",
+          "total_buy_usd",
+          "total_sell_usd"
+        ],
+        "title": "TraderSummary",
         "type": "object"
       },
       "UnusualInsight": {
@@ -3514,6 +3875,45 @@
           "output"
         ],
         "title": "VerifyRequest",
+        "type": "object"
+      },
+      "WalletFlow": {
+        "description": "One wallet's trades of the token in the sampled window (USD at trade time).",
+        "properties": {
+          "address": {
+            "title": "Address",
+            "type": "string"
+          },
+          "buy_usd": {
+            "title": "Buy Usd",
+            "type": "number"
+          },
+          "buys": {
+            "title": "Buys",
+            "type": "integer"
+          },
+          "net_usd": {
+            "title": "Net Usd",
+            "type": "number"
+          },
+          "sell_usd": {
+            "title": "Sell Usd",
+            "type": "number"
+          },
+          "sells": {
+            "title": "Sells",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "address",
+          "buys",
+          "sells",
+          "buy_usd",
+          "sell_usd",
+          "net_usd"
+        ],
+        "title": "WalletFlow",
         "type": "object"
       },
       "WatchlistMints": {
@@ -4956,6 +5356,99 @@
           }
         },
         "summary": "Token Pools",
+        "tags": [
+          "tokens"
+        ]
+      }
+    },
+    "/api/v1/tokens/{mint}/wallets": {
+      "get": {
+        "operationId": "token_wallets_api_v1_tokens__mint__wallets_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mint",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "title": "Mint",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenWallets"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Cross-origin request refused"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unknown token or pool"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Rate limited; see Retry-After"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Upstream rejected the request"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Upstream unavailable"
+          }
+        },
+        "summary": "Token Wallets",
         "tags": [
           "tokens"
         ]

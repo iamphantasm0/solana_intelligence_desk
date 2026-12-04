@@ -40,6 +40,9 @@ STANDOUTS_NAMED = 3
 BUYS_LED_RATIO = 1.1  # buys / sells >= 1.1: buys outnumbered sells
 SELLS_LED_RATIO = 0.91  # buys / sells <= 0.91: sells outnumbered buys
 
+MIN_WALLET_TRADES = 20  # token wallets: fewer sampled trades than this and no activity sentences
+TOP_BUYERS_NAMED = 5  # token wallets: the buying-concentration sentence counts five wallets
+
 BIG_GAIN_PCT = 5.0  # card: tokens that gained more than 5%
 BIG_LOSS_PCT = 10.0  # card: tokens that lost more than 10%
 SOL_WEEK_TODAY_PCT = 2.0  # |SOL 24h| >= 2: split the week into "before today" and today

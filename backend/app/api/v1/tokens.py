@@ -10,11 +10,12 @@ from app.api.errors import ERROR_RESPONSES
 from app.api.limits import exempt_upstream_misses, public_cache, read_rate_limit
 from app.coingecko import CoinGeckoClient, get_coingecko
 from app.db import get_session
-from app.domain.schemas import Page, PoolRow, Series, TokenDetail, TokenRow
+from app.domain.schemas import Page, PoolRow, Series, TokenDetail, TokenRow, TokenWallets
 from app.redis import get_redis
 from app.services.discovery import MAX_PER_PAGE, Order, SortKey, list_tokens
 from app.services.tokens import get_token_chart, get_token_detail, get_token_pools
 from app.services.tracked import is_tracked
+from app.services.wallets import get_token_wallets
 
 router = APIRouter(
     prefix="/api/v1/tokens",
@@ -76,3 +77,9 @@ async def token_chart(
 async def token_pools(mint: Mint, session: Session, client: Client) -> list[PoolRow]:
     with exempt_upstream_misses(await is_tracked(session, mint)):
         return await get_token_pools(session, client, mint)
+
+
+@router.get("/{mint}/wallets", response_model=TokenWallets)
+async def token_wallets(mint: Mint, session: Session, client: Client) -> TokenWallets:
+    with exempt_upstream_misses(await is_tracked(session, mint)):
+        return await get_token_wallets(session, client, mint)

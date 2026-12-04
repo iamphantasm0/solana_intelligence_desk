@@ -306,6 +306,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tokens/{mint}/wallets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Token Wallets */
+        get: operations["token_wallets_api_v1_tokens__mint__wallets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/watchlist": {
         parameters: {
             query?: never;
@@ -507,6 +524,37 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HolderRow */
+        HolderRow: {
+            /** Address */
+            address: string;
+            /** Amount */
+            amount?: number | null;
+            /** Explorer Url */
+            explorer_url: string;
+            /** Label */
+            label?: string | null;
+            /** Percentage */
+            percentage?: number | null;
+            /** Rank */
+            rank: number;
+            /** Value Usd */
+            value_usd?: number | null;
+        };
+        /** HolderSummary */
+        HolderSummary: {
+            /**
+             * Holders
+             * @default []
+             */
+            holders: components["schemas"]["HolderRow"][];
+            /** Last Updated At */
+            last_updated_at?: string | null;
+            /** Top10 Pct */
+            top10_pct?: number | null;
+            /** Top40 Pct */
+            top40_pct?: number | null;
         };
         /**
          * InsightPopulation
@@ -1357,6 +1405,38 @@ export interface components {
             /** Symbol */
             symbol: string;
         };
+        /** TokenWallets */
+        TokenWallets: {
+            activity?: components["schemas"]["TraderSummary"] | null;
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            holders?: components["schemas"]["HolderSummary"] | null;
+            /**
+             * Read
+             * @default []
+             */
+            read: components["schemas"]["Statement"][];
+            /**
+             * Stale
+             * @default false
+             */
+            stale: boolean;
+            /**
+             * Top Traders
+             * @default []
+             */
+            top_traders: components["schemas"]["TraderRow"][];
+            /**
+             * Unavailable
+             * @default {}
+             */
+            unavailable: {
+                [key: string]: string;
+            };
+        };
         /** TopPool */
         TopPool: {
             /** Address */
@@ -1373,6 +1453,62 @@ export interface components {
             sells_24h?: number | null;
             /** Volume 24H Usd */
             volume_24h_usd?: number | null;
+        };
+        /**
+         * TraderRow
+         * @description One of CoinGecko's top traders. PnL figures are CoinGecko's own, all-time, and can be
+         *     wrong for individual wallets; nothing is derived from them.
+         */
+        TraderRow: {
+            /** Address */
+            address: string;
+            /** Buy Usd */
+            buy_usd?: number | null;
+            /** Buys */
+            buys?: number | null;
+            /** Explorer Url */
+            explorer_url: string;
+            /** Label */
+            label?: string | null;
+            /** Realized Pnl Usd */
+            realized_pnl_usd?: number | null;
+            /** Sell Usd */
+            sell_usd?: number | null;
+            /** Sells */
+            sells?: number | null;
+            /** Unrealized Pnl Usd */
+            unrealized_pnl_usd?: number | null;
+        };
+        /**
+         * TraderSummary
+         * @description Who traded the token in the latest trades CoinGecko returns (a short window).
+         */
+        TraderSummary: {
+            /** Buyer Wallets */
+            buyer_wallets: number;
+            /** Distinct Wallets */
+            distinct_wallets: number;
+            /** Net Buyer Wallets */
+            net_buyer_wallets: number;
+            /** Net Seller Wallets */
+            net_seller_wallets: number;
+            /** Top5 Buy Share */
+            top5_buy_share?: number | null;
+            /** Total Buy Usd */
+            total_buy_usd: number;
+            /** Total Sell Usd */
+            total_sell_usd: number;
+            /** Trade Count */
+            trade_count: number;
+            /**
+             * Wallets
+             * @default []
+             */
+            wallets: components["schemas"]["WalletFlow"][];
+            /** Window End */
+            window_end?: string | null;
+            /** Window Start */
+            window_start?: string | null;
         };
         /** UnusualInsight */
         UnusualInsight: {
@@ -1470,6 +1606,24 @@ export interface components {
             /** Nonce */
             nonce: string;
             output: components["schemas"]["SignInOutput"];
+        };
+        /**
+         * WalletFlow
+         * @description One wallet's trades of the token in the sampled window (USD at trade time).
+         */
+        WalletFlow: {
+            /** Address */
+            address: string;
+            /** Buy Usd */
+            buy_usd: number;
+            /** Buys */
+            buys: number;
+            /** Net Usd */
+            net_usd: number;
+            /** Sell Usd */
+            sell_usd: number;
+            /** Sells */
+            sells: number;
         };
         /** WatchlistMints */
         WatchlistMints: {
@@ -2541,6 +2695,82 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PoolRow"][];
+                };
+            };
+            /** @description Cross-origin request refused */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unknown token or pool */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Upstream rejected the request */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Upstream unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    token_wallets_api_v1_tokens__mint__wallets_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mint: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenWallets"];
                 };
             };
             /** @description Cross-origin request refused */
