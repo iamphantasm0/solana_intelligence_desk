@@ -126,6 +126,22 @@ async def test_wallet_profile_empty_wallet_has_coverage_note(env: Env) -> None:
     assert body["pnl"]["total_realized_usd"] == pytest.approx(22682674.913446266)
 
 
+async def test_wallet_profile_is_charged_to_the_per_ip_upstream_miss_limit(env: Env) -> None:
+    # Wallet routes are never exempt (only tracked-token routes are): their upstream misses
+    # count against the caller's UPSTREAM_MISS bucket.
+    with respx.mock(assert_all_called=False) as router:
+        router.get(TRADES_URL).mock(
+            return_value=Response(200, json=load_fixture("wallet_trades_0"))
+        )
+        router.get(PNL_URL).mock(return_value=Response(200, json=load_fixture("wallet_pnl_1")))
+        r = await env.http.get(f"/api/v1/wallets/{WALLET}")
+    assert r.status_code == 200
+    keys = [k.decode() async for k in env.redis.scan_iter("rl:upstream_miss:*")]
+    assert keys, "wallet upstream misses were not charged to the per-IP bucket"
+    counts = [int(await env.redis.get(k) or 0) for k in keys]
+    assert sum(counts) >= 1
+
+
 async def test_wallet_profile_invalid_address_422(env: Env) -> None:
     r = await env.http.get("/api/v1/wallets/not-a-solana-address")
     assert r.status_code == 422
