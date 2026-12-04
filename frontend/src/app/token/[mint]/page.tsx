@@ -13,6 +13,7 @@ import { PriceChart } from "@/components/token/PriceChart";
 import { StatsGrid } from "@/components/token/StatsGrid";
 import { TheRead } from "@/components/token/TheRead";
 import { TokenHeader } from "@/components/token/TokenHeader";
+import { WalletActivity } from "@/components/token/WalletActivity";
 import { Message } from "@/components/ui/Message";
 import { apiServer } from "@/lib/api/server";
 import type { PoolRow, TokenDetail } from "@/lib/api/types";
@@ -90,6 +91,13 @@ export default async function TokenPage({ params }: PageProps<"/token/[mint]">) 
         <SectionBoundary title="Pools by liquidity">
           <Suspense fallback={<PanelSkeleton title="Pools by liquidity" rows={4} />}>
             <PoolsSection mint={mint} promise={poolsPromise} />
+          </Suspense>
+        </SectionBoundary>
+      </div>
+      <div className="mt-3">
+        <SectionBoundary title="Who is trading this?">
+          <Suspense fallback={<PanelSkeleton title="Who is trading this?" rows={4} />}>
+            <WalletActivity mint={mint} />
           </Suspense>
         </SectionBoundary>
       </div>
