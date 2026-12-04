@@ -29,6 +29,6 @@ export function Message({
 /** Button styling shared by links and buttons. */
 export function buttonClass(variant: "primary" | "secondary" = "secondary"): string {
   return variant === "primary"
-    ? "inline-flex h-[38px] items-center rounded-lg bg-accent-fill px-4 font-semibold whitespace-nowrap text-on-accent hover:brightness-110 disabled:cursor-wait disabled:opacity-70"
+    ? "inline-flex h-[38px] items-center rounded-lg bg-accent-fill px-4 font-semibold whitespace-nowrap text-on-accent hover:brightness-95 disabled:cursor-wait disabled:opacity-70"
     : "inline-flex h-[34px] items-center rounded-lg border border-line bg-surface px-3 text-[13px] font-medium whitespace-nowrap text-fg hover:bg-raised";
 }

@@ -108,7 +108,7 @@ export function SearchBox() {
     <div ref={rootRef} className="relative w-full min-w-0 max-w-[280px] xl:w-[200px]">
       <label
         htmlFor={`${listId}-input`}
-        className="flex h-[38px] items-center gap-2 rounded-lg border border-line bg-surface px-3 text-muted focus-within:border-accent"
+        className="flex h-[38px] items-center gap-2 rounded-lg border border-line bg-surface px-3 text-muted focus-within:border-accent focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent"
       >
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" className="flex-none">
           <circle cx="11" cy="11" r="7" />

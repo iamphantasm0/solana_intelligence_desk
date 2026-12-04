@@ -10,12 +10,18 @@ describe("CoinGeckoAttribution", () => {
     expect(screen.queryByText(/GeckoTerminal/)).toBeNull();
   });
 
-  it.each(["inline", "footer"] as const)("renders the CoinGecko logo in the %s variant", (variant) => {
-    render(<CoinGeckoAttribution variant={variant} />);
-    const img = screen.getByRole("img", { name: "CoinGecko" });
-    expect(img.getAttribute("src")).toContain("coingecko-logo.svg");
-    expect(img.closest("a")).toHaveAttribute("href", "https://www.coingecko.com");
-  });
+  it.each(["inline", "footer"] as const)(
+    "renders the CoinGecko logo inside the single CoinGecko link in the %s variant",
+    (variant) => {
+      const { container } = render(<CoinGeckoAttribution variant={variant} />);
+      const img = container.querySelector("img")!;
+      expect(img.getAttribute("src")).toContain("coingecko-logo.svg");
+      expect(img).toHaveAttribute("alt", "");
+      expect(img.closest("a")).toHaveAttribute("href", "https://www.coingecko.com");
+      // One link, not two: the logo and the text must not be separate tab stops.
+      expect(container.querySelectorAll('a[href="https://www.coingecko.com"]')).toHaveLength(1);
+    },
+  );
 
   it("adds the on-chain link", () => {
     render(<CoinGeckoAttribution variant="inline" onchain />);
