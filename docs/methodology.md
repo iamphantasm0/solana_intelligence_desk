@@ -351,12 +351,16 @@ and $1,000,000.
   the sale with `x * y = k`. The fee comes off the input first. The fee is the pool's own fee when
   CoinGecko reports one, else a documented default (Raydium 0.25%) or a third-party estimate
   (PumpSwap 0.30%). Other DEXes (for example Orca, Meteora and Raydium CLMM) are shown as unsupported
-  for this model rather than guessed.
+  for this model ("Pool type not modelled") rather than guessed.
 - **Jupiter route.** Jupiter is asked for a price quote only, for the same sizes against USDC. The
-  quote can differ from the pool model because Jupiter may route through several venues.
+  quote is labelled "Quote by Jupiter" and is an estimate, not a guaranteed fill. It can differ from
+  the pool model because Jupiter may route through several venues.
 - **All-in cost.** The cost is the shortfall of what the sale returns against the price before the
   sale. It includes curve slippage and fees. It is a number, not a rating: the page gives no verdict
   such as "safe" or "risky" and no advice.
+
+When a part has no number (no route found, pool type not modelled, quote unavailable), the page
+shows a status instead of a figure. Each part fails on its own.
 
 ## Data and freshness
 

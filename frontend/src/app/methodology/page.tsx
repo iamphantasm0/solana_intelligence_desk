@@ -116,6 +116,21 @@ export default function MethodologyPage() {
             </a>
           </li>
           <li>
+            <a href="#alerts" className="rounded-sm hover:text-fg">
+              Watchlist alerts
+            </a>
+          </li>
+          <li>
+            <a href="#co-trading" className="rounded-sm hover:text-fg">
+              Seen trading alongside (co-trading)
+            </a>
+          </li>
+          <li>
+            <a href="#depth" className="rounded-sm hover:text-fg">
+              Market depth
+            </a>
+          </li>
+          <li>
             <a href="#sol" className="rounded-sm hover:text-fg">
               The SOL base asset
             </a>
@@ -408,6 +423,61 @@ export default function MethodologyPage() {
             the observed window; when the page is full, the window starts at the earliest trade seen.
             Outside it there is no tag, which does not mean the wallet was not early. CoinGecko PnL is
             not used for tags.
+          </p>
+        </section>
+
+        <section id="alerts" className="scroll-mt-24 space-y-3 border-t border-line pt-8">
+          <h2 className={H2}>Watchlist alerts</h2>
+          <p className="text-[15px] leading-relaxed">
+            &ldquo;Recent changes&rdquo; on the watchlist page lists alerts for tokens a signed-in wallet
+            has starred. An alert is a stored fact about a change, not a signal. Alerts use only data
+            the scheduled jobs already stored, so they make no CoinGecko calls of their own.
+          </p>
+          <ul className="list-disc space-y-1.5 pl-5 text-[13px] leading-relaxed">
+            <li><b>Volume surge</b>: 24-hour volume is at least 2× the usual day (volume vs median of 1.0 or more, as defined above).</li>
+            <li><b>Liquidity drop</b>: total pool liquidity CoinGecko reports is down 20% or more compared with the snapshot nearest 24 hours ago. Only snapshots 20 to 28 hours old count; with none there is no claim.</li>
+          </ul>
+          <p className="text-[13px] leading-relaxed text-muted">
+            Each alert is stored as an append-only observation. The same alert for the same token is not
+            written again within 6 hours. An alert sentence states numbers only, with no verdict and no
+            advice.
+          </p>
+        </section>
+
+        <section id="co-trading" className="scroll-mt-24 space-y-3 border-t border-line pt-8">
+          <h2 className={H2}>Seen trading alongside (co-trading)</h2>
+          <p className="text-[15px] leading-relaxed">
+            A wallet profile can list other wallets that traded the same tokens at nearly the same
+            time. Two wallets are paired when, in the last 30 days of trades stored here, they traded the
+            same token within 10 minutes of each other (plus or minus) on 3 or more different tokens.
+            The list shows the top 10 pairs, ordered by shared tokens, then paired trades.
+          </p>
+          <p className="text-[13px] leading-relaxed text-muted">
+            <strong className="text-fg">Co-timing is not common ownership.</strong> Wallets can trade
+            together because they react to the same news, use the same venue or follow the same signal.
+            The list says nothing about who controls a wallet or whether wallets are linked. Coverage is
+            partial: it only includes trades already stored, so a wallet with few stored trades shows few
+            pairs.
+          </p>
+        </section>
+
+        <section id="depth" className="scroll-mt-24 space-y-3 border-t border-line pt-8">
+          <h2 className={H2}>Market depth</h2>
+          <p className="text-[15px] leading-relaxed">
+            &ldquo;How deep is this market?&rdquo; on a token page asks how much a sale of a given size
+            would cost, all in. It is market-depth research: there is no wallet input, no swap and no
+            transaction. Standard sizes are $100, $1,000, $10,000 and $50,000, or a custom size from $10
+            to $1,000,000.
+          </p>
+          <ul className="list-disc space-y-1.5 pl-5 text-[13px] leading-relaxed">
+            <li><b>Pool model</b>: for the largest pool on a constant-product DEX (Raydium, PumpSwap) the sale is computed with x &times; y = k, with the fee taken from the input first. Other DEXes show &ldquo;Pool type not modelled&rdquo; rather than a guess.</li>
+            <li><b>Jupiter quote</b>: Jupiter is asked for a price quote only, against USDC, for the same sizes. It is labelled &ldquo;Quote by Jupiter&rdquo; and is an estimate, not a guaranteed fill. It can differ from the pool model because Jupiter may route through several venues.</li>
+            <li><b>All-in cost</b>: the shortfall of what a sale returns against the price before the sale, including curve slippage and fees. It is a number, not a rating.</li>
+          </ul>
+          <p className="text-[13px] leading-relaxed text-muted">
+            When a part has no number (no route found, pool type not modelled, quote unavailable), the
+            page shows a status instead of a figure. Each part fails on its own. The page gives no
+            verdict and no advice.
           </p>
         </section>
 
