@@ -8,11 +8,13 @@ refresh cadences (and max stale ages) differ:
 import json
 from collections.abc import Sequence
 from datetime import UTC, datetime
+from decimal import Decimal
 from typing import Any, Literal
 
 import structlog
 from redis.asyncio import Redis
 from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.coingecko import (
@@ -23,6 +25,7 @@ from app.coingecko import (
 from app.coingecko.client import MARKETS_IDS_MAX
 from app.config import Settings, get_settings
 from app.domain.schemas import (
+    BASE_ASSET_MINTS,
     MarketQuote,
     OnchainStats,
     TokenRow,
@@ -30,7 +33,7 @@ from app.domain.schemas import (
     normalise_multi,
     suppress_base_asset_onchain,
 )
-from app.models import Token, TokenTracking
+from app.models import LiquiditySnapshot, Token, TokenTracking
 
 log = structlog.get_logger(__name__)
 
@@ -176,6 +179,32 @@ async def refresh_market_rows(
     return len(items)
 
 
+async def _write_liquidity_snapshots(
+    session: AsyncSession, captured_at: datetime, items: dict[str, dict[str, Any]]
+) -> None:
+    """Store the liquidity this refresh already fetched (no upstream call). A token needs both
+    total and top-pool reserves, and the base asset is excluded (its reserves are not
+    meaningful). A repeat of the same ``captured_at`` is ignored."""
+    values = []
+    for mint, stats in items.items():
+        pool = stats.get("top_pool") or {}
+        reserve, top = stats.get("liquidity_usd"), pool.get("reserve_usd")
+        if mint in BASE_ASSET_MINTS or reserve is None or top is None:
+            continue
+        values.append(
+            {
+                "mint": mint,
+                "captured_at": captured_at,
+                "reserve_usd": Decimal(str(reserve)),
+                "top_pool_reserve_usd": Decimal(str(top)),
+            }
+        )
+    if not values:
+        return
+    await session.execute(pg_insert(LiquiditySnapshot).values(values).on_conflict_do_nothing())
+    await session.commit()
+
+
 async def refresh_onchain_rows(
     set_name: SetName,
     session: AsyncSession,
@@ -186,6 +215,7 @@ async def refresh_onchain_rows(
     tokens = await load_tokens(session, set_name)
     built_at, items = await build_onchain_items(set_name, client, [t.mint for t in tokens])
     await _write(redis, set_name, "onchain", built_at, items)
+    await _write_liquidity_snapshots(session, built_at, items)
     log.info("tracked_onchain_refreshed", set=set_name, tokens=len(tokens), rows=len(items))
     return len(items)
 

@@ -5,7 +5,8 @@ what the api/worker image can run because scripts/ is not copied into it):
     python -m app.worker.run_job refresh_token_registry refresh_core_market refresh_core_onchain
 
 Job names: refresh_token_registry, refresh_watch_set, refresh_core_market,
-refresh_core_onchain, refresh_watch_rows, refresh_volume_baselines. Jobs are
+refresh_core_onchain, refresh_watch_rows, refresh_volume_baselines, evaluate_alerts (no
+upstream calls). Other jobs are
 scheduled-priority: they count against the scheduled monthly cap and make real CoinGecko calls.
 """
 
@@ -21,6 +22,7 @@ JOBS = {
     "refresh_core_onchain": "refresh_core_onchain",
     "refresh_watch_rows": "refresh_watch_rows",
     "refresh_volume_baselines": "refresh_volume_baselines",
+    "evaluate_alerts": "evaluate_alerts",
 }
 
 
