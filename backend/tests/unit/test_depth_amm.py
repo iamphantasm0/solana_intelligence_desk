@@ -14,7 +14,6 @@ from app.intelligence.depth import (
     cp_sell_output,
     pool_fee,
     pool_model,
-    price_impact,
 )
 from app.reports.narrative import advice_words
 
@@ -47,32 +46,20 @@ def test_cp_reference_values() -> None:
     )
 
 
-def test_zero_fee_and_price_impact_closed_form() -> None:
+def test_zero_fee_closed_form() -> None:
     out = cp_sell_output(RIN, ROUT, Decimal(100_000), Decimal(0))
     assert out.quantize(Decimal("0.01")) == Decimal("45454.55")  # 500000 * 1/11
-    # impact = a / (R_in + a) = 100000 / 1100000 = 9.0909...%
-    assert price_impact(RIN, ROUT, Decimal(100_000), Decimal(0)).quantize(
-        Decimal("0.000001")
-    ) == Decimal("0.090909")
-
-
-def test_price_impact_excludes_the_fee() -> None:
-    a = Decimal(1000)
-    assert price_impact(RIN, ROUT, a, FEE) == price_impact(RIN, ROUT, a, Decimal(0))
-    assert price_impact(RIN, ROUT, Decimal(10_000_000), FEE).quantize(Decimal("0.0001")) == Decimal(
-        "0.9091"
-    )
 
 
 def test_amount_larger_than_reserves_stays_below_reserve_out() -> None:
     out = cp_sell_output(RIN, ROUT, Decimal(10**12), FEE)
     assert 0 < out < ROUT
-    assert price_impact(RIN, ROUT, Decimal(10**12), FEE) < 1
+    assert all_in_cost(RIN, ROUT, Decimal(10**12), FEE) < 1
 
 
 def test_zero_amount_gives_zero() -> None:
     assert cp_sell_output(RIN, ROUT, Decimal(0), FEE) == 0
-    assert price_impact(RIN, ROUT, Decimal(0), FEE) == 0
+    assert all_in_cost(RIN, ROUT, Decimal(0), FEE) == 0
 
 
 def test_pool_models_and_fees() -> None:
@@ -110,7 +97,7 @@ def test_all_in_cost_hand_computed() -> None:
     assert all_in_cost(RIN, ROUT, Decimal(1), FEE).quantize(Decimal("0.0001")) == Decimal("0.0025")
     # With a fee the all-in cost exceeds the fee-free slippage by about the fee.
     a = Decimal(1000)
-    assert all_in_cost(RIN, ROUT, a, FEE) > price_impact(RIN, ROUT, a, FEE)
+    assert all_in_cost(RIN, ROUT, a, FEE) > all_in_cost(RIN, ROUT, a, Decimal(0))
     assert all_in_cost(RIN, ROUT, Decimal(0), FEE) == 0
 
 
@@ -138,7 +125,7 @@ def test_depth_read_both_available() -> None:
     assert [s.text for s in read] == [
         "Selling $10K at once through the Raydium pool alone would cost about 12.6%, "
         "including its 0.25% fee.",
-        "Jupiter's quote, which can route across venues, implies about 4.1%.",
+        "Jupiter's quote, which can route across venues, implies a cost of about 4.1%.",
     ]
     assert read[0].kind == "fact" and read[1].kind == "analysis"
     # No verdict wording, whichever side is lower.

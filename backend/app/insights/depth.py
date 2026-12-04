@@ -56,7 +56,7 @@ def depth_parts(
         hops = row.route.hops or 0
         via = f" across {hops} {r.plural(hops, 'pool', 'pools')}" if hops > 1 else ""
         if amm is not None:
-            text = f"Jupiter's quote, which can route across venues, implies about {_pct(route)}."
+            text = f"Jupiter's quote, which can route across venues, implies a cost of about {_pct(route)}."
         else:
             text = f"Jupiter's quote for selling {size} implies a cost of about {_pct(route)}{via}."
         kind = "analysis" if amm is not None else "fact"
