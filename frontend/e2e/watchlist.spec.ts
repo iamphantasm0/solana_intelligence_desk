@@ -79,6 +79,10 @@ test("sign in, star token, see it on /watchlist", async ({ page }) => {
   await page.goto("/watchlist");
   const tokens = page.getByRole("table", { name: "Watched tokens" });
   await expect(tokens.getByRole("link", { name: /JUP/ })).toBeVisible();
+  // CoinGecko attribution sits with the price rows, not only in the global footer.
+  await expect(
+    page.locator('section[aria-labelledby="wl-tokens"]').getByRole("link", { name: "Data provided by CoinGecko" }),
+  ).toBeVisible();
   await expect(page.getByRole("table", { name: "My research reports, newest first" }).locator(`a[href="/reports/${slug}"]`)).toBeVisible();
 
   // Sign out: the watchlist is private again.

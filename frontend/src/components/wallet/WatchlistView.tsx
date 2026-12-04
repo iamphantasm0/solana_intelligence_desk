@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
+import { CoinGeckoAttribution } from "@/components/attribution/CoinGeckoAttribution";
 import { ChangePill } from "@/components/data/ChangePill";
 import { DataTable, type Column } from "@/components/data/DataTable";
 import { TokenIcon } from "@/components/data/TokenIcon";
@@ -177,6 +178,7 @@ export function WatchlistView() {
           Watched tokens
         </h2>
         <WatchedTokens />
+        <CoinGeckoAttribution variant="inline" />
       </section>
       <section aria-labelledby="wl-research" className="space-y-3">
         <h2 id="wl-research" className="font-serif text-[28px] leading-tight">
