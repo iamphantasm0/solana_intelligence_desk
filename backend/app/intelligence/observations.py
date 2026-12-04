@@ -4,6 +4,7 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.analytics.metrics import METHODOLOGY_VERSION
@@ -36,3 +37,21 @@ async def record_observation(
     session.add(row)
     await session.flush()
     return row.id
+
+
+async def has_observation_since(
+    session: AsyncSession, *, subject_type: str, subject_id: str, kind: str, since: datetime
+) -> bool:
+    """True when this subject already has an observation of this kind taken at or after
+    ``since``. Callers that write on every fetch use it to write once per fetched data."""
+    seen = await session.scalar(
+        select(Observation.id)
+        .where(
+            Observation.subject_type == subject_type,
+            Observation.subject_id == subject_id,
+            Observation.kind == kind,
+            Observation.observed_at >= since,
+        )
+        .limit(1)
+    )
+    return seen is not None

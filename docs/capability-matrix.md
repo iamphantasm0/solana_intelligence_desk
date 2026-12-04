@@ -45,6 +45,7 @@ Base `https://pro-api.coingecko.com/api/v3`, header `x-cg-pro-api-key`. `{OC}` =
   is $2.18 B with a SOL balance of 1.4 (nonsense). Do not use the SOL pool list for depth. Pick pools by sane
   `reserve_in_usd` relative to the balances.
 - Wallet trade lists can be dominated by bots (300 trades in 28 s).
+- Wallet trade ordering (verified live 2026-12-04, one call to `wallets/{addr}/trades` for a busy wallet): a full page of 100 rows is **newest first** (`block_timestamp` strictly descending, `meta.next_cursor` present), so a truncated page is the latest 100 trades. The 100 rows spanned only 15 seconds.
 
 ## 2. Pool models (for the constant-product depth model)
 

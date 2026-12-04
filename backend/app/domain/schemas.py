@@ -810,3 +810,99 @@ class TokenWallets(BaseModel):
     unavailable: dict[str, str] = {}
     as_of: datetime
     stale: bool = False
+
+
+# -- wallet profile --------------------------------------------------------------------------
+
+
+class WalletActivity(BaseModel):
+    """What the wallet did in the last 7 days, from the trades CoinGecko returned (USD at
+    trade time). Nothing here is PnL."""
+
+    trades_7d: int
+    tokens_7d: int
+    pools_7d: int
+    first_seen_window: datetime | None = None  # earliest trade seen in the window
+    last_trade_at: datetime | None = None
+    buy_usd_7d: float
+    sell_usd_7d: float
+    net_usd_7d: float  # buy_usd_7d - sell_usd_7d
+    median_trade_usd: float | None = None
+
+
+class WalletTag(BaseModel):
+    """A behaviour observed in the window, with the transactions that support it."""
+
+    tag: Literal["accumulator", "distributor", "frequent_trader", "large_trader", "early_entrant"]
+    window: str
+    evidence_count: int  # trades supporting the tag; may exceed len(evidence)
+    evidence: list[str]  # tx hashes, most recent first (at most 10)
+    subject_mint: str | None = None
+    subject_symbol: str | None = None
+
+
+class WalletTokenFlow(BaseModel):
+    """One token in the wallet's 7-day trades."""
+
+    mint: str
+    symbol: str | None = None
+    trades: int
+    buy_usd: float
+    sell_usd: float
+    net_usd: float
+
+
+class WalletPnlToken(BaseModel):
+    """CoinGecko's all-time figures for one token. Passed through, never computed by SID."""
+
+    mint: str
+    symbol: str | None = None
+    name: str | None = None
+    realized_pnl_usd: float | None = None
+    unrealized_pnl_usd: float | None = None
+    buys: int | None = None
+    sells: int | None = None
+    buy_usd: float | None = None
+    sell_usd: float | None = None
+
+
+class WalletPnl(BaseModel):
+    """All-time PnL as CoinGecko reports it. Can be wrong for individual wallets."""
+
+    total_realized_usd: float | None = None
+    total_unrealized_usd: float | None = None
+    tokens: list[WalletPnlToken] = []
+
+
+class WalletTrade(BaseModel):
+    tx_hash: str
+    mint: str
+    symbol: str | None = None
+    kind: Literal["buy", "sell"]
+    volume_usd: float
+    block_time: datetime
+    pool_address: str | None = None
+    explorer_url: str
+
+
+class WalletCoverage(BaseModel):
+    window: Literal["7d"] = "7d"
+    trades_seen: int
+    source: Literal["coingecko_wallet_trades"] = "coingecko_wallet_trades"
+    truncated: bool = False  # a full page came back: older trades in the window were cut off
+    note: str
+
+
+class WalletProfile(BaseModel):
+    address: str
+    explorer_url: str
+    activity: WalletActivity
+    tags: list[WalletTag] = []
+    token_activity: list[WalletTokenFlow] = []  # the most-traded tokens (at most 10)
+    pnl: WalletPnl | None = None
+    recent_trades: list[WalletTrade] = []  # newest first, at most 25
+    coverage: WalletCoverage
+    read: list[Statement] = []
+    unavailable: dict[str, str] = {}
+    as_of: datetime
+    stale: bool = False

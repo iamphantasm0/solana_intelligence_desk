@@ -12,7 +12,7 @@ import structlog
 from fastapi import Request
 from redis.asyncio import Redis
 
-from app.coingecko.cache import Cached, cached_fetch
+from app.coingecko.cache import Cached, cached_fetch, peek
 from app.coingecko.errors import UpstreamBadRequest, UpstreamUnavailable
 from app.coingecko.ratelimit import BudgetGuard, Priority, RateLimiter, UpstreamBudgetExceeded
 from app.config import Settings, get_settings
@@ -269,6 +269,12 @@ class CoinGeckoClient:
     ) -> Cached[Any]:
         return await self._cached(
             "onchain_token_pools", f"{NETWORK}/tokens/{mint}/pools", None, priority
+        )
+
+    async def peek_onchain_token_pools(self, mint: str) -> Any | None:
+        """The token's pools if already cached (any age); never calls CoinGecko."""
+        return await peek(
+            self._redis, "onchain_token_pools", {"path": f"{NETWORK}/tokens/{mint}/pools"}
         )
 
     async def onchain_pool(self, addr: str, priority: Priority = "interactive") -> Cached[Any]:

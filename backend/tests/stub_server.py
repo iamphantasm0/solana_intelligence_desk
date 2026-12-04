@@ -16,6 +16,7 @@ import argparse
 import json
 import sys
 from copy import deepcopy
+from datetime import UTC, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -74,6 +75,26 @@ class Fixtures:
 
 class NotFound(Exception):
     pass
+
+
+def wallet_trades_doc(fx: Fixtures, address: str) -> Any:
+    """The recorded wallet trades, made to belong to ``address`` and to be recent (the profile
+    reads a 7-day window). The first four become $600 buys of JUP, so the accumulator tag shows."""
+    doc = fx.get("wallet_trades_1")
+    now = datetime.now(UTC)
+    for i, row in enumerate(doc["data"]):
+        a = row["attributes"]
+        a["tx_from_address"] = address
+        a["block_timestamp"] = (now - timedelta(minutes=5 + i)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        if i < 4:
+            a.update(
+                kind="buy",
+                from_token_address=SOL,
+                to_token_address=JUP,
+                volume_in_usd="600",
+                is_anomalous=False,
+            )
+    return doc
 
 
 def market_row_from_detail(fx: Fixtures, coin_id: str) -> dict[str, Any]:
@@ -171,7 +192,7 @@ def route(fx: Fixtures, path: str, query: dict[str, list[str]]) -> Any:
             "included": [i for d in docs for i in d.get("included", [])],
         }
     if rest[:1] == ["wallets"] and len(rest) == 3 and rest[2] == "trades":
-        return fx.get("wallet_trades_1")
+        return wallet_trades_doc(fx, rest[1])
     if rest[:1] == ["tokens"] and len(rest) == 3 and rest[2] in WALLET_TOKEN_DOCS:
         if rest[1] == SOL and rest[2] == "top_traders":
             raise NotFound(path)  # the real API 404s for wrapped SOL

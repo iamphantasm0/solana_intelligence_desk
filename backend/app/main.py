@@ -5,7 +5,17 @@ import httpx
 from fastapi import FastAPI
 
 from app.api.errors import install_error_handlers
-from app.api.v1 import auth, health, overview, pools, reports, search, tokens, watchlist
+from app.api.v1 import (
+    auth,
+    health,
+    overview,
+    pools,
+    reports,
+    search,
+    tokens,
+    wallets,
+    watchlist,
+)
 from app.db import dispose_engine
 from app.redis import close_redis
 
@@ -32,6 +42,7 @@ def create_app() -> FastAPI:
     app.include_router(health.router)
     app.include_router(overview.router)
     app.include_router(tokens.router)
+    app.include_router(wallets.router)
     app.include_router(pools.router)
     app.include_router(search.router)
     app.include_router(reports.router)

@@ -46,11 +46,15 @@ async def valid_mint(request: Request, mint: str = Path(max_length=128)) -> str:
     return mint
 
 
-async def valid_pool_address(request: Request, address: str = Path(max_length=128)) -> str:
+async def valid_address(request: Request, address: str = Path(max_length=128)) -> str:
     if not is_solana_address(address):
         raise _invalid("address")
     return address
 
+
+# Pool and wallet routes both take a base58 ``{address}``.
+valid_pool_address = valid_address
+valid_wallet_address = valid_address
 
 SEARCH_MIN_LEN = 2
 SEARCH_MAX_LEN = 64

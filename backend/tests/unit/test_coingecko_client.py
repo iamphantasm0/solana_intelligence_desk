@@ -321,7 +321,8 @@ async def test_policies_cover_every_client_method(env: Env, mock: respx.MockRout
         for n, f in inspect.getmembers(CoinGeckoClient, inspect.isfunction)
         if not n.startswith("_") and inspect.iscoroutinefunction(f)
     }
-    assert public - {"ping"} == set(CALLS)  # ping is the only uncached method
+    # ping is uncached; peek_* read the cache only and never call upstream.
+    assert public - {"ping", "peek_onchain_token_pools"} == set(CALLS)
     mock.get(url__regex=r".*").respond(200, json={})
     used: set[str] = set()
     for method, cases in CALLS.items():
