@@ -1,6 +1,6 @@
 # Methodology (v1.3)
 
-`METHODOLOGY_VERSION = "1.2"`. The same text is rendered on `/methodology`. These indicators are
+`METHODOLOGY_VERSION = "1.3"`. The same text is rendered on `/methodology`. These indicators are
 **analysis** of public market data. They are not safety ratings, predictions or investment advice.
 Nothing on this site is financial advice.
 
