@@ -299,10 +299,10 @@ def build_token_report(bundle: TokenBundle, *, generated_at: datetime) -> Report
             unavailable[f"wallets_{part}"] = reason
     extra: list[str] = []
     for notice in detail.notices if detail is not None else []:
-        if notice != NO_MARKET_NOTICE:
+        # The base-asset notice is the liquidity section's own statement below; repeating it in
+        # Data notes made the SOL report say it twice.
+        if notice not in (NO_MARKET_NOTICE, BASE_ASSET_ONCHAIN_NOTICE):
             extra.append(notice.rstrip(".") + ".")
-    if meta.mint in BASE_ASSET_MINTS and BASE_ASSET_ONCHAIN_NOTICE + "." not in extra:
-        extra.append(BASE_ASSET_ONCHAIN_NOTICE + ".")
 
     book = EvidenceBook()
     liquidity_statements = n.liquidity_statements(values)

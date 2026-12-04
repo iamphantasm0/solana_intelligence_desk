@@ -649,3 +649,11 @@ def test_v3_trade_evidence_is_labelled_as_a_sample() -> None:
     p = build(evidence_bundle())
     trades = [e for e in p.evidence if e.kind == "trade"]
     assert trades and all(e.label.startswith("Sample: one of the largest") for e in trades)
+
+
+def test_report_sol_base_asset_notice_appears_once() -> None:
+    """The notice sits in the liquidity section; Data notes must not repeat it."""
+    p = build(sol_bundle())
+    texts = [s.text for sec in p.sections for s in sec.statements]
+    hits = [t for t in texts if "On-chain liquidity is not meaningful for SOL" in t]
+    assert len(hits) == 1

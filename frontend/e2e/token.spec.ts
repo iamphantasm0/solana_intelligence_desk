@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { JUP, WARREN } from "./mints";
+import { JUP, SOL, WARREN } from "./mints";
 
 test("token page shows price, chart, pools, attribution", async ({ page }) => {
   await page.goto(`/token/${JUP}`);
@@ -58,4 +58,10 @@ test("depth section shows the model, the Jupiter route and the labels", async ({
   await depth.getByLabel(/Add a size to compare/).fill("2500");
   await expect(table.locator("tbody tr")).toHaveCount(5);
   await expect(table.getByText("$2.5K")).toBeVisible();
+});
+
+test("the SOL page states the base-asset notice exactly once", async ({ page }) => {
+  await page.goto(`/token/${SOL}`);
+  await expect(page.getByTestId("token-notices")).toContainText("On-chain liquidity is not meaningful for SOL");
+  await expect(page.getByText("On-chain liquidity is not meaningful for SOL")).toHaveCount(1);
 });
