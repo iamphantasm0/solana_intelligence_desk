@@ -2,6 +2,7 @@ import json
 import re
 from datetime import UTC, datetime, timedelta
 
+import pytest
 import respx
 
 from app.domain.schemas import (
@@ -612,3 +613,39 @@ def test_v3_builder_is_deterministic_and_degrades_without_wallets_or_depth() -> 
     notes = " ".join(s.text for s in failed.sections[-1].statements)
     assert "Recent wallet activity could not be retrieved" in notes
     assert "does not provide it for this token" in notes
+
+
+def test_v3_evidence_follows_statement_keys_not_wording(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Rewording an insight sentence must not change what it cites (no text sniffing)."""
+    import app.reports.builder as builder
+
+    def reword[T](parts: list[tuple[str, T]]) -> list[tuple[str, T]]:
+        return [
+            (k, s.model_copy(update={"text": f"Reworded {k} sentence."}))  # type: ignore[attr-defined]
+            for k, s in parts
+        ]
+
+    base = build(evidence_bundle())
+    real_wallet, real_depth = builder.wallet_parts, builder.depth_parts
+    monkeypatch.setattr(builder, "wallet_parts", lambda *a: reword(real_wallet(*a)))
+    monkeypatch.setattr(builder, "depth_parts", lambda *a: reword(real_depth(*a)))
+    changed = build(evidence_bundle())
+
+    def cites(p: ReportPayload) -> list[tuple[list[str], list[str]]]:
+        return [
+            (s.refs, s.evidence)
+            for sec in p.sections
+            if sec.id in ("liquidity", "wallets")
+            for s in sec.statements
+            if s.evidence
+        ]
+
+    assert cites(changed) == cites(base) and len(cites(base)) >= 5
+    texts = all_texts(changed)
+    assert "Reworded holders sentence." in texts and "Reworded route sentence." in texts
+
+
+def test_v3_trade_evidence_is_labelled_as_a_sample() -> None:
+    p = build(evidence_bundle())
+    trades = [e for e in p.evidence if e.kind == "trade"]
+    assert trades and all(e.label.startswith("Sample: one of the largest") for e in trades)

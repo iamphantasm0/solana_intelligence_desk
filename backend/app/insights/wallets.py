@@ -75,11 +75,19 @@ def _holders(holders: HolderSummary | None) -> Statement | None:
     return Statement(kind="fact", text=f"{who} {verb} {fmt_pct(holders.top10_pct)} of supply.")
 
 
+def wallet_parts(
+    summary: TraderSummary | None, holders: HolderSummary | None
+) -> list[tuple[str, Statement]]:
+    """The sentences, each under a stable key ("buying", "net", "holders"), so a caller can attach
+    what a sentence rests on without reading its wording."""
+    named = [
+        ("buying", _buying(summary) if summary else None),
+        ("net", _net(summary) if summary else None),
+        ("holders", _holders(holders)),
+    ]
+    return [(key, s) for key, s in named if s is not None]
+
+
 def wallet_read(summary: TraderSummary | None, holders: HolderSummary | None) -> list[Statement]:
     """One to three sentences; fewer when the inputs are missing or too thin."""
-    out = [
-        _buying(summary) if summary else None,
-        _net(summary) if summary else None,
-        _holders(holders),
-    ]
-    return [s for s in out if s is not None]
+    return [s for _, s in wallet_parts(summary, holders)]

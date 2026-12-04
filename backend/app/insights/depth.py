@@ -33,23 +33,25 @@ def depth_read(
 ) -> list[Statement]:
     """Up to two sentences about the headline size: each method's all-in cost. Empty when
     neither has a number."""
+    return [s for _, s in depth_parts(rows, pool, headline_usd)]
+
+
+def depth_parts(
+    rows: list[DepthRow], pool: DepthPool | None, headline_usd: float = HEADLINE_USD
+) -> list[tuple[str, Statement]]:
+    """The same sentences under a stable key: "amm" (the pool model) and "route" (Jupiter)."""
     row = next((x for x in rows if x.size_usd == headline_usd), None)
     if row is None:
         return []
     size = fmt_size(row.size_usd)
     amm = row.amm.cost_pct if row.amm.status == "ok" else None
     route = row.route.cost_pct if row.route.status in ("ok", "stale") else None
-    out: list[Statement] = []
+    out: list[tuple[str, Statement]] = []
     if amm is not None:
         dex = (r.dex_name(pool.dex) if pool else None) or "constant-product"
         fee = f", including its {pool.fee * 100:.2f}% fee" if pool and pool.fee is not None else ""
-        out.append(
-            Statement(
-                kind="fact",
-                text=f"Selling {size} at once through the {dex} pool alone would cost about "
-                f"{_pct(amm)}{fee}.",
-            )
-        )
+        text = f"Selling {size} at once through the {dex} pool alone would cost about "
+        out.append(("amm", Statement(kind="fact", text=f"{text}{_pct(amm)}{fee}.")))
     if route is not None:
         hops = row.route.hops or 0
         via = f" across {hops} {r.plural(hops, 'pool', 'pools')}" if hops > 1 else ""
@@ -57,5 +59,6 @@ def depth_read(
             text = f"Jupiter's quote, which can route across venues, implies about {_pct(route)}."
         else:
             text = f"Jupiter's quote for selling {size} implies a cost of about {_pct(route)}{via}."
-        out.append(Statement(kind="analysis" if amm is not None else "fact", text=text))
+        kind = "analysis" if amm is not None else "fact"
+        out.append(("route", Statement(kind=kind, text=text)))
     return out

@@ -52,7 +52,10 @@ class EvidenceBook:
         return item_id
 
     def trade(self, tx: str, kind: str, usd: float, wallet: str, at: datetime, src: str) -> str:
-        label = f"{kind.capitalize()} of {n.fmt_usd(usd)} by {short(wallet)}"
+        label = (
+            f"Sample: one of the largest trades in the window, {kind} of {n.fmt_usd(usd)} "
+            f"by {short(wallet)}"
+        )
         return self._add("trade", tx, label, tx, at, src)
 
     def wallet(self, address: str, label: str, at: datetime | None, src: str) -> str:

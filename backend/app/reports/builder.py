@@ -18,8 +18,9 @@ from app.domain.schemas import (
     TokenBundle,
     TokenDetail,
 )
-from app.insights.depth import HEADLINE_USD, fmt_size
+from app.insights.depth import HEADLINE_USD, depth_parts, fmt_size
 from app.insights.rules import dex_name
+from app.insights.wallets import wallet_parts
 from app.reports import evidence as ev
 from app.reports import narrative as n
 from app.reports.evidence import EvidenceBook
@@ -178,17 +179,14 @@ def _depth_statements(
     out: list[Statement] = []
     has_amm = "depth_amm_cost_pct" in values
     quote_id = f"quote:{ev.size_key(HEADLINE_USD)}"
-    for st in depth.read:
-        if st.text.startswith("Selling") and pool_id is not None:
-            out.append(
-                st.model_copy(
-                    update={"refs": _keep(values, "depth_amm_cost_pct"), "evidence": [pool_id]}
-                )
-            )
-        else:
+    for key, st in depth_parts(depth.rows, depth.pool, HEADLINE_USD):
+        if key == "amm":
+            refs = _keep(values, "depth_amm_cost_pct")
+            ids = [pool_id] if pool_id else []
+        else:  # "route": Jupiter's quote, with the pool estimate when the sentence compares
             refs = _keep(values, "depth_route_cost_pct", "depth_amm_cost_pct")
             ids = [quote_id] + ([pool_id] if pool_id and has_amm else [])
-            out.append(st.model_copy(update={"refs": refs, "evidence": ids}))
+        out.append(st.model_copy(update={"refs": refs, "evidence": ids}))
     return out
 
 
@@ -207,8 +205,8 @@ def _wallet_section(
             )
         for f in act.wallets[:5]:
             label = (
-                f"Wallet {ev.short(f.address)}: {f.buys} buys and {f.sells} sells in the sampled "
-                f"trades, net {n.fmt_usd(f.net_usd)}"
+                f"Sample: one of the largest wallets in the window, {ev.short(f.address)} "
+                f"({f.buys} buys and {f.sells} sells, net {n.fmt_usd(f.net_usd)})"
             )
             activity_ids.append(book.wallet(f.address, label, act.window_end, ev.SRC_TRADES))
     holder_ids: list[str] = []
@@ -219,17 +217,15 @@ def _wallet_section(
                 book.wallet(h.address, label, w.holders.last_updated_at, ev.SRC_HOLDERS)
             )
     out: list[Statement] = []
-    for st in w.read:
-        if "of supply" in st.text:
+    for key, st in wallet_parts(w.activity, w.holders):
+        if key == "holders":
             refs, ids = _keep(values, "holders_top10_pct"), holder_ids
-        else:
-            if st.text.startswith("Of "):
-                refs = _keep(values, "wallet_distinct_wallets", "wallet_trade_count")
-            else:
-                refs = _keep(values, "wallet_trade_count", "wallet_top5_buy_share")
+        elif key == "net":
+            refs, ids = _keep(values, "wallet_distinct_wallets", "wallet_trade_count"), activity_ids
+        else:  # "buying"
+            refs = _keep(values, "wallet_trade_count", "wallet_top5_buy_share")
             ids = activity_ids
-        if ids:
-            out.append(st.model_copy(update={"refs": refs, "evidence": list(ids)}))
+        out.append(st.model_copy(update={"refs": refs, "evidence": list(ids)}))
     table = None
     traders = w.top_traders[:5]
     if traders:
