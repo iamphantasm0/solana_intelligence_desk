@@ -83,6 +83,11 @@ test("sign in, star token, see it on /watchlist", async ({ page }) => {
   await expect(
     page.locator('section[aria-labelledby="wl-tokens"]').getByRole("link", { name: "Data provided by CoinGecko" }),
   ).toBeVisible();
+  // "Recent changes" lists the alert seeded by scripts/e2e.sh for JUP.
+  const changes = page.locator('section[aria-labelledby="wl-changes"]');
+  await expect(changes.getByRole("heading", { name: "Recent changes" })).toBeVisible();
+  await expect(changes.getByText(/Trading volume reached 3\.4×/)).toBeVisible();
+  await expect(changes.getByRole("link", { name: "JUP" })).toHaveAttribute("href", `/token/${JUP}`);
   await expect(page.getByRole("table", { name: "My research reports, newest first" }).locator(`a[href="/reports/${slug}"]`)).toBeVisible();
 
   // Sign out: the watchlist is private again.
