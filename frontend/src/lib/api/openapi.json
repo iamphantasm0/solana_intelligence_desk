@@ -4,7 +4,7 @@
       "AmmDepth": {
         "description": "The constant-product estimate for one sell size. Numbers exist only when status is ok.",
         "properties": {
-          "impact_pct": {
+          "cost_pct": {
             "anyOf": [
               {
                 "type": "number"
@@ -13,7 +13,7 @@
                 "type": "null"
               }
             ],
-            "title": "Impact Pct"
+            "title": "Cost Pct"
           },
           "output_usd": {
             "anyOf": [
@@ -359,7 +359,7 @@
           "amm": {
             "$ref": "#/components/schemas/AmmDepth"
           },
-          "difference_pct": {
+          "difference_pts": {
             "anyOf": [
               {
                 "type": "number"
@@ -368,7 +368,7 @@
                 "type": "null"
               }
             ],
-            "title": "Difference Pct"
+            "title": "Difference Pts"
           },
           "route": {
             "$ref": "#/components/schemas/RouteDepth"
@@ -2143,6 +2143,17 @@
       "RouteDepth": {
         "description": "Jupiter's quote (an estimate, not a guaranteed fill). ``stale`` rows carry the numbers of\nan older quote, dated by ``quoted_at``.",
         "properties": {
+          "cost_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Pct"
+          },
           "hops": {
             "anyOf": [
               {
@@ -2153,17 +2164,6 @@
               }
             ],
             "title": "Hops"
-          },
-          "impact_pct": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Impact Pct"
           },
           "output_usd": {
             "anyOf": [

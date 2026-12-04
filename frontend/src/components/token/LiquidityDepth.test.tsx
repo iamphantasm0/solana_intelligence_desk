@@ -9,9 +9,9 @@ const QUOTED = "2026-12-04T10:30:09Z";
 
 const okRow = (size_usd: number, amm: number, route: number, hops = 2): DepthRow => ({
   size_usd,
-  amm: { status: "ok", output_usd: size_usd * (1 - amm / 100), impact_pct: amm },
-  route: { status: "ok", output_usd: size_usd * (1 - route / 100), impact_pct: route, hops, quoted_at: QUOTED },
-  difference_pct: 1.2,
+  amm: { status: "ok", output_usd: size_usd * (1 - amm / 100), cost_pct: amm },
+  route: { status: "ok", output_usd: size_usd * (1 - route / 100), cost_pct: route, hops, quoted_at: QUOTED },
+  difference_pts: 1.2,
 });
 
 const base = (over: Partial<TokenDepth> = {}): TokenDepth => ({
@@ -20,8 +20,8 @@ const base = (over: Partial<TokenDepth> = {}): TokenDepth => ({
   rows: [okRow(100, 0.2, 0.3), okRow(1000, 1.5, 0.5), okRow(10000, 12.6, 4.1, 3), okRow(50000, 40, 9)],
   pool: { address: "P", dex: "pumpswap", model: "constant_product", fee: 0.003, fee_source: "estimated_third_party" },
   read: [
-    { kind: "fact", text: "Selling $10K at once would move the price about 12.6% in the largest PumpSwap pool.", refs: [] },
-    { kind: "analysis", text: "Jupiter's route across 3 pools does better, at 4.1%.", refs: [] },
+    { kind: "fact", text: "Selling $10K at once through the PumpSwap pool alone would cost about 12.6%, including its 0.30% fee.", refs: [] },
+    { kind: "analysis", text: "Jupiter's quote, which can route across venues, implies about 4.1%.", refs: [] },
   ],
   quoted_at: QUOTED,
   as_of: "2026-12-04T10:30:00Z",
@@ -35,15 +35,20 @@ describe("LiquidityDepthView", () => {
   it("shows the read, labels, quoted time, fee and the table", () => {
     render(<LiquidityDepthView data={base()} />);
     expect(screen.getByRole("heading", { name: "How deep is this market?" })).toBeInTheDocument();
-    expect(screen.getByText(/Selling \$10K at once would move the price about 12.6%/)).toBeInTheDocument();
+    expect(screen.getByText(/Selling \$10K at once through the PumpSwap pool alone would cost about 12.6%/)).toBeInTheDocument();
     expect(screen.getByText("Quoted at 10:30:09 UTC")).toBeInTheDocument();
     expect(screen.getByText(/Quote by Jupiter: an estimate, not a guaranteed fill/)).toBeInTheDocument();
     expect(screen.getByText(/Model: constant-product pool \(PumpSwap, fee 0\.30%, estimated\)/)).toBeInTheDocument();
-    const table = screen.getByRole("table", { name: /price impact of selling standard sizes/i });
+    const table = screen.getByRole("table", { name: /all-in cost of selling standard sizes/i });
     expect(within(table).getAllByRole("row")).toHaveLength(5);
     expect(within(table).getByText("3 hops")).toBeInTheDocument();
+    expect(within(table).getByRole("columnheader", { name: /Model: all-in cost, including fees/ })).toHaveTextContent(
+      "fee 0.30%, estimated",
+    );
+    expect(within(table).getByRole("columnheader", { name: /Jupiter quote: all-in cost, including fees/ })).toBeInTheDocument();
+    expect(within(table).getAllByText("+1.2 pts")).toHaveLength(4);
     expect(within(table).getByText("$10K")).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: /Price impact against sell size/ })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: /All-in cost against sell size/ })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Data provided by CoinGecko" })).toBeInTheDocument();
   });
 
@@ -56,8 +61,8 @@ describe("LiquidityDepthView", () => {
   it("shows unsupported_pool_model without any number for the model", () => {
     const rows = [100, 1000].map((s) => ({
       ...okRow(s, 1, 1),
-      amm: { status: "unsupported_pool_model" as const, output_usd: null, impact_pct: null },
-      difference_pct: null,
+      amm: { status: "unsupported_pool_model" as const, output_usd: null, cost_pct: null },
+      difference_pts: null,
     }));
     render(<LiquidityDepthView data={withRows(rows, { pool: { address: "P", dex: "orca", model: "unsupported" } })} />);
     expect(screen.getAllByText("Pool type not modelled")).toHaveLength(2);
@@ -67,8 +72,8 @@ describe("LiquidityDepthView", () => {
   it("shows no_reserves", () => {
     const rows = [100, 1000].map((s) => ({
       ...okRow(s, 1, 1),
-      amm: { status: "no_reserves" as const, output_usd: null, impact_pct: null },
-      difference_pct: null,
+      amm: { status: "no_reserves" as const, output_usd: null, cost_pct: null },
+      difference_pts: null,
     }));
     render(<LiquidityDepthView data={withRows(rows)} />);
     expect(screen.getAllByText("No reserve data")).toHaveLength(2);
@@ -77,8 +82,8 @@ describe("LiquidityDepthView", () => {
   it("shows no_route", () => {
     const rows = [100, 1000].map((s) => ({
       ...okRow(s, 1, 1),
-      route: { status: "no_route" as const, output_usd: null, impact_pct: null, hops: null, quoted_at: null },
-      difference_pct: null,
+      route: { status: "no_route" as const, output_usd: null, cost_pct: null, hops: null, quoted_at: null },
+      difference_pts: null,
     }));
     render(<LiquidityDepthView data={withRows(rows, { quoted_at: null })} />);
     expect(screen.getAllByText("No route found")).toHaveLength(2);
@@ -89,8 +94,8 @@ describe("LiquidityDepthView", () => {
   it("shows unavailable", () => {
     const rows = [100, 1000].map((s) => ({
       ...okRow(s, 1, 1),
-      route: { status: "unavailable" as const, output_usd: null, impact_pct: null, hops: null, quoted_at: null },
-      difference_pct: null,
+      route: { status: "unavailable" as const, output_usd: null, cost_pct: null, hops: null, quoted_at: null },
+      difference_pts: null,
     }));
     render(<LiquidityDepthView data={withRows(rows, { quoted_at: null })} />);
     expect(screen.getAllByText("Quote unavailable")).toHaveLength(2);
@@ -110,9 +115,9 @@ describe("LiquidityDepthView", () => {
   it("says so when neither method has a number", () => {
     const rows = [100, 1000].map((s) => ({
       ...okRow(s, 1, 1),
-      amm: { status: "unsupported_pool_model" as const, output_usd: null, impact_pct: null },
-      route: { status: "unavailable" as const, output_usd: null, impact_pct: null, hops: null, quoted_at: null },
-      difference_pct: null,
+      amm: { status: "unsupported_pool_model" as const, output_usd: null, cost_pct: null },
+      route: { status: "unavailable" as const, output_usd: null, cost_pct: null, hops: null, quoted_at: null },
+      difference_pts: null,
     }));
     render(<LiquidityDepthView data={withRows(rows, { read: [], pool: null, quoted_at: null })} />);
     expect(screen.getByText("No depth estimate is available for this token right now.")).toBeInTheDocument();

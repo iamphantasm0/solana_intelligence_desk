@@ -4,7 +4,7 @@ Jupiter's quote, for a few standard sell sizes.
 This is research on a market ("how deep is it?"), not a trading tool: Jupiter is asked for a
 price quote only, there is no wallet input and nothing here prepares a transaction. Every part
 degrades alone. A row's Jupiter failure leaves the other rows and the model untouched, and a
-status without a number never carries one (``output_usd`` and ``impact_pct`` stay None).
+status without a number never carries one (``output_usd`` and ``cost_pct`` stay None).
 """
 
 import asyncio
@@ -32,7 +32,7 @@ from app.domain.schemas import (
     to_float,
 )
 from app.insights.depth import HEADLINE_USD, depth_read
-from app.intelligence.depth import cp_sell_output, pool_fee, pool_model, price_impact
+from app.intelligence.depth import all_in_cost, cp_sell_output, pool_fee, pool_model
 from app.jupiter import USDC_MINT, JupiterClient
 from app.services.tokens import fetch_token_pools
 
@@ -105,11 +105,11 @@ def _amm_row(res: _Reserves | None, size_usd: float, price_usd: Decimal | None) 
         return _AMM_EMPTY
     amount_in = Decimal(str(size_usd)) / price_usd
     out = cp_sell_output(res.reserve_in, res.reserve_out, amount_in, res.fee)
-    impact = price_impact(res.reserve_in, res.reserve_out, amount_in, res.fee)
+    cost = all_in_cost(res.reserve_in, res.reserve_out, amount_in, res.fee)
     return AmmDepth(
         status="ok",
         output_usd=float(out * res.out_price_usd),
-        impact_pct=float(impact * 100),
+        cost_pct=float(cost * 100),
     )
 
 
@@ -126,14 +126,14 @@ def _route_from_quote(data: Any, quoted_at: datetime, stale: bool) -> RouteDepth
     if out_raw is None or out_raw <= 0:
         return RouteDepth(status="no_route")
     in_usd, out_usd = to_float(data.get("inUsdValue")), to_float(data.get("outUsdValue"))
-    impact = (
+    cost = (
         (in_usd - out_usd) / in_usd * 100 if in_usd and out_usd is not None and in_usd > 0 else None
     )
     plan = data.get("routePlan")
     return RouteDepth(
         status="stale" if stale else "ok",
         output_usd=float(out_raw / Decimal(10**USDC_DECIMALS)),
-        impact_pct=impact,
+        cost_pct=cost,
         hops=len(plan) if isinstance(plan, list) else None,
         quoted_at=quoted_at,
     )
@@ -169,11 +169,11 @@ async def _quote_row(
 
 
 def _difference(amm: AmmDepth, route: RouteDepth) -> float | None:
-    if amm.status != "ok" or route.status not in ("ok", "stale"):
+    """Route cost minus model cost, in percentage points (both are all-in costs on their own
+    basis, so no USD price conversion enters the comparison)."""
+    if amm.cost_pct is None or route.cost_pct is None or route.status not in ("ok", "stale"):
         return None
-    if not amm.output_usd or route.output_usd is None:
-        return None
-    return (route.output_usd - amm.output_usd) / amm.output_usd * 100
+    return route.cost_pct - amm.cost_pct
 
 
 async def get_token_depth(
@@ -258,7 +258,7 @@ async def get_token_depth(
     for size, (route, q_at, q_stale) in zip(sizes, quotes, strict=True):
         amm = _AMM_NONE if amm_unsupported else _amm_row(reserves, size, price_usd)
         rows.append(
-            DepthRow(size_usd=size, amm=amm, route=route, difference_pct=_difference(amm, route))
+            DepthRow(size_usd=size, amm=amm, route=route, difference_pts=_difference(amm, route))
         )
         if q_at is not None:
             quoted.append(q_at)

@@ -820,7 +820,7 @@ class AmmDepth(BaseModel):
 
     status: Literal["ok", "unsupported_pool_model", "no_reserves"]
     output_usd: float | None = None
-    impact_pct: float | None = None  # shortfall against the pre-trade spot price, fee excluded
+    cost_pct: float | None = None  # all-in shortfall vs the pool's spot price, pool fee included
 
 
 class RouteDepth(BaseModel):
@@ -829,7 +829,7 @@ class RouteDepth(BaseModel):
 
     status: Literal["ok", "no_route", "unavailable", "stale"]
     output_usd: float | None = None
-    impact_pct: float | None = None  # from the USD value in versus out, fees included
+    cost_pct: float | None = None  # all-in: 1 - USD value out / USD value in, fees included
     hops: int | None = None
     quoted_at: datetime | None = None
 
@@ -838,7 +838,7 @@ class DepthRow(BaseModel):
     size_usd: float
     amm: AmmDepth
     route: RouteDepth
-    difference_pct: float | None = None  # route output vs model output, percent; both present
+    difference_pts: float | None = None  # route cost_pct minus model cost_pct, percentage points
 
 
 class DepthPool(BaseModel):

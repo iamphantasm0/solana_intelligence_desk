@@ -50,10 +50,10 @@ test("depth section shows the model, the Jupiter route and the labels", async ({
   await expect(depth.getByText(/Quoted at \d\d:\d\d:\d\d UTC/)).toBeVisible();
   await expect(depth.getByText(/Quote by Jupiter: an estimate, not a guaranteed fill/)).toBeVisible();
   await expect(depth.getByText(/Model: constant-product pool \(Raydium, fee 0\.25%/)).toBeVisible();
-  const table = depth.getByRole("table", { name: /price impact of selling standard sizes/i });
+  const table = depth.getByRole("table", { name: /all-in cost of selling standard sizes/i });
   await expect(table.locator("tbody tr")).toHaveCount(4);
   await expect(table.getByText("2 hops").first()).toBeVisible();
-  await expect(depth.getByRole("img", { name: /Price impact against sell size/ })).toBeVisible();
+  await expect(depth.getByRole("img", { name: /All-in cost against sell size/ })).toBeVisible();
   // A custom size adds a row (debounced), within the 10..1,000,000 bounds.
   await depth.getByLabel(/Add a size to compare/).fill("2500");
   await expect(table.locator("tbody tr")).toHaveCount(5);

@@ -10,6 +10,7 @@ from app.insights.depth import depth_read
 from app.intelligence.depth import (
     DEFAULT_FEES,
     POOL_MODELS,
+    all_in_cost,
     cp_sell_output,
     pool_fee,
     pool_model,
@@ -95,35 +96,80 @@ def test_pool_models_and_fees() -> None:
     assert pool_fee("orca", None) is None
 
 
+def test_all_in_cost_hand_computed() -> None:
+    # Fee 0: cost = slippage = a / (R_in + a); 100,000 / 1,100,000 = 0.090909...
+    assert all_in_cost(RIN, ROUT, Decimal(100_000), Decimal(0)).quantize(
+        Decimal("0.000001")
+    ) == Decimal("0.090909")
+    # Fee 0.25%: out = 45351.2162 (hand: 500000*99750/1099750); spot value = 100000 * 0.5 =
+    # 50000; cost = 1 - 45351.2162/50000 = 0.0929757...
+    assert all_in_cost(RIN, ROUT, Decimal(100_000), FEE).quantize(Decimal("0.000001")) == Decimal(
+        "0.092976"
+    )
+    # Tiny sale: cost is about the fee itself (0.25%) plus negligible slippage.
+    assert all_in_cost(RIN, ROUT, Decimal(1), FEE).quantize(Decimal("0.0001")) == Decimal("0.0025")
+    # With a fee the all-in cost exceeds the fee-free slippage by about the fee.
+    a = Decimal(1000)
+    assert all_in_cost(RIN, ROUT, a, FEE) > price_impact(RIN, ROUT, a, FEE)
+    assert all_in_cost(RIN, ROUT, Decimal(0), FEE) == 0
+
+
 def _row(size: float, amm: float | None, route: float | None, hops: int = 3) -> DepthRow:
     return DepthRow(
         size_usd=size,
-        amm=AmmDepth(status="ok" if amm is not None else "unsupported_pool_model", impact_pct=amm),
+        amm=AmmDepth(status="ok" if amm is not None else "unsupported_pool_model", cost_pct=amm),
         route=RouteDepth(
-            status="ok" if route is not None else "no_route", impact_pct=route, hops=hops
+            status="ok" if route is not None else "no_route", cost_pct=route, hops=hops
         ),
     )
 
 
-POOL = DepthPool(address="a", dex="raydium", model="constant_product")
+POOL = DepthPool(
+    address="a",
+    dex="raydium",
+    model="constant_product",
+    fee=0.0025,
+    fee_source="documented_default",
+)
 
 
-def test_depth_read_wording() -> None:
+def test_depth_read_both_available() -> None:
     read = depth_read([_row(10_000, 12.6, 4.1)], POOL)
     assert [s.text for s in read] == [
-        "Selling $10K at once would move the price about 12.6% in the largest Raydium pool.",
-        "Jupiter's route across 3 pools does better, at 4.1%.",
+        "Selling $10K at once through the Raydium pool alone would cost about 12.6%, "
+        "including its 0.25% fee.",
+        "Jupiter's quote, which can route across venues, implies about 4.1%.",
     ]
     assert read[0].kind == "fact" and read[1].kind == "analysis"
+    # No verdict wording, whichever side is lower.
+    for amm, route in ((2.0, 4.1), (4.0, 4.1), (12.6, 4.1)):
+        text = " ".join(s.text for s in depth_read([_row(10_000, amm, route)], POOL))
+        assert not any(w in text for w in ("better", "worse", "same"))
 
 
-def test_depth_read_variants_and_gaps() -> None:
-    assert "does worse" in depth_read([_row(10_000, 2.0, 4.1)], POOL)[1].text
-    assert "about the same" in depth_read([_row(10_000, 4.0, 4.1)], POOL)[1].text
-    route_only = depth_read([_row(10_000, None, 4.1, hops=1)], None)
-    assert len(route_only) == 1 and "across 1 pool " in route_only[0].text
+def test_depth_read_only_one_side_and_gaps() -> None:
+    only_amm = depth_read([_row(10_000, 12.6, None)], POOL)
+    assert len(only_amm) == 1 and only_amm[0].text.startswith("Selling $10K at once through the")
+    only_route = depth_read([_row(10_000, None, 4.1, hops=3)], None)
+    assert [s.text for s in only_route] == [
+        "Jupiter's quote for selling $10K implies a cost of about 4.1% across 3 pools."
+    ]
+    assert only_route[0].kind == "fact"
     assert depth_read([_row(10_000, None, None)], None) == []
     assert depth_read([_row(1_000, 1.0, 1.0)], POOL) == []  # headline size absent
+
+
+def test_difference_pts_is_cost_versus_cost_in_points() -> None:
+    from app.services.depth import _difference
+
+    amm = AmmDepth(status="ok", output_usd=1.0, cost_pct=12.6)
+    ok = RouteDepth(status="ok", cost_pct=4.1, hops=1)
+    assert _difference(amm, ok) == pytest.approx(-8.5)
+    assert _difference(amm, ok.model_copy(update={"status": "stale"})) == pytest.approx(-8.5)
+    assert _difference(amm, RouteDepth(status="no_route")) is None
+    assert _difference(amm, RouteDepth(status="unavailable")) is None
+    assert _difference(AmmDepth(status="unsupported_pool_model"), ok) is None
+    assert _difference(AmmDepth(status="no_reserves"), ok) is None
 
 
 def test_depth_read_has_no_advice_words() -> None:

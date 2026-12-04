@@ -75,3 +75,15 @@ def price_impact(
         return ZERO
     out = cp_sell_output(reserve_in, reserve_out, amount_in, ZERO)
     return 1 - out / (amount_in * (reserve_out / reserve_in))
+
+
+def all_in_cost(
+    reserve_in: Decimal, reserve_out: Decimal, amount_in: Decimal, fee: Decimal
+) -> Decimal:
+    """The all-in shortfall (a fraction) of what a sale returns against the pre-trade spot
+    price ``reserve_out / reserve_in``: curve slippage AND the pool fee. Pure reserve math, so
+    no USD price enters it."""
+    if amount_in <= 0 or reserve_in <= 0 or reserve_out <= 0:
+        return ZERO
+    out = cp_sell_output(reserve_in, reserve_out, amount_in, fee)
+    return 1 - out / (amount_in * (reserve_out / reserve_in))

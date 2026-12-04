@@ -152,16 +152,19 @@ async def test_depth_shape_and_values(env: Env) -> None:
         }
         rows = body["rows"]
         assert [x["size_usd"] for x in rows] == [100, 1000, 10000, 50000]
-        impacts = [x["amm"]["impact_pct"] for x in rows]
+        impacts = [x["amm"]["cost_pct"] for x in rows]
         assert all(x["amm"]["status"] == "ok" for x in rows)
         assert impacts == sorted(impacts) and 0 < impacts[0] < impacts[-1] < 100
         for x in rows:
             assert x["route"]["status"] == "ok"
             assert x["route"]["hops"] == 1
             assert x["route"]["output_usd"] == pytest.approx(964.019293)
-            assert x["route"]["impact_pct"] == pytest.approx(0.4297, abs=1e-3)
+            assert x["route"]["cost_pct"] == pytest.approx(0.4297, abs=1e-3)
             assert x["route"]["quoted_at"] is not None
-            assert x["difference_pct"] is not None
+            assert x["difference_pts"] is not None
+            assert x["difference_pts"] == pytest.approx(
+                x["route"]["cost_pct"] - x["amm"]["cost_pct"]
+            )
         assert body["quoted_at"] is not None
         assert 1 <= len(body["read"]) <= 2
         assert advice_words(s["text"] for s in body["read"]) == []
@@ -217,11 +220,11 @@ async def test_depth_statuses_never_fabricate_numbers(env: Env) -> None:
         assert x["amm"] == {
             "status": "unsupported_pool_model",
             "output_usd": None,
-            "impact_pct": None,
+            "cost_pct": None,
         }
-        assert x["difference_pct"] is None
+        assert x["difference_pts"] is None
     assert by[1000]["route"]["status"] == "no_route"
-    for k in ("output_usd", "impact_pct", "hops", "quoted_at"):
+    for k in ("output_usd", "cost_pct", "hops", "quoted_at"):
         assert by[1000]["route"][k] is None
     for size in (100, 10000, 50000):
         assert by[size]["route"]["status"] == "ok"
@@ -240,11 +243,11 @@ async def test_depth_without_jupiter_key_makes_no_call(env_nokey: Env) -> None:
         assert x["route"] == {
             "status": "unavailable",
             "output_usd": None,
-            "impact_pct": None,
+            "cost_pct": None,
             "hops": None,
             "quoted_at": None,
         }
-        assert x["amm"]["status"] == "ok" and x["difference_pct"] is None
+        assert x["amm"]["status"] == "ok" and x["difference_pts"] is None
     assert r2.json()["quoted_at"] is None
 
 
@@ -258,7 +261,7 @@ async def test_depth_pool_without_reserves_and_jupiter_outage(env: Env) -> None:
         r = await env.http.get(f"/api/v1/tokens/{WARREN}/depth")
     assert r.status_code == 200
     for x in r.json()["rows"]:
-        assert x["amm"] == {"status": "no_reserves", "output_usd": None, "impact_pct": None}
+        assert x["amm"] == {"status": "no_reserves", "output_usd": None, "cost_pct": None}
         assert x["route"]["status"] == "unavailable" and x["route"]["output_usd"] is None
 
 

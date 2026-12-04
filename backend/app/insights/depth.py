@@ -1,8 +1,8 @@
 """Market-depth sentences: how far a sale of a standard size would move the price. Pure.
 
 They describe a market ("selling $10K at once would move the price about 12.6%"), never a
-person's position, and offer no view on whether to trade. Numbers come from a constant-product
-model of the largest supported pool and from Jupiter's quote.
+person's position, and offer no view on whether to trade. Both costs are all-in (fees
+included) on their own basis; the sentences state them and draw no verdict between them.
 """
 
 from app.domain.schemas import DepthPool, DepthRow, Statement
@@ -10,8 +10,6 @@ from app.insights import rules as r
 from app.reports.narrative import fmt_pct
 
 HEADLINE_USD = 10_000.0  # the size the sentences talk about unless the reader picked another
-ROUTE_BETTER_PTS = 0.5  # the route's impact is at least this many points below the model's
-ROUTE_WORSE_PTS = 0.5  # ... or this many above; between the two, "about the same"
 
 
 def fmt_size(usd: float) -> str:
@@ -33,39 +31,31 @@ def _pct(v: float) -> str:
 def depth_read(
     rows: list[DepthRow], pool: DepthPool | None, headline_usd: float = HEADLINE_USD
 ) -> list[Statement]:
-    """Up to two sentences about the headline size; empty when neither method has a number."""
+    """Up to two sentences about the headline size: each method's all-in cost. Empty when
+    neither has a number."""
     row = next((x for x in rows if x.size_usd == headline_usd), None)
     if row is None:
         return []
     size = fmt_size(row.size_usd)
-    amm = row.amm.impact_pct if row.amm.status == "ok" else None
-    route = row.route.impact_pct if row.route.status in ("ok", "stale") else None
-    hops = row.route.hops or 0
-    via = f"across {hops} {r.plural(hops, 'pool', 'pools')}" if hops else ""
+    amm = row.amm.cost_pct if row.amm.status == "ok" else None
+    route = row.route.cost_pct if row.route.status in ("ok", "stale") else None
     out: list[Statement] = []
     if amm is not None:
         dex = (r.dex_name(pool.dex) if pool else None) or "constant-product"
+        fee = f", including its {pool.fee * 100:.2f}% fee" if pool and pool.fee is not None else ""
         out.append(
             Statement(
                 kind="fact",
-                text=f"Selling {size} at once would move the price about {_pct(amm)} in the "
-                f"largest {dex} pool.",
+                text=f"Selling {size} at once through the {dex} pool alone would cost about "
+                f"{_pct(amm)}{fee}.",
             )
         )
     if route is not None:
-        if amm is None:
-            text = (
-                f"Jupiter's route {via} would return about {_pct(route)} less than the "
-                f"market value of {size}."
-            )
-            out.append(Statement(kind="fact", text=" ".join(text.split())))
+        hops = row.route.hops or 0
+        via = f" across {hops} {r.plural(hops, 'pool', 'pools')}" if hops > 1 else ""
+        if amm is not None:
+            text = f"Jupiter's quote, which can route across venues, implies about {_pct(route)}."
         else:
-            if route < amm - ROUTE_BETTER_PTS:
-                verdict = "does better, at"
-            elif route > amm + ROUTE_WORSE_PTS:
-                verdict = "does worse, at"
-            else:
-                verdict = "comes out about the same, at"
-            text = f"Jupiter's route {via} {verdict} {_pct(route)}."
-            out.append(Statement(kind="analysis", text=" ".join(text.split())))
+            text = f"Jupiter's quote for selling {size} implies a cost of about {_pct(route)}{via}."
+        out.append(Statement(kind="analysis" if amm is not None else "fact", text=text))
     return out

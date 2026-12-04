@@ -53,7 +53,7 @@ function ammCell(row: DepthRow) {
   if (amm.status === "ok") {
     return (
       <span>
-        {formatPct(amm.impact_pct, { digits: 1 })} <span className="text-muted">({formatUsd(amm.output_usd)})</span>
+        {formatPct(amm.cost_pct, { digits: 1 })} <span className="text-muted">({formatUsd(amm.output_usd)})</span>
       </span>
     );
   }
@@ -66,7 +66,7 @@ function routeCell(row: DepthRow) {
   if (route.status === "ok" || route.status === "stale") {
     return (
       <span>
-        {formatPct(route.impact_pct, { digits: 1 })} <span className="text-muted">({formatUsd(route.output_usd)})</span>
+        {formatPct(route.cost_pct, { digits: 1 })} <span className="text-muted">({formatUsd(route.output_usd)})</span>
         {route.status === "stale" && (
           <span className="ml-1.5 rounded-md border border-line bg-raised px-1.5 text-[11.5px] font-semibold">
             Stale, quoted {formatQuotedAt(route.quoted_at)}
@@ -85,31 +85,41 @@ function hopsCell(row: DepthRow) {
   return `${route.hops} ${route.hops === 1 ? "hop" : "hops"}`;
 }
 
-const columns: Column<DepthRow>[] = [
+function feeNote(pool: DepthPool | null | undefined): string | null {
+  if (!pool || pool.model !== "constant_product" || pool.fee == null || !pool.fee_source) return null;
+  return `fee ${formatPct(pool.fee * 100, { digits: 2 })}, ${FEE_SOURCE[pool.fee_source]}`;
+}
+
+const makeColumns = (pool: DepthPool | null | undefined): Column<DepthRow>[] => [
   { key: "size", header: "Sell size", numeric: true, cell: (r) => sizeLabel(r.size_usd) },
-  { key: "amm", header: "Model: price impact (output)", numeric: true, cell: ammCell },
-  { key: "route", header: "Jupiter quote: price impact (output)", numeric: true, cell: routeCell },
+  { key: "amm", header: (
+      <>
+        Model: all-in cost, including fees (output)
+        {feeNote(pool) && <span className="block text-[11.5px] font-normal text-muted">{feeNote(pool)}</span>}
+      </>
+    ), numeric: true, cell: ammCell },
+  { key: "route", header: "Jupiter quote: all-in cost, including fees (output)", numeric: true, cell: routeCell },
   { key: "hops", header: "Route", numeric: true, cell: hopsCell },
   {
     key: "diff",
-    header: "Quote vs model output",
+    header: "Quote minus model (points)",
     numeric: true,
     cell: (r) =>
-      r.difference_pct == null ? DASH : `${formatPct(r.difference_pct, { sign: true, digits: 1 })}`,
+      r.difference_pts == null ? DASH : `${r.difference_pts > 0 ? "+" : r.difference_pts < 0 ? "-" : ""}${Math.abs(r.difference_pts).toFixed(1)} pts`,
   },
 ];
 
 type Pt = { x: number; y: number };
 
-/** Impact (%) against sell size (log scale), one line per method that has numbers. */
-function ImpactChart({ rows }: { rows: DepthRow[] }) {
+/** All-in cost (%) against sell size (log scale), one line per method that has numbers. */
+function CostChart({ rows }: { rows: DepthRow[] }) {
   const amm: Pt[] = [];
   const route: Pt[] = [];
   for (const r of rows) {
     const x = Math.log10(r.size_usd);
-    if (r.amm.status === "ok" && r.amm.impact_pct != null) amm.push({ x, y: Math.max(0, r.amm.impact_pct) });
-    if ((r.route.status === "ok" || r.route.status === "stale") && r.route.impact_pct != null)
-      route.push({ x, y: Math.max(0, r.route.impact_pct) });
+    if (r.amm.status === "ok" && r.amm.cost_pct != null) amm.push({ x, y: Math.max(0, r.amm.cost_pct) });
+    if ((r.route.status === "ok" || r.route.status === "stale") && r.route.cost_pct != null)
+      route.push({ x, y: Math.max(0, r.route.cost_pct) });
   }
   const all = [...amm, ...route];
   if (all.length < 2 || (amm.length < 2 && route.length < 2)) return null;
@@ -139,7 +149,7 @@ function ImpactChart({ rows }: { rows: DepthRow[] }) {
         width="100%"
         height={h}
         role="img"
-        aria-label={`Price impact against sell size, up to ${formatPct(yMax, { digits: 1 })}`}
+        aria-label={`All-in cost against sell size, up to ${formatPct(yMax, { digits: 1 })}`}
         preserveAspectRatio="none"
         className="block max-w-xl"
       >
@@ -156,7 +166,7 @@ function ImpactChart({ rows }: { rows: DepthRow[] }) {
           <LegendKey tone="series" />
           Jupiter quote
         </span>
-        <span>Price impact against sell size ({sizeLabel(rows[0].size_usd)} to {sizeLabel(rows[rows.length - 1].size_usd)}, log scale)</span>
+        <span>All-in cost against sell size ({sizeLabel(rows[0].size_usd)} to {sizeLabel(rows[rows.length - 1].size_usd)}, log scale)</span>
       </figcaption>
     </figure>
   );
@@ -224,11 +234,11 @@ export function LiquidityDepthView({
           Jupiter is slow to respond, so rows marked Stale show an earlier quote.
         </p>
       )}
-      <ImpactChart rows={rows} />
+      <CostChart rows={rows} />
       <DataTable
         className="mt-3"
-        caption="Estimated price impact of selling standard sizes at once"
-        columns={columns}
+        caption="Estimated all-in cost of selling standard sizes at once"
+        columns={makeColumns(pool)}
         rows={rows}
         rowKey={(r) => String(r.size_usd)}
       />
@@ -238,8 +248,8 @@ export function LiquidityDepthView({
           {" · "}Quote by Jupiter: an estimate, not a guaranteed fill
         </p>
         <p>
-          {modelLabel(pool)}. Price impact is the shortfall against the price before the sale
-          {pool?.model === "constant_product" ? "; the model's fee is shown separately." : "."}
+          {modelLabel(pool)}. All-in cost is the shortfall against the price before the sale, fees included
+          .
         </p>
       </div>
       {customInput && <div className="mt-4">{customInput}</div>}

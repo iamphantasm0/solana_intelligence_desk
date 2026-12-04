@@ -431,8 +431,8 @@ export interface components {
          * @description The constant-product estimate for one sell size. Numbers exist only when status is ok.
          */
         AmmDepth: {
-            /** Impact Pct */
-            impact_pct?: number | null;
+            /** Cost Pct */
+            cost_pct?: number | null;
             /** Output Usd */
             output_usd?: number | null;
             /**
@@ -562,8 +562,8 @@ export interface components {
         /** DepthRow */
         DepthRow: {
             amm: components["schemas"]["AmmDepth"];
-            /** Difference Pct */
-            difference_pct?: number | null;
+            /** Difference Pts */
+            difference_pts?: number | null;
             route: components["schemas"]["RouteDepth"];
             /** Size Usd */
             size_usd: number;
@@ -1097,10 +1097,10 @@ export interface components {
          *     an older quote, dated by ``quoted_at``.
          */
         RouteDepth: {
+            /** Cost Pct */
+            cost_pct?: number | null;
             /** Hops */
             hops?: number | null;
-            /** Impact Pct */
-            impact_pct?: number | null;
             /** Output Usd */
             output_usd?: number | null;
             /** Quoted At */
