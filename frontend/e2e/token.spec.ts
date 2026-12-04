@@ -42,3 +42,20 @@ test("onchain-only token renders with notice", async ({ page }) => {
   await expect(page.getByText("Not enough history yet (needs 3+ days)")).toBeVisible();
   await expect(page.locator('a[href="/methodology#volume_vs_median"]')).toBeVisible();
 });
+
+test("depth section shows the model, the Jupiter route and the labels", async ({ page }) => {
+  await page.goto(`/token/${WARREN}`);
+  const depth = page.getByRole("region", { name: "How deep is this market?" });
+  await expect(depth).toBeVisible();
+  await expect(depth.getByText(/Quoted at \d\d:\d\d:\d\d UTC/)).toBeVisible();
+  await expect(depth.getByText(/Quote by Jupiter: an estimate, not a guaranteed fill/)).toBeVisible();
+  await expect(depth.getByText(/Model: constant-product pool \(Raydium, fee 0\.25%/)).toBeVisible();
+  const table = depth.getByRole("table", { name: /price impact of selling standard sizes/i });
+  await expect(table.locator("tbody tr")).toHaveCount(4);
+  await expect(table.getByText("2 hops").first()).toBeVisible();
+  await expect(depth.getByRole("img", { name: /Price impact against sell size/ })).toBeVisible();
+  // A custom size adds a row (debounced), within the 10..1,000,000 bounds.
+  await depth.getByLabel(/Add a size to compare/).fill("2500");
+  await expect(table.locator("tbody tr")).toHaveCount(5);
+  await expect(table.getByText("$2.5K")).toBeVisible();
+});

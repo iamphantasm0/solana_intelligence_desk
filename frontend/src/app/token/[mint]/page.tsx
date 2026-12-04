@@ -7,6 +7,7 @@ import { Panel, PanelSkeleton } from "@/components/overview/Panel";
 import { SectionBoundary } from "@/components/overview/SectionBoundary";
 import { Description } from "@/components/token/Description";
 import { IndicatorsPanel } from "@/components/token/IndicatorsPanel";
+import { LiquidityDepth } from "@/components/token/LiquidityDepth";
 import { LiquiditySummary } from "@/components/token/LiquiditySummary";
 import { PoolsTable } from "@/components/token/PoolsTable";
 import { PriceChart } from "@/components/token/PriceChart";
@@ -91,6 +92,13 @@ export default async function TokenPage({ params }: PageProps<"/token/[mint]">) 
         <SectionBoundary title="Pools by liquidity">
           <Suspense fallback={<PanelSkeleton title="Pools by liquidity" rows={4} />}>
             <PoolsSection mint={mint} promise={poolsPromise} />
+          </Suspense>
+        </SectionBoundary>
+      </div>
+      <div className="mt-3">
+        <SectionBoundary title="How deep is this market?">
+          <Suspense fallback={<PanelSkeleton title="How deep is this market?" rows={4} />}>
+            <LiquidityDepth mint={mint} />
           </Suspense>
         </SectionBoundary>
       </div>

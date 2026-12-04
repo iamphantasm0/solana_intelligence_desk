@@ -9,6 +9,9 @@
 x-stub-env: &stub-env
   CG_BASE_URL: http://stub:9010/api/v3
   COINGECKO_API_KEY: e2e-dummy
+  # Jupiter quotes come from the same stub; the key is a dummy (never a real one here).
+  JUPITER_BASE_URL: http://stub:9010
+  JUPITER_API_KEY: e2e-dummy-jupiter
   PUBLIC_BASE_URL: http://localhost:8090
   PUBLIC_DOMAIN: localhost:8090
 

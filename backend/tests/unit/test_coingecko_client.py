@@ -332,7 +332,8 @@ async def test_policies_cover_every_client_method(env: Env, mock: respx.MockRout
             keys = [k.decode() async for k in env.redis.scan_iter("cg:*")]
             assert any(k.startswith(f"cg:{policy}:") for k in keys), (method, policy, keys)
             used.add(policy)
-    assert used == set(POLICIES)
+    # jupiter_quote belongs to JupiterClient (tests/unit/test_jupiter_client.py).
+    assert used == set(POLICIES) - {"jupiter_quote"}
     await env.redis.flushall()
     await env.client.ping()
     keys = [k.decode() async for k in env.redis.scan_iter("cg:*")]
