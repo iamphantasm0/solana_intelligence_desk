@@ -9,7 +9,7 @@ import { shortAddress } from "@/lib/format";
  */
 export function CoTraders({ rows, unavailable = false }: { rows: CoTraderRow[]; unavailable?: boolean }) {
   return (
-    <Card title="Seen trading alongside" source="Computed from stored trades">
+    <Card title="Seen trading alongside" source="Computed from CoinGecko trades SID has stored">
       <p className="mb-3 text-[13px] text-muted">
         Co-timing is not common ownership: these wallets traded the same tokens at about the same time, and that is all
         this shows. Based on trades SID has seen; ±10 min, 3+ tokens, last 30 days.

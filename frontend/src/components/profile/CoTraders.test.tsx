@@ -22,6 +22,7 @@ describe("CoTraders", () => {
   it("shows the title, caveat and coverage note with each row's links", () => {
     render(<CoTraders rows={[row]} />);
     expect(screen.getByRole("heading", { name: "Seen trading alongside" })).toBeInTheDocument();
+    expect(screen.getByText("Computed from CoinGecko trades SID has stored")).toBeInTheDocument();
     expect(screen.getByText(/co-timing is not common ownership/i)).toBeInTheDocument();
     expect(screen.getByText(/based on trades SID has seen; ±10 min, 3\+ tokens/i)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "9WzD…AWWM" })).toHaveAttribute("href", `/wallet/${ADDR}`);
