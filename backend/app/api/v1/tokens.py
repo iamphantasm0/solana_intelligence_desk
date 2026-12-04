@@ -103,7 +103,7 @@ async def token_depth(
     jupiter: Annotated[JupiterClient, Depends(get_jupiter)],
     usd: Annotated[int | None, Query(ge=MIN_CUSTOM_USD, le=MAX_CUSTOM_USD)] = None,
 ) -> TokenDepth:
-    """Market depth: estimated price impact of selling standard USD sizes at once (a constant-
+    """Market depth: the all-in cost of selling standard USD sizes at once (a constant-
     product model of the largest supported pool, and Jupiter's quote). Research only."""
     with exempt_upstream_misses(await is_tracked(session, mint)):
         return await get_token_depth(session, client, jupiter, mint, usd)

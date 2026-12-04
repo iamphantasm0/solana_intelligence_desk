@@ -6111,7 +6111,7 @@
     },
     "/api/v1/tokens/{mint}/depth": {
       "get": {
-        "description": "Market depth: estimated price impact of selling standard USD sizes at once (a constant-\nproduct model of the largest supported pool, and Jupiter's quote). Research only.",
+        "description": "Market depth: the all-in cost of selling standard USD sizes at once (a constant-\nproduct model of the largest supported pool, and Jupiter's quote). Research only.",
         "operationId": "token_depth_api_v1_tokens__mint__depth_get",
         "parameters": [
           {

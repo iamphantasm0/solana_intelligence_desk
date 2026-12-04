@@ -298,7 +298,7 @@ export interface paths {
         };
         /**
          * Token Depth
-         * @description Market depth: estimated price impact of selling standard USD sizes at once (a constant-
+         * @description Market depth: the all-in cost of selling standard USD sizes at once (a constant-
          *     product model of the largest supported pool, and Jupiter's quote). Research only.
          */
         get: operations["token_depth_api_v1_tokens__mint__depth_get"];
