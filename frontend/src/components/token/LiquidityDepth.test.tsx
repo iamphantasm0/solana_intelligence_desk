@@ -20,8 +20,8 @@ const base = (over: Partial<TokenDepth> = {}): TokenDepth => ({
   rows: [okRow(100, 0.2, 0.3), okRow(1000, 1.5, 0.5), okRow(10000, 12.6, 4.1, 3), okRow(50000, 40, 9)],
   pool: { address: "P", dex: "pumpswap", model: "constant_product", fee: 0.003, fee_source: "estimated_third_party" },
   read: [
-    { kind: "fact", text: "Selling $10K at once through the PumpSwap pool alone would cost about 12.6%, including its 0.30% fee.", refs: [] },
-    { kind: "analysis", text: "Jupiter's quote, which can route across venues, implies about 4.1%.", refs: [] },
+    { kind: "fact", text: "Selling $10K at once through the PumpSwap pool alone would cost about 12.6%, including its 0.30% fee.", refs: [], evidence: [] },
+    { kind: "analysis", text: "Jupiter's quote, which can route across venues, implies about 4.1%.", refs: [], evidence: [] },
   ],
   quoted_at: QUOTED,
   as_of: "2026-12-04T10:30:00Z",

@@ -55,6 +55,7 @@ export type Section<T> = {
 };
 
 export type LiquiditySummary = S["LiquiditySummary"];
+export type EvidenceItem = S["EvidenceItem"];
 export type ReportPayload = S["ReportPayload"];
 export type ReportSection = S["ReportSection"];
 export type ReportTable = S["ReportTable"];

@@ -33,3 +33,27 @@ test("unknown report slug is a 404 page", async ({ page }) => {
   const res = await page.goto("/reports/unknown-20261201-aaaaaa");
   expect(res?.status()).toBe(404);
 });
+
+test("a generated report lists its evidence: trades with Solscan links, and a per-statement toggle", async ({ page }) => {
+  await page.goto(`/token/${JUP}`);
+  await page.getByRole("button", { name: "Generate report" }).click();
+  await page.waitForURL(/\/reports\/[a-z0-9-]+-\d{8}-[a-z0-9]{6}$/, { timeout: 30_000 });
+
+  const evidence = page.locator('[data-section="evidence"]');
+  await expect(evidence.getByRole("heading", { name: "Evidence", level: 2 })).toBeVisible();
+  const trade = evidence.locator('[data-evidence-group="trade"] a').first();
+  await expect(trade).toHaveAttribute("href", /^https:\/\/solscan\.io\/tx\/.+/);
+  await expect(evidence.locator('[data-evidence-group="source"]')).toBeVisible();
+
+  const toggle = page.locator("details.evidence-toggle summary", { hasText: /^Evidence \(\d+\)$/ }).first();
+  await toggle.click();
+  await expect(toggle.locator("xpath=..").locator("a").first()).toBeVisible();
+});
+
+test("a stored v2 report still opens", async ({ page }) => {
+  const res = await page.goto("/reports/legacy-20261201-aaaaab");
+  expect(res?.status()).toBe(200);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Legacy Token");
+  await expect(page.getByText("Legacy summary sentence.")).toBeVisible();
+  await expect(page.locator('[data-section="evidence"]')).toHaveCount(0);
+});

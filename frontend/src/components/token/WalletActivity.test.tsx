@@ -42,7 +42,7 @@ const base = (over: Partial<TokenWallets> = {}): TokenWallets => ({
     },
   ],
   holders: { top10_pct: 48.3, top40_pct: 70, holders: [] },
-  read: [{ kind: "analysis", text: "Five wallets made 62% of the buying in the latest 300 trades (about 9 minutes).", refs: [] }],
+  read: [{ kind: "analysis", text: "Five wallets made 62% of the buying in the latest 300 trades (about 9 minutes).", refs: [], evidence: [] }],
   unavailable: {},
   as_of: "2026-12-04T10:30:00Z",
   stale: false,

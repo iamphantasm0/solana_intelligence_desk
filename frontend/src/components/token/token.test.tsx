@@ -111,8 +111,8 @@ describe("TheRead", () => {
     render(
       <TheRead
         statements={[
-          { kind: "fact", text: "JUP is down 3.9% today.", refs: [] },
-          { kind: "analysis", text: "Trading volume is 0.9× its median day: about normal.", refs: [] },
+          { kind: "fact", text: "JUP is down 3.9% today.", refs: [], evidence: [] },
+          { kind: "analysis", text: "Trading volume is 0.9× its median day: about normal.", refs: [], evidence: [] },
         ]}
         asOf="2026-12-03T08:00:00Z"
       />,

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { CoinGeckoAttribution } from "@/components/attribution/CoinGeckoAttribution";
 import { Unavailable } from "@/components/data/Unavailable";
 import { TokenIcon } from "@/components/data/TokenIcon";
+import { EvidenceList } from "@/components/reports/EvidenceList";
 import { ReportSection } from "@/components/reports/ReportSection";
 import { ShareBar } from "@/components/reports/ShareBar";
 import { apiServer } from "@/lib/api/server";
@@ -15,6 +16,8 @@ const COMPONENT_LABELS: Record<string, string> = {
   token_detail: "Token details and market data",
   price_chart_30d: "30-day price chart",
   pools: "Liquidity pools",
+  wallets: "Wallet activity",
+  depth: "Market depth",
 };
 
 const fetchReport = (slug: string) =>
@@ -52,6 +55,7 @@ export default async function ReportPage({ params }: PageProps<"/reports/[slug]"
 
   const p = res.data.payload;
   const s = p.subject;
+  const evidence = new Map((p.evidence ?? []).map((e) => [e.id, e]));
   return (
     <article className="mx-auto max-w-3xl space-y-12 pt-8 sm:pt-11">
       <header className="space-y-5">
@@ -88,9 +92,22 @@ export default async function ReportPage({ params }: PageProps<"/reports/[slug]"
         <ShareBar path={`/reports/${slug}`} title={p.title} />
       </header>
 
-      {p.sections.map((sec) => (
-        <ReportSection key={sec.id} section={sec} />
-      ))}
+      {p.sections.map((sec) =>
+        sec.id === "evidence" ? (
+          <section key={sec.id} aria-labelledby="sec-evidence" data-section="evidence" className="report-section space-y-4">
+            <h2 id="sec-evidence" className="font-serif text-[28px] leading-[1.12] sm:text-[32px]">
+              {sec.heading}
+            </h2>
+            <p className="text-[13px] text-muted">
+              What the statements above rest on. Trades, wallets and pools link to Solscan; each item names its source
+              and when it was observed.
+            </p>
+            <EvidenceList evidence={p.evidence ?? []} />
+          </section>
+        ) : (
+          <ReportSection key={sec.id} section={sec} evidence={evidence} />
+        ),
+      )}
 
       <section aria-labelledby="sources-h" className="report-section space-y-3 border-t border-line pt-8">
         <h2 id="sources-h" className="font-serif text-[28px] leading-[1.12] sm:text-[32px]">
