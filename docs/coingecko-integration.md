@@ -1,4 +1,86 @@
-# CoinGecko integration: measured findings (Task 0.1 spike)
+# CoinGecko integration
+
+SID reads market and on-chain data from the CoinGecko Pro API (Analyst plan) and nothing else for
+market data. All calls are made server-side by `CoinGeckoClient` (`backend/app/coingecko/client.py`)
+through `cached_fetch` and `BudgetGuard`. The key never reaches the browser. Base URL
+`https://pro-api.coingecko.com/api/v3`, header `x-cg-pro-api-key`.
+
+## Endpoint map
+
+Cache columns come from `backend/app/coingecko/policies.py`: **fresh** is how long a cached value is
+served without a new call; **max stale** is how long the last value may still be served, flagged
+`stale`, when CoinGecko or a quota refuses. **Budget class**: *scheduled* calls come from the worker
+and spend the scheduled monthly budget (`CG_SCHEDULED_MONTHLY_CAP`); *interactive* calls come from a
+page request and spend the interactive budget (hourly cap `CG_INTERACTIVE_HOURLY_CAP`, plus the monthly
+share left over after the scheduled cap). The class is set by the caller, so an endpoint listed as
+"both" is used by the worker and by pages.
+
+Market and registry
+
+| Endpoint | Policy | Why SID calls it | Fresh | Max stale | Budget class |
+|---|---|---|---|---|---|
+| `/coins/list?include_platform=true` | `coins_list` | Registry: maps Solana mints to CoinGecko ids | 24 h | 7 d | scheduled |
+| `/coins/markets?category=solana-ecosystem` | `coins_markets_category` | Core set market rows (price, volume, 24h and 7d change) | 5 min | 30 min | scheduled |
+| `/coins/markets?category=<stablecoin categories>` | `coins_markets_category_members` | Which coins belong to a stablecoin category (read once a day) | 24 h | 48 h | scheduled |
+| `/coins/markets?ids=` (up to 50) | `coins_markets_ids` | Watch set rows; a token's market row; watchlist page | 30 min | 90 min | both |
+| `/coins/{id}` (trimmed params) | `coin_detail` | Token page detail: description, links, market data | 5 min | 24 h | interactive |
+| `/coins/{id}/market_chart` (1 day) | `market_chart_1d` | Token page chart, 1 day | 5 min | 30 min | interactive |
+| `/coins/{id}/market_chart` (7, 30, 90, 365 days) | `market_chart_long` | Token page chart, longer ranges | 30 min | 6 h | interactive |
+| `/coins/{id}/market_chart?days=8&interval=daily` | `market_chart_daily_baseline` | 7-day volume baseline for listed tokens | 24 h | 48 h | scheduled (interactive on first view of an unbaselined token) |
+| `/search` | `search` | Search by name or symbol, only when local results are thin | 5 min | 1 h | interactive |
+
+On-chain tokens and pools (network `solana`)
+
+| Endpoint | Policy | Why SID calls it | Fresh | Max stale | Budget class |
+|---|---|---|---|---|---|
+| `/onchain/networks/solana/tokens/multi/{addresses}?include=top_pools` (up to 50) | `onchain_tokens_multi` | Core set liquidity and top pool | 10 min | 30 min | scheduled |
+| same, for the watch set | `onchain_tokens_multi_watch` | Watch set liquidity and top pool | 30 min | 90 min | both |
+| `/onchain/networks/solana/tokens/{mint}` | `onchain_token` | One token's on-chain price, liquidity and volume | 60 s | 2 h | both |
+| `/onchain/networks/solana/tokens/{mint}/info` | `onchain_token_info` | Token metadata, holders count, socials | 1 h | 7 d | interactive |
+| `/onchain/networks/solana/tokens/{mint}/pools` | `onchain_token_pools` | Pools table, depth model input | 60 s | 2 h | both |
+| `/onchain/networks/solana/pools/{address}` | `onchain_pool` | Pool page | 60 s | 2 h | interactive |
+| `/onchain/networks/solana/pools/{address}?include_composition=true` | `onchain_pool_composition` | Reserve balances for the constant-product depth model | 2 min | 10 min | interactive |
+| `/onchain/networks/solana/pools/{address}/ohlcv/hour` | `pool_ohlcv_hour` | Short-range pool chart | 5 min | 1 h | interactive |
+| `/onchain/networks/solana/pools/{address}/ohlcv/day` | `pool_ohlcv_day` | Long-range pool chart; baseline for unlisted tokens | 24 h | 48 h | both |
+| `/onchain/networks/solana/trending_pools` | `trending_pools` | Trending pools on the overview | 2 min | 15 min | interactive |
+| `/onchain/search/pools?network=solana` | `onchain_search_pools` | Pool search | 5 min | 1 h | interactive |
+
+Wallet intelligence
+
+| Endpoint | Policy | Why SID calls it | Fresh | Max stale | Budget class |
+|---|---|---|---|---|---|
+| `/onchain/networks/solana/tokens/{mint}/trades` | `onchain_token_trades` | Largest recent trades, used as report evidence; seeds wallet trades | 30 s | 5 min | interactive |
+| `/onchain/networks/solana/tokens/{mint}/top_traders` | `token_top_traders` | "Who is trading this?": top traders | 30 min | 2 h | interactive |
+| `/onchain/networks/solana/tokens/{mint}/top_holders` | `token_top_holders` | "Who is trading this?": top holders | 30 min | 2 h | interactive |
+| `/onchain/networks/solana/wallets/{address}/trades` | `wallet_trades` | Wallet profile activity, behaviour tags, co-trading | 5 min | 30 min | interactive |
+| `/onchain/wallets/{address}/pnl?networks=solana` | `wallet_pnl` | PnL figures on the wallet profile (never an input to tags) | 1 h | 6 h | interactive |
+
+Health: `/ping` is an uncached liveness probe, interactive.
+
+Wallet endpoints are interactive on purpose. A scheduled ingest would not fit the monthly cap
+(see `docs/capability-matrix.md`). `/coins/markets` rows and token multi calls are the bulk of scheduled
+use: about 786 to 1,096 scheduled calls a day, so `CG_SCHEDULED_MONTHLY_CAP=60000` is recommended on
+the VPS (the default is 30000). The figure is an estimate from the code, not a production measurement.
+
+Jupiter quotes are not a CoinGecko call. They use the `jupiter_quote` policy (60 s fresh, 10 min max
+stale) and their own rate limiter, and spend none of the CoinGecko budget.
+
+## Limits and budget
+
+- A shared limiter keeps live calls under `CG_RATE_LIMIT_PER_MIN` (400; the plan allows 500).
+- `BudgetGuard` counts every live call per month. Scheduled calls are refused at the scheduled cap.
+  Interactive calls are refused once the interactive monthly share or the hourly cap is reached.
+- Measured limits (the 51-address 400, the 429 body, fixed minute window) and the budget table are in
+  [docs/capability-matrix.md](capability-matrix.md) and in the spike findings below.
+
+## Attribution
+
+Every page that shows CoinGecko data carries "Data provided by CoinGecko", linked to
+`https://www.coingecko.com`, with the official logo (`frontend/public/brand/coingecko-logo.svg`).
+On-chain pool pages also link GeckoTerminal. The component is
+`frontend/src/components/attribution/CoinGeckoAttribution.tsx`.
+
+# Measured findings (Task 0.1 spike)
 
 Measured on 2026-12-02 ~18:07 UTC with the Analyst Pro key, base URL `https://pro-api.coingecko.com/api/v3`, header `x-cg-pro-api-key`. All endpoints in the plan's map returned 200; none is plan-gated. Fixtures: `backend/tests/fixtures/coingecko/*.json` (lists trimmed to 5; regenerate with `uv run backend/scripts/capture_fixtures.py`, rate-limit test with `... burst`). Total spike usage: about 600 calls (43 capture + 13 probe + 4 header probe + 516 burst).
 
