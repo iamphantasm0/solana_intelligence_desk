@@ -9,6 +9,7 @@
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "gen:api": "openapi-typescript src/lib/api/openapi.json -o src/lib/api/schema.d.ts",
+    "siws:vectors": "tsx scripts/gen-siws-vectors.ts",
     "test": "vitest run",
     "e2e": "bash ../scripts/e2e.sh"
   },
@@ -21,7 +22,10 @@
     "server-only": "^0.0.1"
   },
   "devDependencies": {
+    "@noble/curves": "^1.9.7",
     "@playwright/test": "^1.65.2",
+    "@solana/addresses": "^8.6.0",
+    "@solana/wallet-standard-util": "^1.2.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^8.0.0",
@@ -36,6 +40,7 @@
     "jsdom": "^31.0.1",
     "openapi-typescript": "^7.13.0",
     "tailwindcss": "4.3.3",
+    "tsx": "^4.23.15",
     "typescript": "^5",
     "vitest": "^5.1.2"
   }
