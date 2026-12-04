@@ -41,6 +41,10 @@ class Unauthorized(Exception):  # noqa: N818
     """The route needs a signed-in user and the request has no valid session."""
 
 
+class WatchlistFullError(Exception):
+    """The user's watchlist already holds the maximum number of items."""
+
+
 class SignInFailed(Exception):  # noqa: N818
     """SIWS sign-in refused; ``code`` is the stable reason (e.g. ``nonce_used``)."""
 
@@ -76,6 +80,10 @@ async def _unauthorized(_: Request, exc: Exception) -> JSONResponse:
     return _err(401, "unauthorized")
 
 
+async def _watchlist_full(_: Request, exc: Exception) -> JSONResponse:
+    return _err(409, "watchlist_full")
+
+
 async def _sign_in_failed(_: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, SignInFailed)
     return _err(401, exc.code)
@@ -105,5 +113,6 @@ def install_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(CrossOrigin, _cross_origin)
     app.add_exception_handler(Unauthorized, _unauthorized)
     app.add_exception_handler(SignInFailed, _sign_in_failed)
+    app.add_exception_handler(WatchlistFullError, _watchlist_full)
     app.add_exception_handler(RateLimitExceeded, _rate_limited)
     app.add_exception_handler(Exception, _internal)

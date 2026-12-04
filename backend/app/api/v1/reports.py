@@ -7,7 +7,7 @@ import secrets
 from datetime import UTC, datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, Query, Request, Response
 from pydantic import BaseModel
 from redis.asyncio import Redis
 from sqlalchemy import func, select
@@ -15,8 +15,9 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import require_same_origin, valid_mint
-from app.api.errors import ERROR_RESPONSES, NotFound
+from app.api.errors import ERROR_RESPONSES, NotFound, Unauthorized
 from app.api.limits import REPORT_CREATE, client_ip, public_cache, rate_limited, read_rate_limit
+from app.auth.deps import OptionalUser
 from app.coingecko import CoinGeckoClient, UpstreamUnavailable, get_coingecko
 from app.config import get_settings
 from app.db import get_session
@@ -72,6 +73,7 @@ async def create_token_report(
     redis: Annotated[Redis, Depends(get_redis)],
     session: Session,
     client: Annotated[CoinGeckoClient, Depends(get_coingecko)],
+    user: OptionalUser,
 ) -> CreatedReport:
     bundle = await collect_token_bundle(redis, session, client, mint)
     generated_at = datetime.now(UTC)  # after the fetch, so data_as_of <= generated_at
@@ -93,6 +95,7 @@ async def create_token_report(
                         methodology_version=payload.methodology_version,
                         payload=stored,
                         created_ip_hash=ip_hash,
+                        created_by=user.user_id if user else None,
                     )
                 )
         except IntegrityError:
@@ -121,10 +124,21 @@ async def get_report(slug: Annotated[str, Depends(valid_slug)], session: Session
 )
 async def list_reports(
     session: Session,
+    user: OptionalUser,
+    response: Response,
+    mine: Annotated[bool, Query(description="Only reports created by the signed-in user")] = False,
     page: Annotated[int, Query(ge=1)] = 1,
     per_page: Annotated[int, Query(ge=1, le=MAX_PER_PAGE)] = 20,
 ) -> Page[ReportSummary]:
-    total = (await session.execute(select(func.count()).select_from(Report))).scalar_one()
+    where = []
+    if mine:
+        if user is None:
+            raise Unauthorized()
+        where.append(Report.created_by == user.user_id)
+        response.headers["Cache-Control"] = "private, no-store"  # per-user: never shared
+    total = (
+        await session.execute(select(func.count()).select_from(Report).where(*where))
+    ).scalar_one()
     rows = await session.execute(
         select(
             Report.slug,
@@ -133,6 +147,7 @@ async def list_reports(
             Report.payload["title"].as_string(),
             Report.payload["subject"],
         )
+        .where(*where)
         .order_by(Report.generated_at.desc(), Report.id.desc())
         .limit(per_page)
         .offset((page - 1) * per_page)

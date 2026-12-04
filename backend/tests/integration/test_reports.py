@@ -214,3 +214,19 @@ async def test_report_liquidity_matches_token_page_indicator(env: Env, jup_token
     assert liq["top_pool_share"] == pytest.approx(detail["indicators"]["top_pool_share"]["value"])
     row = (await env.session.execute(select(Report).where(Report.slug == slug))).scalar_one()
     assert row.payload["values"]["top_pool_share"] == pytest.approx(liq["top_pool_share"])
+
+
+async def test_report_created_while_signed_in_records_the_user(env: Env, jup_token: Token) -> None:
+    from app.auth.sessions import create_session
+    from app.models import User
+
+    env.session.add_all([jup_token, user := User()])
+    await env.session.flush()
+    sid = await create_session(env.redis, user_id=user.id, address="a" * 44, ttl_s=600)
+    with jup_upstream():
+        r = await env.http.post(
+            f"/api/v1/reports/token/{JUP}", headers={**origin(), "Cookie": f"sid={sid}"}
+        )
+    assert r.status_code == 201, r.text
+    row = (await env.session.execute(select(Report))).scalars().one()
+    assert row.created_by == user.id
