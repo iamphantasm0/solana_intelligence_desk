@@ -812,6 +812,54 @@ class TokenWallets(BaseModel):
     stale: bool = False
 
 
+# -- market depth ----------------------------------------------------------------------------
+
+
+class AmmDepth(BaseModel):
+    """The constant-product estimate for one sell size. Numbers exist only when status is ok."""
+
+    status: Literal["ok", "unsupported_pool_model", "no_reserves"]
+    output_usd: float | None = None
+    impact_pct: float | None = None  # shortfall against the pre-trade spot price, fee excluded
+
+
+class RouteDepth(BaseModel):
+    """Jupiter's quote (an estimate, not a guaranteed fill). ``stale`` rows carry the numbers of
+    an older quote, dated by ``quoted_at``."""
+
+    status: Literal["ok", "no_route", "unavailable", "stale"]
+    output_usd: float | None = None
+    impact_pct: float | None = None  # from the USD value in versus out, fees included
+    hops: int | None = None
+    quoted_at: datetime | None = None
+
+
+class DepthRow(BaseModel):
+    size_usd: float
+    amm: AmmDepth
+    route: RouteDepth
+    difference_pct: float | None = None  # route output vs model output, percent; both present
+
+
+class DepthPool(BaseModel):
+    address: str
+    dex: str | None = None
+    model: Literal["constant_product", "unsupported"]
+    fee: float | None = None  # fraction (0.003 = 0.30%)
+    fee_source: Literal["pool", "documented_default", "estimated_third_party"] | None = None
+
+
+class TokenDepth(BaseModel):
+    sizes_usd: list[float]
+    quote_asset: Literal["USDC"] = "USDC"
+    rows: list[DepthRow]
+    pool: DepthPool | None = None
+    read: list[Statement] = []
+    quoted_at: datetime | None = None
+    as_of: datetime
+    stale: bool = False
+
+
 # -- wallet profile --------------------------------------------------------------------------
 
 

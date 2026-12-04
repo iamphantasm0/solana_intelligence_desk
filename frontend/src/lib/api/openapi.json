@@ -1,6 +1,47 @@
 {
   "components": {
     "schemas": {
+      "AmmDepth": {
+        "description": "The constant-product estimate for one sell size. Numbers exist only when status is ok.",
+        "properties": {
+          "impact_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Impact Pct"
+          },
+          "output_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Output Usd"
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "unsupported_pool_model",
+              "no_reserves"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "AmmDepth",
+        "type": "object"
+      },
       "BreadthTile": {
         "properties": {
           "caveat": {
@@ -251,6 +292,98 @@
           "slug"
         ],
         "title": "CreatedReport",
+        "type": "object"
+      },
+      "DepthPool": {
+        "properties": {
+          "address": {
+            "title": "Address",
+            "type": "string"
+          },
+          "dex": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dex"
+          },
+          "fee": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fee"
+          },
+          "fee_source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "pool",
+                  "documented_default",
+                  "estimated_third_party"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fee Source"
+          },
+          "model": {
+            "enum": [
+              "constant_product",
+              "unsupported"
+            ],
+            "title": "Model",
+            "type": "string"
+          }
+        },
+        "required": [
+          "address",
+          "model"
+        ],
+        "title": "DepthPool",
+        "type": "object"
+      },
+      "DepthRow": {
+        "properties": {
+          "amm": {
+            "$ref": "#/components/schemas/AmmDepth"
+          },
+          "difference_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Difference Pct"
+          },
+          "route": {
+            "$ref": "#/components/schemas/RouteDepth"
+          },
+          "size_usd": {
+            "title": "Size Usd",
+            "type": "number"
+          }
+        },
+        "required": [
+          "size_usd",
+          "amm",
+          "route"
+        ],
+        "title": "DepthRow",
         "type": "object"
       },
       "EcosystemStats": {
@@ -2007,6 +2140,71 @@
         "title": "ReportTable",
         "type": "object"
       },
+      "RouteDepth": {
+        "description": "Jupiter's quote (an estimate, not a guaranteed fill). ``stale`` rows carry the numbers of\nan older quote, dated by ``quoted_at``.",
+        "properties": {
+          "hops": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hops"
+          },
+          "impact_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Impact Pct"
+          },
+          "output_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Output Usd"
+          },
+          "quoted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quoted At"
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "no_route",
+              "unavailable",
+              "stale"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "RouteDepth",
+        "type": "object"
+      },
       "SearchPool": {
         "properties": {
           "address": {
@@ -2907,6 +3105,77 @@
           }
         },
         "title": "TokenContext",
+        "type": "object"
+      },
+      "TokenDepth": {
+        "properties": {
+          "as_of": {
+            "format": "date-time",
+            "title": "As Of",
+            "type": "string"
+          },
+          "pool": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DepthPool"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "quote_asset": {
+            "const": "USDC",
+            "default": "USDC",
+            "title": "Quote Asset",
+            "type": "string"
+          },
+          "quoted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quoted At"
+          },
+          "read": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Statement"
+            },
+            "title": "Read",
+            "type": "array"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/DepthRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "sizes_usd": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Sizes Usd",
+            "type": "array"
+          },
+          "stale": {
+            "default": false,
+            "title": "Stale",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "sizes_usd",
+          "rows",
+          "as_of"
+        ],
+        "title": "TokenDepth",
         "type": "object"
       },
       "TokenDetail": {
@@ -5765,6 +6034,118 @@
           }
         },
         "summary": "Token Chart",
+        "tags": [
+          "tokens"
+        ]
+      }
+    },
+    "/api/v1/tokens/{mint}/depth": {
+      "get": {
+        "description": "Market depth: estimated price impact of selling standard USD sizes at once (a constant-\nproduct model of the largest supported pool, and Jupiter's quote). Research only.",
+        "operationId": "token_depth_api_v1_tokens__mint__depth_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mint",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "title": "Mint",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "usd",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 1000000,
+                  "minimum": 10,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Usd"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenDepth"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Cross-origin request refused"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unknown token or pool"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Rate limited; see Retry-After"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Upstream rejected the request"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Upstream unavailable"
+          }
+        },
+        "summary": "Token Depth",
         "tags": [
           "tokens"
         ]

@@ -289,6 +289,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tokens/{mint}/depth": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Token Depth
+         * @description Market depth: estimated price impact of selling standard USD sizes at once (a constant-
+         *     product model of the largest supported pool, and Jupiter's quote). Research only.
+         */
+        get: operations["token_depth_api_v1_tokens__mint__depth_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tokens/{mint}/pools": {
         parameters: {
             query?: never;
@@ -405,6 +426,21 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AmmDepth
+         * @description The constant-product estimate for one sell size. Numbers exist only when status is ok.
+         */
+        AmmDepth: {
+            /** Impact Pct */
+            impact_pct?: number | null;
+            /** Output Usd */
+            output_usd?: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "unsupported_pool_model" | "no_reserves";
+        };
         /** BreadthTile */
         BreadthTile: {
             /** Caveat */
@@ -506,6 +542,31 @@ export interface components {
         CreatedReport: {
             /** Slug */
             slug: string;
+        };
+        /** DepthPool */
+        DepthPool: {
+            /** Address */
+            address: string;
+            /** Dex */
+            dex?: string | null;
+            /** Fee */
+            fee?: number | null;
+            /** Fee Source */
+            fee_source?: ("pool" | "documented_default" | "estimated_third_party") | null;
+            /**
+             * Model
+             * @enum {string}
+             */
+            model: "constant_product" | "unsupported";
+        };
+        /** DepthRow */
+        DepthRow: {
+            amm: components["schemas"]["AmmDepth"];
+            /** Difference Pct */
+            difference_pct?: number | null;
+            route: components["schemas"]["RouteDepth"];
+            /** Size Usd */
+            size_usd: number;
         };
         /** EcosystemStats */
         EcosystemStats: {
@@ -1030,6 +1091,26 @@ export interface components {
             /** Rows */
             rows: (string | number | null)[][];
         };
+        /**
+         * RouteDepth
+         * @description Jupiter's quote (an estimate, not a guaranteed fill). ``stale`` rows carry the numbers of
+         *     an older quote, dated by ``quoted_at``.
+         */
+        RouteDepth: {
+            /** Hops */
+            hops?: number | null;
+            /** Impact Pct */
+            impact_pct?: number | null;
+            /** Output Usd */
+            output_usd?: number | null;
+            /** Quoted At */
+            quoted_at?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "no_route" | "unavailable" | "stale";
+        };
         /** SearchPool */
         SearchPool: {
             /** Address */
@@ -1324,6 +1405,37 @@ export interface components {
              */
             tracked: boolean;
             volume_24h?: components["schemas"]["ContextLine"] | null;
+        };
+        /** TokenDepth */
+        TokenDepth: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            pool?: components["schemas"]["DepthPool"] | null;
+            /**
+             * Quote Asset
+             * @default USDC
+             * @constant
+             */
+            quote_asset: "USDC";
+            /** Quoted At */
+            quoted_at?: string | null;
+            /**
+             * Read
+             * @default []
+             */
+            read: components["schemas"]["Statement"][];
+            /** Rows */
+            rows: components["schemas"]["DepthRow"][];
+            /** Sizes Usd */
+            sizes_usd: number[];
+            /**
+             * Stale
+             * @default false
+             */
+            stale: boolean;
         };
         /** TokenDetail */
         TokenDetail: {
@@ -2835,6 +2947,84 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Series"];
+                };
+            };
+            /** @description Cross-origin request refused */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unknown token or pool */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Upstream rejected the request */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Upstream unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    token_depth_api_v1_tokens__mint__depth_get: {
+        parameters: {
+            query?: {
+                usd?: number | null;
+            };
+            header?: never;
+            path: {
+                mint: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenDepth"];
                 };
             };
             /** @description Cross-origin request refused */
