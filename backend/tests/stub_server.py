@@ -265,7 +265,10 @@ def route(fx: Fixtures, path: str, query: dict[str, list[str]]) -> Any:
         if rest[2] == "info" and mint in INFO:
             return fx.get(INFO[mint])
         if rest[2] == "trades":
-            return fx.get("onchain_token_trades_sol")
+            # The recording is of SOL trades; re-point it at the requested mint so the trades
+            # belong to that token (trades of other tokens are dropped when normalised).
+            doc = fx.get("onchain_token_trades_sol")
+            return doc if mint == SOL else json.loads(json.dumps(doc).replace(SOL, mint))
         raise NotFound(path)
     if rest[:1] == ["pools"] and len(rest) >= 2:
         if len(rest) == 2 and q.get("include_composition") == "true":
