@@ -51,6 +51,12 @@ DAILY_CHART = {
     "bonk": "market_chart_bonk_8d_daily",
 }
 
+# Wallet-intelligence docs keyed by the last path segment (the same recording for every mint).
+WALLET_TOKEN_DOCS = {
+    "top_traders": "onchain_token_top_traders_longtail",
+    "top_holders": "onchain_token_top_holders_longtail",
+}
+
 STATE = {"mode": "ok"}
 
 
@@ -151,6 +157,8 @@ def route(fx: Fixtures, path: str, query: dict[str, list[str]]) -> Any:
     if path == "/onchain/search/pools":
         return fx.get("onchain_search_pools_bonk")
 
+    if parts[:2] == ["onchain", "wallets"] and len(parts) == 4 and parts[3] == "pnl":
+        return fx.get("wallet_pnl_0")
     if not path.startswith(NET):
         raise NotFound(path)
     rest = [p for p in path[len(NET) :].split("/") if p]
@@ -162,6 +170,12 @@ def route(fx: Fixtures, path: str, query: dict[str, list[str]]) -> Any:
             "data": [d["data"] for d in docs],
             "included": [i for d in docs for i in d.get("included", [])],
         }
+    if rest[:1] == ["wallets"] and len(rest) == 3 and rest[2] == "trades":
+        return fx.get("wallet_trades_1")
+    if rest[:1] == ["tokens"] and len(rest) == 3 and rest[2] in WALLET_TOKEN_DOCS:
+        if rest[1] == SOL and rest[2] == "top_traders":
+            raise NotFound(path)  # the real API 404s for wrapped SOL
+        return fx.get(WALLET_TOKEN_DOCS[rest[2]])
     if rest[:1] == ["tokens"] and len(rest) >= 2:
         mint = rest[1]
         if mint not in TOKENS:
@@ -176,6 +190,8 @@ def route(fx: Fixtures, path: str, query: dict[str, list[str]]) -> Any:
             return fx.get("onchain_token_trades_sol")
         raise NotFound(path)
     if rest[:1] == ["pools"] and len(rest) >= 2:
+        if len(rest) == 2 and q.get("include_composition") == "true":
+            return fx.get("onchain_pool_composition_longtail")
         pools = pool_index(fx)
         if rest[1] not in pools:
             raise NotFound(path)

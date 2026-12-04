@@ -299,6 +299,51 @@ class CoinGeckoClient:
             "onchain_token_trades", f"{NETWORK}/tokens/{mint}/trades", None, priority
         )
 
+    # -- wallet intelligence -----------------------------------------------------------------
+
+    async def token_top_traders(
+        self,
+        mint: str,
+        *,
+        sort: str = "realized_pnl_usd_desc",
+        limit: int = 20,
+        priority: Priority = "interactive",
+    ) -> Cached[Any]:
+        params = {"traders": limit, "sort": sort, "include_address_label": "true"}
+        return await self._cached(
+            "token_top_traders", f"{NETWORK}/tokens/{mint}/top_traders", params, priority
+        )
+
+    async def token_top_holders(
+        self, mint: str, *, limit: int = 40, priority: Priority = "interactive"
+    ) -> Cached[Any]:
+        params = {"holders": limit, "include_pnl_details": "true"}
+        return await self._cached(
+            "token_top_holders", f"{NETWORK}/tokens/{mint}/top_holders", params, priority
+        )
+
+    async def wallet_trades(
+        self, address: str, *, token: str | None = None, priority: Priority = "interactive"
+    ) -> Cached[Any]:
+        params = {"token": token} if token else None
+        return await self._cached(
+            "wallet_trades", f"{NETWORK}/wallets/{address}/trades", params, priority
+        )
+
+    async def wallet_pnl(self, address: str, priority: Priority = "interactive") -> Cached[Any]:
+        # No network segment in this path; the network is a query parameter.
+        return await self._cached(
+            "wallet_pnl", f"/onchain/wallets/{address}/pnl", {"networks": "solana"}, priority
+        )
+
+    async def onchain_pool_composition(
+        self, address: str, priority: Priority = "interactive"
+    ) -> Cached[Any]:
+        params = {"include": "dex", "include_composition": "true"}
+        return await self._cached(
+            "onchain_pool_composition", f"{NETWORK}/pools/{address}", params, priority
+        )
+
     # -- search / health ---------------------------------------------------------------------
 
     async def search(self, query: str, priority: Priority = "interactive") -> Cached[Any]:

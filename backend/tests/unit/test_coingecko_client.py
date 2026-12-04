@@ -305,6 +305,11 @@ CALLS: dict[str, list[Case]] = {
     "pool_ohlcv_hour": [(("p",), {}, "pool_ohlcv_hour")],
     "pool_ohlcv_day": [(("p",), {}, "pool_ohlcv_day")],
     "onchain_token_trades": [((MINT,), {}, "onchain_token_trades")],
+    "token_top_traders": [((MINT,), {}, "token_top_traders")],
+    "token_top_holders": [((MINT,), {}, "token_top_holders")],
+    "wallet_trades": [(("w",), {}, "wallet_trades")],
+    "wallet_pnl": [(("w",), {}, "wallet_pnl")],
+    "onchain_pool_composition": [(("p",), {}, "onchain_pool_composition")],
     "search": [(("q",), {}, "search")],
     "onchain_search_pools": [(("q",), {}, "onchain_search_pools")],
 }

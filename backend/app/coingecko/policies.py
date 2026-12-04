@@ -35,6 +35,12 @@ POLICIES: dict[str, CachePolicy] = {
     "onchain_pool": CachePolicy(60, 2 * HOUR),
     "pool_ohlcv_hour": CachePolicy(5 * MIN, HOUR),
     "onchain_token_trades": CachePolicy(30, 5 * MIN),
+    # Wallet intelligence (TTLs from the Task 0 capability matrix).
+    "token_top_traders": CachePolicy(30 * MIN, 2 * HOUR),
+    "token_top_holders": CachePolicy(30 * MIN, 2 * HOUR),
+    "wallet_trades": CachePolicy(5 * MIN, 30 * MIN),
+    "wallet_pnl": CachePolicy(HOUR, 6 * HOUR),
+    "onchain_pool_composition": CachePolicy(2 * MIN, 10 * MIN),
     "search": CachePolicy(5 * MIN, HOUR),
     "onchain_search_pools": CachePolicy(5 * MIN, HOUR),
 }
