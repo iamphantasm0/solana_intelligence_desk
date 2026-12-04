@@ -162,30 +162,35 @@ def _depth_statements(
     depth = bundle.depth
     if depth is None:
         return []
-    for row in depth.rows:
-        if row.route.status in ("ok", "stale") and row.route.cost_pct is not None:
-            size = fmt_size(row.size_usd)
-            cost = n.fmt_pct(max(row.route.cost_pct, 0.0))
-            book.quote(
-                row.size_usd,
+    parts = depth_parts(depth.rows, depth.pool, HEADLINE_USD)
+    keys = {key for key, _ in parts}
+    # Evidence is added only for what a statement cites: the headline-size quote (when the Jupiter
+    # sentence is there) and the pool (when the pool sentence, or a comparing one, is there).
+    quote_id: str | None = None
+    if "route" in keys:
+        headline = next((r for r in depth.rows if r.size_usd == HEADLINE_USD), None)
+        if headline is not None:
+            size = fmt_size(headline.size_usd)
+            cost = n.fmt_pct(max(headline.route.cost_pct or 0.0, 0.0))
+            quote_id = book.quote(
+                headline.size_usd,
                 f"Jupiter quote to sell {size} for USDC: all-in cost about {cost}",
                 bundle.meta.mint,
-                row.route.quoted_at,
+                headline.route.quoted_at,
             )
     pool_id: str | None = None
-    if depth.pool is not None and depth.pool.model == "constant_product":
+    if depth.pool is not None and depth.pool.model == "constant_product" and "amm" in keys:
         label = f"Pool used for the constant-product estimate ({dex_name(depth.pool.dex) or '?'})"
         pool_id = book.pool(depth.pool.address, label, depth.as_of)
     out: list[Statement] = []
     has_amm = "depth_amm_cost_pct" in values
-    quote_id = f"quote:{ev.size_key(HEADLINE_USD)}"
-    for key, st in depth_parts(depth.rows, depth.pool, HEADLINE_USD):
+    for key, st in parts:
         if key == "amm":
             refs = _keep(values, "depth_amm_cost_pct")
             ids = [pool_id] if pool_id else []
         else:  # "route": Jupiter's quote, with the pool estimate when the sentence compares
             refs = _keep(values, "depth_route_cost_pct", "depth_amm_cost_pct")
-            ids = [quote_id] + ([pool_id] if pool_id and has_amm else [])
+            ids = ([quote_id] if quote_id else []) + ([pool_id] if pool_id and has_amm else [])
         out.append(st.model_copy(update={"refs": refs, "evidence": ids}))
     return out
 
@@ -214,7 +219,7 @@ def _wallet_section(
         for h in w.holders.holders[:5]:
             label = f"Holder #{h.rank} {ev.short(h.address)}: {n.fmt_pct(h.percentage)} of supply"
             holder_ids.append(
-                book.wallet(h.address, label, w.holders.last_updated_at, ev.SRC_HOLDERS)
+                book.wallet(h.address, label, w.holders.last_updated_at, ev.SRC_HOLDERS, "holder")
             )
     out: list[Statement] = []
     for key, st in wallet_parts(w.activity, w.holders):
@@ -235,6 +240,7 @@ def _wallet_section(
                 f"CoinGecko top trader {ev.short(t.address)}",
                 w.as_of,
                 ev.SRC_TRADERS,
+                "trader",
             )
             for t in traders
         ]

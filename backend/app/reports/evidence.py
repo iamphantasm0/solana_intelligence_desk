@@ -58,8 +58,14 @@ class EvidenceBook:
         )
         return self._add("trade", tx, label, tx, at, src)
 
-    def wallet(self, address: str, label: str, at: datetime | None, src: str) -> str:
-        return self._add("wallet", address, label, address, at, src)
+    def wallet(
+        self, address: str, label: str, at: datetime | None, src: str, role: str = ""
+    ) -> str:
+        """One item per (address, role). The first role keeps the plain ``wallet:<addr>`` id (so
+        stored reports stay valid); the others get ``:<role>`` so each label matches the
+        statement that cites it, never another role's label."""
+        key = f"{address}:{role}" if role else address
+        return self._add("wallet", key, label, address, at, src)
 
     def pool(self, address: str, label: str, at: datetime | None, src: str = SRC_POOL) -> str:
         return self._add("pool", address, label, address, at, src)
