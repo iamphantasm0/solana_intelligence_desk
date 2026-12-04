@@ -5,7 +5,8 @@
  * `@solana/wallet-standard-util` (`createSignInMessageText`, `parseSignInMessageText`,
  * `verifySignIn`). Keys are derived from fixed seeds and ed25519 signing is deterministic,
  * so the output is stable and can be diffed: `npm run siws:vectors` rewrites
- * backend/tests/fixtures/siws_vectors.json. Test keys only: never real wallets.
+ * backend/tests/fixtures/siws_vectors.json (scripts/check.sh diffs it). Test keys only: never
+ * real wallets.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -20,7 +21,10 @@ import {
   type SolanaSignInInputWithRequiredFields,
 } from "@solana/wallet-standard-util";
 
-const OUT = path.resolve(process.cwd(), "..", "backend", "tests", "fixtures", "siws_vectors.json");
+// Optional first argument: write elsewhere (scripts/check.sh diffs a fresh copy).
+const OUT =
+  process.argv[2] ??
+  path.resolve(process.cwd(), "..", "backend", "tests", "fixtures", "siws_vectors.json");
 const REFERENCE = "@solana/wallet-standard-util";
 
 type Keypair = { seed: Uint8Array; publicKey: Uint8Array; address: string };
