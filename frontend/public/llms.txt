@@ -1,0 +1,48 @@
+# Solana Intelligence Desk (SID)
+
+> SID is a research desk for long-tail Solana tokens. It turns CoinGecko market and on-chain data into plain sentences and shows the evidence behind each one: what a token's volume and liquidity mean against its own recent history, who is trading it, how deep its market is, and the transactions behind every claim.
+
+Data comes from the CoinGecko API, with attribution on every page. SID is analytics, not advice: it does not say what to buy or sell and it does not rate tokens or wallets. There is no trading and no signing of transactions. Signing in with a Solana wallet is used only for the watchlist and its alerts.
+
+## Pages
+
+- [Overview](https://sid.iamphantasm0.xyz/): the day's reading of the tracked Solana tokens
+- [Token page](https://sid.iamphantasm0.xyz/token/{mint}): one token by its Solana mint address, with the read, chart, pools, indicators, traders and market depth
+- [Wallet profile](https://sid.iamphantasm0.xyz/wallet/{address}): a wallet's recent activity and behaviour tags with their evidence transactions
+- [Research report](https://sid.iamphantasm0.xyz/reports/{slug}): a stored, shareable report with facts and analysis, each citing evidence
+- [Watchlist](https://sid.iamphantasm0.xyz/watchlist): starred tokens and recent changes (needs a wallet sign-in)
+- [Methodology](https://sid.iamphantasm0.xyz/methodology): how every indicator, tag and alert rule is computed
+
+## API
+
+Read-only JSON endpoints. Responses carry `as_of` and `stale` fields.
+
+- [Overview](https://sid.iamphantasm0.xyz/api/v1/overview): the overview data
+- [Tokens](https://sid.iamphantasm0.xyz/api/v1/tokens): paged list of tracked tokens
+- [Token detail](https://sid.iamphantasm0.xyz/api/v1/tokens/{mint}): one token with its indicators
+- [Token chart](https://sid.iamphantasm0.xyz/api/v1/tokens/{mint}/chart): price and volume series
+- [Token pools](https://sid.iamphantasm0.xyz/api/v1/tokens/{mint}/pools): the token's pools
+- [Token wallets](https://sid.iamphantasm0.xyz/api/v1/tokens/{mint}/wallets): top traders and holders
+- [Token depth](https://sid.iamphantasm0.xyz/api/v1/tokens/{mint}/depth): the all-in cost of selling standard sizes, as market-depth research
+- [Wallet profile](https://sid.iamphantasm0.xyz/api/v1/wallets/{address}): activity, behaviour tags and wallets seen trading alongside
+- [Pool detail](https://sid.iamphantasm0.xyz/api/v1/pools/{address}): one pool
+- [Pool candles](https://sid.iamphantasm0.xyz/api/v1/pools/{address}/ohlcv): the pool's price series
+- [Search](https://sid.iamphantasm0.xyz/api/v1/search?q=jup): tokens and pools by name, symbol or address
+- [Reports](https://sid.iamphantasm0.xyz/api/v1/reports): paged list of stored reports
+- [Report](https://sid.iamphantasm0.xyz/api/v1/reports/{slug}): one stored report
+- [API reference](https://sid.iamphantasm0.xyz/api/docs): interactive OpenAPI docs (schema at https://sid.iamphantasm0.xyz/api/openapi.json)
+
+## Docs
+
+- [README](https://github.com/iamphantasm0/solana_intelligence_desk/blob/main/README.md): what SID is and how to run it
+- [Methodology](https://github.com/iamphantasm0/solana_intelligence_desk/blob/main/docs/methodology.md): indicators, wallet tags, alert rules, co-trading and depth
+- [Capability matrix](https://github.com/iamphantasm0/solana_intelligence_desk/blob/main/docs/capability-matrix.md): measured CoinGecko limits and the call budget
+- [Architecture](https://github.com/iamphantasm0/solana_intelligence_desk/blob/main/docs/architecture.md): services and data flow
+- [CoinGecko integration](https://github.com/iamphantasm0/solana_intelligence_desk/blob/main/docs/coingecko-integration.md): every endpoint used, with cache policy and budget class
+
+## Optional
+
+- [Discover](https://sid.iamphantasm0.xyz/discover): browse and sort the tracked tokens
+- [Solana integration](https://github.com/iamphantasm0/solana_intelligence_desk/blob/main/docs/solana-integration.md): on-chain data, wallet sign-in, Solscan links and Jupiter quotes
+- [Deploy guide](https://github.com/iamphantasm0/solana_intelligence_desk/blob/main/docs/deploy.md): setup, environment variables and deployment
+- [CoinGecko](https://www.coingecko.com): the data provider

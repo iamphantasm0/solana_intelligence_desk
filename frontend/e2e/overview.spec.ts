@@ -32,3 +32,10 @@ test("stable-value toggle switches the population", async ({ page }) => {
   await expect(page).toHaveURL(/[?&]stablecoins=exclude/);
   await expect(population).toHaveText(before ?? "");
 });
+
+test("llms.txt is served as plain text", async ({ request }) => {
+  const res = await request.get("/llms.txt");
+  expect(res.status()).toBe(200);
+  expect(res.headers()["content-type"]).toContain("text/plain");
+  expect(await res.text()).toMatch(/^# Solana Intelligence Desk/);
+});
