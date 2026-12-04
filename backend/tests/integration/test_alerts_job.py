@@ -24,7 +24,13 @@ from app.models import (
     WatchlistItem,
 )
 from app.services import tracked
-from app.services.alerts import KIND_LIQUIDITY_DROP, KIND_VOLUME_SURGE, evaluate_alerts
+from app.services.alerts import (
+    KIND_LIQUIDITY_DROP,
+    KIND_VOLUME_SURGE,
+    SNAPSHOT_RETENTION,
+    evaluate_alerts,
+    prune_liquidity_snapshots,
+)
 from app.services.tracked import refresh_onchain_rows
 from tests.conftest import load_fixture
 from tests.support import BASE, make_client, mint
@@ -199,3 +205,26 @@ async def test_surge_fires_at_the_unusual_multiple_boundary(session: AsyncSessio
     assert await evaluate_alerts(session, redis, NOW) == 0
     await _store_rows(redis, {M: 2_000_000.0})  # vvm = 1.0 (2x the usual day)
     assert await evaluate_alerts(session, redis, NOW) == 1
+
+
+async def test_prune_deletes_old_snapshots_in_batches_and_keeps_recent_ones(
+    session: AsyncSession,
+) -> None:
+    keep = SNAPSHOT_RETENTION.total_seconds() / 3600 - 1  # hours ago: still inside retention
+    drop = SNAPSHOT_RETENTION.total_seconds() / 3600 + 1
+    for i in range(7):
+        await _snapshot(session, M, drop + i, "1000")
+    await _snapshot(session, M, keep, "1000")
+    await _snapshot(session, OTHER, 1, "1000")
+    deleted = await prune_liquidity_snapshots(session, NOW, batch_size=3)
+    assert deleted == 7  # three batches: 3 + 3 + 1
+    left = list(await session.scalars(select(LiquiditySnapshot.mint)))
+    assert sorted(left) == sorted([M, OTHER])
+
+
+async def test_evaluate_alerts_prunes_even_with_an_empty_watchlist(session: AsyncSession) -> None:
+    _cg, redis, _s, _h = make_client()
+    await _snapshot(session, M, 24 * 9, "1000")
+    await _snapshot(session, M, 1, "1000")
+    assert await evaluate_alerts(session, redis, NOW) == 0
+    assert await session.scalar(select(func.count()).select_from(LiquiditySnapshot)) == 1

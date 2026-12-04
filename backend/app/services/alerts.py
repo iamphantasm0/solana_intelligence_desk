@@ -14,7 +14,7 @@ from typing import Any
 import structlog
 from pydantic import BaseModel
 from redis.asyncio import Redis
-from sqlalchemy import select
+from sqlalchemy import delete, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.insights.rules import ALERT_VOLUME_SURGE_VVM
@@ -37,6 +37,9 @@ COMPARE_MAX_AGE = timedelta(hours=28)
 COMPARE_TARGET_AGE = timedelta(hours=24)
 CURRENT_MAX_AGE = timedelta(hours=2)  # the newest snapshot must be recent to say "now"
 ALERT_WINDOW = timedelta(days=7)
+SNAPSHOT_RETENTION = timedelta(days=8)  # alerts compare against ~24h; the rest is derived data
+PRUNE_BATCH = 5000
+PRUNE_MAX_BATCHES = 200
 SOURCE = "coingecko"
 
 
@@ -170,11 +173,53 @@ async def _evaluate_mint(session: AsyncSession, mint: str, vvm: float | None, no
     return written
 
 
+async def prune_liquidity_snapshots(
+    session: AsyncSession, now: datetime | None = None, batch_size: int = PRUNE_BATCH
+) -> int:
+    """Delete derived liquidity snapshots older than the retention window, in committed batches so
+    one run never holds a long lock. Returns the rows deleted. A data-retention delete: alerts only
+    read the last ~28 hours."""
+    cutoff = (now or datetime.now(UTC)) - SNAPSHOT_RETENTION
+    total = 0
+    for _ in range(PRUNE_MAX_BATCHES):
+        old = (
+            select(LiquiditySnapshot.mint, LiquiditySnapshot.captured_at)
+            .where(LiquiditySnapshot.captured_at < cutoff)
+            .limit(batch_size)
+        )
+        result = await session.execute(
+            delete(LiquiditySnapshot).where(
+                tuple_(LiquiditySnapshot.mint, LiquiditySnapshot.captured_at).in_(old)
+            )
+        )
+        n = int(result.rowcount or 0)  # type: ignore[attr-defined]
+        await session.commit()
+        total += n
+        if n < batch_size:
+            break
+    if total:
+        log.info("liquidity_snapshots_pruned", deleted=total)
+    return total
+
+
 async def evaluate_alerts(session: AsyncSession, redis: Redis, now: datetime | None = None) -> int:
+    """Evaluate the watchlist, then prune old liquidity snapshots (which also runs with an empty
+    watchlist). Returns observations written."""
+    now = now or datetime.now(UTC)
+    try:
+        return await _evaluate(session, redis, now)
+    finally:
+        try:
+            await prune_liquidity_snapshots(session, now)
+        except Exception as exc:  # retention must never fail the alert job
+            await session.rollback()
+            log.error("snapshot_prune_failed", error=type(exc).__name__)
+
+
+async def _evaluate(session: AsyncSession, redis: Redis, now: datetime) -> int:
     """Evaluate every watchlisted mint that has a tracked row. Returns observations written.
     Mints with no tracked row or no usable snapshot are skipped silently; an error on one mint
     is logged and does not stop the others."""
-    now = now or datetime.now(UTC)
     watched = set((await session.execute(select(WatchlistItem.mint).distinct())).scalars())
     if not watched:
         return 0
