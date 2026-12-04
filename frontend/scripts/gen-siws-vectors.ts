@@ -187,9 +187,12 @@ const vectorCases: VectorCase[] = [
     signedMessage: utf8(text({ ...server, chainId: "devnet" })),
   },
   {
+    // Impersonation: BOB validly signs the canonical message naming ALICE and claims ALICE's
+    // address with his own key. Only the address/public-key binding rejects it.
     name: "public_key_address_mismatch",
     intended: false,
     input: server,
+    signer: BOB,
     account: { address: ALICE.address, publicKey: BOB.publicKey },
   },
   {

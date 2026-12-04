@@ -92,6 +92,24 @@ def test_offchain_format_flag_rejected_with_code() -> None:
     assert not result.ok and result.code == "unsupported_message_format"
 
 
+def test_impersonation_with_own_key_rejected_as_address_mismatch() -> None:
+    """BOB validly signs the canonical message naming ALICE and claims ALICE's address with his
+    own public key: only the address/public-key binding stops a sign-in as ALICE."""
+    bob = SigningKey(bytes([2]) * 32)
+    message = create_sign_in_message_text(
+        SignInFields.model_validate(server_input().model_dump())
+    ).encode()
+    attack = SignInOutput.model_validate(
+        {
+            "account": {"address": ALICE_ADDRESS, "publicKey": b64(bytes(bob.verify_key))},
+            "signedMessage": b64(message),
+            "signature": b64(bob.sign(message).signature),
+        }
+    )
+    result = verify_sign_in(server_input(), attack)
+    assert not result.ok and result.code == "address_mismatch"
+
+
 def test_unparseable_message_rejected_with_code() -> None:
     result = verify_sign_in(server_input(), signed_output(b"hello world"))
     assert not result.ok and result.code == "unsupported_message_format"

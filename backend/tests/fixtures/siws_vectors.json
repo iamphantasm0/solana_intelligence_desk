@@ -438,7 +438,7 @@
           "publicKey": "gTl3Dqh9F19Wo1Rmw0x+zMuNipG07jeiXfYPW4/Js5Q="
         },
         "signedMessage": "c2lkLmV4YW1wbGUgd2FudHMgeW91IHRvIHNpZ24gaW4gd2l0aCB5b3VyIFNvbGFuYSBhY2NvdW50OgpBS25MNE5OZjNER1daSlM2Y1BrbkJ1RUduVnNWNEE0bTV0Z2ViTEhhUlNaOQoKU2lnbiBpbiB0byBTb2xhbmEgSW50ZWxsaWdlbmNlIERlc2suIFRoaXMgZG9lcyBub3Qgc2VuZCBhIHRyYW5zYWN0aW9uLgoKVVJJOiBodHRwczovL3NpZC5leGFtcGxlClZlcnNpb246IDEKQ2hhaW4gSUQ6IG1haW5uZXQKTm9uY2U6IEExYjJDM2Q0RTVmNkc3aDgKSXNzdWVkIEF0OiAyMDI2LTEyLTA0VDEyOjAwOjAwLjAwMFoKRXhwaXJhdGlvbiBUaW1lOiAyMDI2LTEyLTA0VDEyOjA1OjAwLjAwMFo=",
-        "signature": "lHNR66RevWEcDKMt2QSygzk+l+k859cD0A4ScI94GlEvawTO/3jV8W1LexNWd0pBp/b1tFVa0rUswCGnH2WeDQ=="
+        "signature": "4zwfhUdvL5deuTf0zV3qAMWmAHgp2t0NYnMs+VnrQNxzG+g1BWnkVJ6RCKoN25pomUzWjL+uNK4oyRKJLs6BBw=="
       },
       "expected": false
     },

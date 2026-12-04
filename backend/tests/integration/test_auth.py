@@ -142,6 +142,21 @@ async def test_failed_verification_does_not_consume_nonce(env: AuthEnv) -> None:
     assert not await env.redis.exists(f"siws:nonce:{issued['nonce']}")
 
 
+async def test_impersonation_with_own_key_rejected(env: AuthEnv) -> None:
+    """BOB signs ALICE's issued message with his own key and claims ALICE's address."""
+    issued = await issue(env)
+    message = create_sign_in_message_text(SignInFields.model_validate(issued)).encode()
+    attack = {
+        "account": {"address": ALICE_ADDRESS, "publicKey": b64(bytes(BOB.verify_key))},
+        "signedMessage": b64(message),
+        "signature": b64(BOB.sign(message).signature),
+    }
+    r = await verify(env, issued["nonce"], attack)
+    assert r.status_code == 401 and r.json() == {"error": "address_mismatch"}
+    assert "set-cookie" not in r.headers
+    assert await env.redis.exists(f"siws:nonce:{issued['nonce']}")
+
+
 async def test_replayed_nonce_rejected(env: AuthEnv) -> None:
     issued = await issue(env)
     output = sign(issued)
