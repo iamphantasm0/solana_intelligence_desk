@@ -9,7 +9,7 @@ import pytest
 import respx
 from structlog.testing import capture_logs
 
-from app.coingecko import UpstreamBadRequest, UpstreamUnavailable
+from app.coingecko import UpstreamBadRequest, UpstreamBudgetExceeded, UpstreamUnavailable
 from app.coingecko.policies import POLICIES
 from app.config import Settings
 from app.jupiter import ORDER_PATH, USDC_MINT, JupiterClient, build_jupiter_client
@@ -43,7 +43,7 @@ def test_policy_and_settings() -> None:
     assert (POLICIES["jupiter_quote"].fresh_ttl, POLICIES["jupiter_quote"].max_stale) == (60, 600)
     s = Settings(_env_file=None, COINGECKO_API_KEY="cg")
     assert s.JUPITER_API_KEY is None
-    assert s.JUPITER_RATE_LIMIT_PER_MIN == 50
+    assert s.JUPITER_RATE_LIMIT_PER_SEC == 1
 
 
 async def test_jupiter_client_quote_only() -> None:
@@ -91,6 +91,54 @@ async def test_jupiter_key_never_in_logs(caplog: pytest.LogCaptureFixture) -> No
     assert "x-api-key" not in blob.lower()
     assert events  # something was logged, without the key
     await http.aclose()
+
+
+async def test_jupiter_non_json_2xx_is_unavailable() -> None:
+    client, _redis, http = make()
+    with respx.mock(assert_all_called=False) as router:
+        router.get(f"{BASE}{ORDER_PATH}").mock(
+            return_value=httpx.Response(200, text="<html>cdn error</html>")
+        )
+        with pytest.raises(UpstreamUnavailable):
+            await client.quote(JUP, USDC_MINT, 1)
+    await http.aclose()
+
+
+async def test_jupiter_live_calls_are_paced_to_one_a_second_and_cache_hits_do_not_wait() -> None:
+    client, _redis, http = make()
+    now = [1_000_000.0]
+    client._limiter._clock = lambda: now[0]
+    sleeps: list[float] = []
+
+    async def fake_sleep(s: float) -> None:
+        sleeps.append(s)
+        now[0] += s  # time only moves when the client waits
+
+    client._sleep = fake_sleep
+    with respx.mock(assert_all_called=False) as router:
+        route = router.get(f"{BASE}{ORDER_PATH}").mock(
+            return_value=httpx.Response(200, json=fixture("quote_v2_order_jup"))
+        )
+        for amount in (1, 2, 3, 4):
+            await client.quote(JUP, USDC_MINT, amount)
+        assert route.call_count == 4
+        # The first call goes straight out, each later one waits out the one-second gap.
+        assert sleeps == [1.0, 1.0, 1.0]
+        # Cache hits are not paced and make no call.
+        for amount in (1, 2, 3, 4):
+            await client.quote(JUP, USDC_MINT, amount)
+        assert route.call_count == 4 and sleeps == [1.0, 1.0, 1.0]
+    await http.aclose()
+
+
+async def test_jupiter_pacer_refuses_when_the_queue_is_too_long() -> None:
+    from app.jupiter.client import JupiterPacer
+
+    redis = fakeredis.FakeAsyncRedis()
+    pacer = JupiterPacer(redis, 1, max_wait_s=2.0, clock=lambda: 50.0)
+    assert [await pacer.reserve() for _ in range(3)] == [0.0, 1.0, 2.0]
+    with pytest.raises(UpstreamBudgetExceeded):
+        await pacer.reserve()
 
 
 async def test_jupiter_without_key_does_not_call() -> None:

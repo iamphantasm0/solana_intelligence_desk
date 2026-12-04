@@ -28,7 +28,7 @@ class Settings(BaseSettings):
     # reports the Jupiter route as unavailable instead of calling.
     JUPITER_API_KEY: SecretStr | None = None
     JUPITER_BASE_URL: str = "https://api.jup.ag"
-    JUPITER_RATE_LIMIT_PER_MIN: int = 50  # free key: 1 req/s, with headroom
+    JUPITER_RATE_LIMIT_PER_SEC: int = 1  # free key: 1 req/s; live calls are paced to this
     CORE_SET_SIZE: int = 100
     WATCH_REFRESH_CAP: int = 10
     DATABASE_URL: str = "postgresql+asyncpg://sid:sid@localhost:5432/sid"

@@ -7,7 +7,6 @@ degrades alone. A row's Jupiter failure leaves the other rows and the model unto
 status without a number never carries one (``output_usd`` and ``cost_pct`` stay None).
 """
 
-import asyncio
 from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Any
@@ -212,12 +211,14 @@ async def get_token_depth(
     reserves: _Reserves | None = None
     depth_pool: DepthPool | None = None
     pools: list[PoolRow] = []
+    pools_failed = False
     try:
         pools, pools_as_of = await fetch_token_pools(session, client, mint)
     except NotFound:
         raise
     except _UPSTREAM_ERRORS as exc:
         log.warning("depth_part_failed", part="pools", error=type(exc).__name__)
+        pools_failed = True
     else:
         if pools_as_of is not None:
             as_ofs.append(pools_as_of)
@@ -251,8 +252,11 @@ async def get_token_depth(
         top = pools[0]
         depth_pool = DepthPool(address=top.address, dex=top.dex, model="unsupported")
 
-    amm_unsupported = pool is None
-    quotes = await asyncio.gather(*(_quote_row(jup, mint, s, price_usd, decimals) for s in sizes))
+    # A failed pools fetch is not "unsupported": without pool data the model has no reserves.
+    amm_unsupported = pool is None and not pools_failed
+    # One at a time: the Jupiter client paces live calls to the key's rate, and cache hits do
+    # not wait. (A burst of parallel quotes would trip the free key's 1 request a second.)
+    quotes = [await _quote_row(jup, mint, s, price_usd, decimals) for s in sizes]
     rows: list[DepthRow] = []
     quoted: list[datetime] = []
     for size, (route, q_at, q_stale) in zip(sizes, quotes, strict=True):

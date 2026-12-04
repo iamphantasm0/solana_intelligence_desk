@@ -20,7 +20,7 @@ from redis.asyncio import Redis
 
 from app.coingecko.cache import Cached, cached_fetch
 from app.coingecko.errors import UpstreamBadRequest, UpstreamUnavailable
-from app.coingecko.ratelimit import RateLimiter
+from app.coingecko.ratelimit import UpstreamBudgetExceeded
 from app.config import Settings, get_settings
 from app.redis import get_redis
 
@@ -28,7 +28,8 @@ log = structlog.get_logger(__name__)
 
 ORDER_PATH = "/swap/v2/order"
 USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
-RATE_KEY = "jup:ratelimit"
+RATE_KEY = "jup:pacer"
+MAX_PACE_WAIT_S = 8.0
 TIMEOUT_S = 8.0
 ATTEMPTS = 2
 RETRY_SLEEP_S = 1.0
@@ -39,12 +40,60 @@ def _utcnow() -> datetime:
     return datetime.now(UTC)
 
 
+# KEYS: the pacer key. ARGV: now (ms), gap (ms), max wait (ms).
+# Reserve the next free slot; returns the wait in ms, or -1 when the slot is too far away.
+_PACE_LUA = """
+local now = tonumber(ARGV[1])
+local gap = tonumber(ARGV[2])
+local nxt = tonumber(redis.call('GET', KEYS[1]) or '0')
+local slot = math.max(now, nxt)
+if slot - now > tonumber(ARGV[3]) then return -1 end
+redis.call('SET', KEYS[1], tostring(slot + gap), 'EX', 120)
+return slot - now
+"""
+
+
+class JupiterPacer:
+    """Spaces live Jupiter calls at least ``1 / per_second`` seconds apart across all processes
+    (the free key allows 1 request a second). ``reserve`` claims the next slot and returns how
+    long the caller must wait for it; the caller sleeps, so tests control the sleep."""
+
+    def __init__(
+        self,
+        redis: Redis,
+        per_second: int,
+        *,
+        key: str = RATE_KEY,
+        max_wait_s: float = MAX_PACE_WAIT_S,
+        clock: Callable[[], float] = time.time,
+    ) -> None:
+        self._redis = redis
+        self._gap_ms = 1000 // max(1, per_second)
+        self._key = key
+        self._max_wait_ms = int(max_wait_s * 1000)
+        self._clock = clock
+
+    async def reserve(self) -> float:
+        res: Any = await self._redis.eval(
+            _PACE_LUA,
+            1,
+            self._key,
+            str(int(self._clock() * 1000)),
+            str(self._gap_ms),
+            str(self._max_wait_ms),
+        )
+        wait_ms = int(res)
+        if wait_ms < 0:
+            raise UpstreamBudgetExceeded("jupiter pacing queue full")
+        return wait_ms / 1000
+
+
 class JupiterClient:
     def __init__(
         self,
         http: httpx.AsyncClient,
         settings: Settings,
-        limiter: RateLimiter,
+        limiter: JupiterPacer,
         redis: Redis,
         *,
         clock: Callable[[], datetime] = _utcnow,
@@ -72,7 +121,9 @@ class JupiterClient:
         headers = {"x-api-key": self._key.get_secret_value(), "accept": "application/json"}
         url = f"{self._base}{ORDER_PATH}"
         for attempt in range(ATTEMPTS):
-            await self._limiter.acquire()
+            wait = await self._limiter.reserve()
+            if wait > 0:
+                await self._sleep(wait)
             started = time.monotonic()
             status: int | None = None
             try:
@@ -87,7 +138,10 @@ class JupiterClient:
                 elapsed_ms=round((time.monotonic() - started) * 1000),
             )
             if status is not None and status < 400:
-                return resp.json()
+                try:
+                    return resp.json()
+                except ValueError:  # a 2xx that is not JSON (for example a CDN error page)
+                    raise UpstreamUnavailable(POLICY) from None
             if status is not None and status < 500 and status != 429:
                 raise UpstreamBadRequest(POLICY, status)
             if attempt + 1 < ATTEMPTS:
@@ -114,7 +168,7 @@ class JupiterClient:
 def build_jupiter_client(
     settings: Settings, redis: Redis, http: httpx.AsyncClient
 ) -> JupiterClient:
-    limiter = RateLimiter(redis, settings.JUPITER_RATE_LIMIT_PER_MIN, key=RATE_KEY)
+    limiter = JupiterPacer(redis, settings.JUPITER_RATE_LIMIT_PER_SEC)
     return JupiterClient(http, settings, limiter, redis)
 
 

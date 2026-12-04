@@ -265,6 +265,29 @@ async def test_depth_pool_without_reserves_and_jupiter_outage(env: Env) -> None:
         assert x["route"]["status"] == "unavailable" and x["route"]["output_usd"] is None
 
 
+async def test_depth_failed_pools_fetch_is_not_reported_as_unsupported(env: Env) -> None:
+    with respx.mock(assert_all_called=False) as router:
+        mock_cg(router)
+        router.get(f"{OC}/tokens/{WARREN}/pools").mock(return_value=Response(500))
+        mock_jup(router)
+        r = await env.http.get(f"/api/v1/tokens/{WARREN}/depth")
+    assert r.status_code == 200
+    for x in r.json()["rows"]:
+        assert x["amm"] == {"status": "no_reserves", "output_usd": None, "cost_pct": None}
+        assert x["route"]["status"] == "ok"
+
+
+async def test_depth_non_json_jupiter_2xx_is_unavailable_not_500(env: Env) -> None:
+    with respx.mock(assert_all_called=False) as router:
+        mock_cg(router)
+        mock_jup(router, return_value=Response(200, text="<html>bad gateway</html>"))
+        r = await env.http.get(f"/api/v1/tokens/{WARREN}/depth")
+    assert r.status_code == 200
+    for x in r.json()["rows"]:
+        assert x["route"]["status"] == "unavailable" and x["route"]["output_usd"] is None
+        assert x["amm"]["status"] == "ok"
+
+
 async def test_depth_picks_largest_constant_product_pool_not_the_top_pool(env: Env) -> None:
     doc = load_fixture("onchain_token_pools_onchain_only")
     # Put a bigger CLMM pool on top; the raydium pool must still be the one modelled.
