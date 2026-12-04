@@ -212,3 +212,73 @@ async def test_wallet_profile_trades_unavailable_is_502(env: Env) -> None:
         router.get(PNL_URL).mock(return_value=Response(200, json=load_fixture("wallet_pnl_1")))
         r = await env.http.get(f"/api/v1/wallets/{WALLET}")
     assert r.status_code in (404, 502, 503)
+
+
+async def _seed_pair(env: Env, other: str) -> None:
+    now = datetime.now(UTC)
+    for i, mint in enumerate(["CoMintAAA", "CoMintBBB", "CoMintCCC"]):
+        at = now - timedelta(hours=i + 1)
+        for who, delta in ((WALLET, 0), (other, 3)):
+            env.session.add(
+                TradeEventRow(
+                    id=f"cot-{who}-{mint}",
+                    mint=mint,
+                    pool_address=None,
+                    wallet=who,
+                    kind="buy",
+                    token_amount=1,
+                    volume_usd=10,
+                    block_time=at + timedelta(minutes=delta),
+                    tx_hash=f"cotx-{who}-{mint}",
+                    source="coingecko",
+                )
+            )
+    env.session.add(Token(mint="CoMintAAA", symbol="AAA", name="A", tracking=TokenTracking.none))
+    await env.session.flush()
+
+
+async def test_wallet_profile_includes_co_traders(env: Env) -> None:
+    other = "OtherCoTraderWallet1111111111111111111111111"
+    await _seed_pair(env, other)
+    with respx.mock(assert_all_called=False) as router:
+        router.get(TRADES_URL).mock(
+            return_value=Response(200, json=load_fixture("wallet_trades_0"))
+        )
+        router.get(PNL_URL).mock(return_value=Response(200, json=load_fixture("wallet_pnl_1")))
+        r = await env.http.get(f"/api/v1/wallets/{WALLET}")
+    assert r.status_code == 200
+    body = r.json()
+    assert "co_trading" not in body["unavailable"]
+    [row] = body["co_traders"]
+    assert row["address"] == other
+    assert row["explorer_url"] == f"https://solscan.io/account/{other}"
+    assert row["token_count"] == 3 and row["paired_trades"] == 3
+    assert [t["mint"] for t in row["tokens"]] == ["CoMintAAA", "CoMintBBB", "CoMintCCC"]
+    assert row["tokens"][0]["symbol"] == "AAA" and row["tokens"][1]["symbol"] is None
+    assert (
+        row["evidence"][0]["explorer_url"]
+        == f"https://solscan.io/tx/{row['evidence'][0]['tx_hash']}"
+    )
+    # Co-trading is a signal, never an observation.
+    assert await count(env, Observation, Observation.kind.like("%co_trad%")) == 0
+
+
+async def test_wallet_profile_co_trading_failure_is_unavailable_not_500(
+    env: Env, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from sqlalchemy.exc import OperationalError
+
+    async def boom(*_a: Any, **_k: Any) -> None:
+        raise OperationalError("select", {}, Exception("db down"))
+
+    monkeypatch.setattr("app.services.wallets.co_trader_rows", boom)
+    with respx.mock(assert_all_called=False) as router:
+        router.get(TRADES_URL).mock(
+            return_value=Response(200, json=load_fixture("wallet_trades_0"))
+        )
+        router.get(PNL_URL).mock(return_value=Response(200, json=load_fixture("wallet_pnl_1")))
+        r = await env.http.get(f"/api/v1/wallets/{WALLET}")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["co_traders"] == []
+    assert body["unavailable"] == {"co_trading": "data_unavailable"}

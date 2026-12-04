@@ -537,6 +537,38 @@ export interface components {
          * @enum {integer}
          */
         ChartDays: 1 | 7 | 30 | 90 | 365;
+        /** CoTraderEvidence */
+        CoTraderEvidence: {
+            /** Explorer Url */
+            explorer_url: string;
+            /** Tx Hash */
+            tx_hash: string;
+        };
+        /**
+         * CoTraderRow
+         * @description A wallet seen trading the same tokens within 10 minutes of this wallet. Co-timing only.
+         */
+        CoTraderRow: {
+            /** Address */
+            address: string;
+            /** Evidence */
+            evidence: components["schemas"]["CoTraderEvidence"][];
+            /** Explorer Url */
+            explorer_url: string;
+            /** Paired Trades */
+            paired_trades: number;
+            /** Token Count */
+            token_count: number;
+            /** Tokens */
+            tokens: components["schemas"]["CoTraderToken"][];
+        };
+        /** CoTraderToken */
+        CoTraderToken: {
+            /** Mint */
+            mint: string;
+            /** Symbol */
+            symbol?: string | null;
+        };
         /** ConcentrationTile */
         ConcentrationTile: {
             /** Caveat */
@@ -1930,6 +1962,11 @@ export interface components {
              * Format: date-time
              */
             as_of: string;
+            /**
+             * Co Traders
+             * @default []
+             */
+            co_traders: components["schemas"]["CoTraderRow"][];
             coverage: components["schemas"]["WalletCoverage"];
             /** Explorer Url */
             explorer_url: string;
