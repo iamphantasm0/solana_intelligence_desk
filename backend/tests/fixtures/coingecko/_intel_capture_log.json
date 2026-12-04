@@ -1,0 +1,156 @@
+[
+ {
+  "call": "CG /coins/markets",
+  "name": null,
+  "status": 200,
+  "latency_ms": 895,
+  "bytes": 78887
+ },
+ {
+  "call": "CG /coins/list",
+  "name": null,
+  "status": 200,
+  "latency_ms": 1337,
+  "bytes": 3844671
+ },
+ {
+  "call": "CG /tokens/HZ1JovNiVvGrGNiiYvEozEVgZ58xaU3RKwX8eACQBCt3/top_traders",
+  "name": null,
+  "status": 200,
+  "latency_ms": 4907,
+  "bytes": 15787
+ },
+ {
+  "call": "CG /tokens/HZ1JovNiVvGrGNiiYvEozEVgZ58xaU3RKwX8eACQBCt3/top_holders",
+  "name": "onchain_token_top_holders_longtail",
+  "status": 200,
+  "latency_ms": 615,
+  "bytes": 17316
+ },
+ {
+  "call": "CG /tokens/HZ1JovNiVvGrGNiiYvEozEVgZ58xaU3RKwX8eACQBCt3/trades",
+  "name": "onchain_token_trades_longtail",
+  "status": 200,
+  "latency_ms": 966,
+  "bytes": 288950
+ },
+ {
+  "call": "CG /tokens/HZ1JovNiVvGrGNiiYvEozEVgZ58xaU3RKwX8eACQBCt3/pools",
+  "name": "onchain_token_pools_longtail",
+  "status": 200,
+  "latency_ms": 474,
+  "bytes": 31903
+ },
+ {
+  "call": "CG /tokens/HZ1JovNiVvGrGNiiYvEozEVgZ58xaU3RKwX8eACQBCt3",
+  "name": "onchain_token_longtail",
+  "status": 200,
+  "latency_ms": 300,
+  "bytes": 933
+ },
+ {
+  "call": "CG /tokens/So11111111111111111111111111111111111111112/top_traders",
+  "name": "error_or_ok_top_traders_sol",
+  "status": 404,
+  "latency_ms": 282,
+  "bytes": 96
+ },
+ {
+  "call": "CG /tokens/JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN/top_traders",
+  "name": "onchain_token_top_traders_jup",
+  "status": 200,
+  "latency_ms": 2617,
+  "bytes": 16216
+ },
+ {
+  "call": "CG /tokens/JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN/top_holders",
+  "name": "onchain_token_top_holders_jup",
+  "status": 200,
+  "latency_ms": 492,
+  "bytes": 8778
+ },
+ {
+  "call": "CG /wallets/CYSsQsbx2YVi1JKiZua1PQubt7QuAFtJ9HY7xYUKGN94/trades",
+  "name": "wallet_trades_0",
+  "status": 200,
+  "latency_ms": 335,
+  "bytes": 39
+ },
+ {
+  "call": "CG /onchain/wallets/CYSsQsbx2YVi1JKiZua1PQubt7QuAFtJ9HY7xYUKGN94/pnl",
+  "name": "wallet_pnl_0",
+  "status": 200,
+  "latency_ms": 758,
+  "bytes": 49314
+ },
+ {
+  "call": "CG /wallets/HYe4vSaEGqQKnDrxWDrk3o5H2gznv7qtij5G6NNG8WHd/trades",
+  "name": "wallet_trades_1",
+  "status": 200,
+  "latency_ms": 782,
+  "bytes": 98291
+ },
+ {
+  "call": "CG /onchain/wallets/HYe4vSaEGqQKnDrxWDrk3o5H2gznv7qtij5G6NNG8WHd/pnl",
+  "name": "wallet_pnl_1",
+  "status": 200,
+  "latency_ms": 335,
+  "bytes": 57980
+ },
+ {
+  "call": "CG /pools/9n3dSLrERZQp95dHXywft7xV8D8xnGFLaUHtEhQVaXaC",
+  "name": "onchain_pool_composition_longtail",
+  "status": 200,
+  "latency_ms": 298,
+  "bytes": 2697
+ },
+ {
+  "call": "CG /tokens/JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN/pools",
+  "name": "onchain_token_pools_jup",
+  "status": 200,
+  "latency_ms": 441,
+  "bytes": 32551
+ },
+ {
+  "call": "CG /pools/C8Gr6AUuq9hEdSYJzoEpNcdjpojPZwqG5MtQbeouNNwg",
+  "name": "onchain_pool_composition_jup",
+  "status": 200,
+  "latency_ms": 285,
+  "bytes": 2041
+ },
+ {
+  "call": "CG /pools/uuWsyu7hG5dxzjtMNeh9U3SCsh2uDLEnprh59DQxwmm",
+  "name": "onchain_pool_composition_sol",
+  "status": 200,
+  "latency_ms": 323,
+  "bytes": 1885
+ },
+ {
+  "call": "CG /tokens/multi/Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB,EPjFWdd5Auf",
+  "name": null,
+  "status": 200,
+  "latency_ms": 674,
+  "bytes": 63772
+ },
+ {
+  "call": "JUP v2/order longtail",
+  "name": "quote_v2_order_longtail",
+  "status": 200,
+  "latency_ms": 1305,
+  "bytes": 1354
+ },
+ {
+  "call": "JUP v1/quote longtail",
+  "name": "quote_v1_longtail",
+  "status": 200,
+  "latency_ms": 412,
+  "bytes": 1056
+ },
+ {
+  "call": "JUP v2/order JUP",
+  "name": "quote_v2_order_jup",
+  "status": 200,
+  "latency_ms": 681,
+  "bytes": 1355
+ }
+]

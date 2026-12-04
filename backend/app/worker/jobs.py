@@ -17,7 +17,7 @@ from app.coingecko import (
     UpstreamUnavailable,
 )
 from app.config import Settings
-from app.models import Token
+from app.models import Token, WatchlistItem
 from app.services.baselines import baselines_empty, refresh_baselines
 from app.services.registry import refresh_token_registry, refresh_watch_set
 from app.services.stablecoins import refresh_stablecoin_flags
@@ -34,11 +34,13 @@ log = structlog.get_logger(__name__)
 
 
 async def watchlist_source(session: AsyncSession) -> list[tuple[str, int, datetime]]:
-    """(mint, watcher_count, last_added_at) per watchlisted mint.
-
-    TODO(Phase 5): query the watchlist table (grouped by mint) once it exists.
-    """
-    return []
+    """(mint, watcher_count, last_added_at) per watchlisted mint."""
+    rows = await session.execute(
+        select(WatchlistItem.mint, func.count(), func.max(WatchlistItem.created_at)).group_by(
+            WatchlistItem.mint
+        )
+    )
+    return [(mint, int(count), added) for mint, count, added in rows]
 
 
 async def _guarded(ctx: dict[str, Any], name: str, work: Callable[[], Awaitable[object]]) -> None:

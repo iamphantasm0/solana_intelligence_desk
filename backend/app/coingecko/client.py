@@ -12,7 +12,7 @@ import structlog
 from fastapi import Request
 from redis.asyncio import Redis
 
-from app.coingecko.cache import Cached, cached_fetch
+from app.coingecko.cache import Cached, cached_fetch, peek
 from app.coingecko.errors import UpstreamBadRequest, UpstreamUnavailable
 from app.coingecko.ratelimit import BudgetGuard, Priority, RateLimiter, UpstreamBudgetExceeded
 from app.config import Settings, get_settings
@@ -271,6 +271,12 @@ class CoinGeckoClient:
             "onchain_token_pools", f"{NETWORK}/tokens/{mint}/pools", None, priority
         )
 
+    async def peek_onchain_token_pools(self, mint: str) -> Any | None:
+        """The token's pools if already cached (any age); never calls CoinGecko."""
+        return await peek(
+            self._redis, "onchain_token_pools", {"path": f"{NETWORK}/tokens/{mint}/pools"}
+        )
+
     async def onchain_pool(self, addr: str, priority: Priority = "interactive") -> Cached[Any]:
         params = {"include": "base_token,quote_token"}
         return await self._cached("onchain_pool", f"{NETWORK}/pools/{addr}", params, priority)
@@ -297,6 +303,53 @@ class CoinGeckoClient:
     ) -> Cached[Any]:
         return await self._cached(
             "onchain_token_trades", f"{NETWORK}/tokens/{mint}/trades", None, priority
+        )
+
+    # -- wallet intelligence -----------------------------------------------------------------
+
+    async def token_top_traders(
+        self,
+        mint: str,
+        *,
+        sort: str = "realized_pnl_usd_desc",
+        limit: int = 20,
+        priority: Priority = "interactive",
+    ) -> Cached[Any]:
+        params: dict[str, Any] = {"traders": limit, "include_address_label": "true"}
+        if sort != "realized_pnl_usd_desc":  # the API default; only send overrides
+            params["sort"] = sort
+        return await self._cached(
+            "token_top_traders", f"{NETWORK}/tokens/{mint}/top_traders", params, priority
+        )
+
+    async def token_top_holders(
+        self, mint: str, *, limit: int = 40, priority: Priority = "interactive"
+    ) -> Cached[Any]:
+        params = {"holders": limit, "include_pnl_details": "true"}
+        return await self._cached(
+            "token_top_holders", f"{NETWORK}/tokens/{mint}/top_holders", params, priority
+        )
+
+    async def wallet_trades(
+        self, address: str, *, token: str | None = None, priority: Priority = "interactive"
+    ) -> Cached[Any]:
+        params = {"token": token} if token else None
+        return await self._cached(
+            "wallet_trades", f"{NETWORK}/wallets/{address}/trades", params, priority
+        )
+
+    async def wallet_pnl(self, address: str, priority: Priority = "interactive") -> Cached[Any]:
+        # No network segment in this path; the network is a query parameter.
+        return await self._cached(
+            "wallet_pnl", f"/onchain/wallets/{address}/pnl", {"networks": "solana"}, priority
+        )
+
+    async def onchain_pool_composition(
+        self, address: str, priority: Priority = "interactive"
+    ) -> Cached[Any]:
+        params = {"include": "dex", "include_composition": "true"}
+        return await self._cached(
+            "onchain_pool_composition", f"{NETWORK}/pools/{address}", params, priority
         )
 
     # -- search / health ---------------------------------------------------------------------

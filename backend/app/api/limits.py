@@ -12,6 +12,7 @@ import structlog
 from fastapi import Depends, Request, Response
 from redis.asyncio import Redis
 
+from app.auth.sessions import session_user_from_request
 from app.config import Settings, get_settings
 from app.redis import get_redis
 
@@ -116,10 +117,15 @@ def rate_limited(rl: RateLimit) -> Callable[..., Awaitable[None]]:
     """Build a FastAPI dependency enforcing ``rl`` with a Redis fixed-window counter."""
 
     async def dependency(request: Request, redis: Annotated[Redis, Depends(get_redis)]) -> None:
-        # TODO(Phase 5): "user_or_ip" keys on the session user id once auth exists.
         ip = client_ip(request, get_settings())
         current_client_ip.set(ip)  # upstream misses of this request are charged to the caller
+        # The IP is always charged, so throwaway sessions on one IP stay bounded by the
+        # per-IP rate. A signed-in caller is charged to their user key as well.
         await hit(redis, rl, ip)
+        if rl.key == "user_or_ip":
+            user = await session_user_from_request(request, redis)
+            if user is not None:
+                await hit(redis, rl, f"user:{user.user_id}")
 
     return dependency
 

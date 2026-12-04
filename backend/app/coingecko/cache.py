@@ -75,6 +75,12 @@ async def _read(redis: Redis, key: str) -> _Entry | None:
         return None
 
 
+async def peek(redis: Redis, name: str, params: Mapping[str, Any]) -> Any | None:
+    """The cached payload for a request, however old, or None. Never fetches, never charges."""
+    entry = await _read(redis, cache_key(name, params))
+    return None if entry is None or entry.not_found else entry.data
+
+
 async def _charge_miss(redis: Redis) -> None:
     """Charge one upstream miss to the current request's client IP (interactive callers).
     Requests for tracked tokens are exempt (see ``api.limits.upstream_miss_exempt``)."""

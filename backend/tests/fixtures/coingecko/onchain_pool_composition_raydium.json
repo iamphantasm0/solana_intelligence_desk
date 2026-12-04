@@ -1,0 +1,116 @@
+{
+ "data": {
+  "id": "solana_3xwCGDWimy9xYBiWBbjwfhsSMsVbVdGMFeapBBbve391",
+  "type": "pool",
+  "attributes": {
+   "base_token_price_usd": "0.0188235324094086822121629939120248938676127829999023740946740886",
+   "base_token_price_native_currency": "0.000273610714575773",
+   "base_token_balance": "2088191.20781",
+   "base_token_liquidity_usd": "39129.665255394058392452422069749483340777322906811751",
+   "quote_token_price_usd": "579.161552828738654817956653710721890473361875403823103638680829",
+   "quote_token_price_native_currency": "8.54704372316215",
+   "quote_token_balance": "67.58529661",
+   "quote_token_liquidity_usd": "39561.333244606162647269446346122931640760573079934827",
+   "base_token_price_quote_token": "0.00003201232186",
+   "quote_token_price_base_token": "31237.9715699882",
+   "address": "3xwCGDWimy9xYBiWBbjwfhsSMsVbVdGMFeapBBbve391",
+   "name": "Warren / BRK.Bx",
+   "pool_name": "Warren / BRK.Bx",
+   "pool_fee_percentage": null,
+   "pool_created_at": "2026-12-01T23:17:45Z",
+   "fdv_usd": "401909.71086",
+   "market_cap_usd": null,
+   "price_change_percentage": {
+    "m5": "0.376",
+    "m15": "8.994",
+    "m30": "-9.481",
+    "h1": "20.883",
+    "h6": "21.414",
+    "h24": "27.678"
+   },
+   "transactions": {
+    "m5": {
+     "buys": 9,
+     "sells": 26,
+     "buyers": 9,
+     "sellers": 20,
+     "unique_traders": 27
+    },
+    "m15": {
+     "buys": 20,
+     "sells": 95,
+     "buyers": 19,
+     "sellers": 59,
+     "unique_traders": 72
+    },
+    "m30": {
+     "buys": 240,
+     "sells": 179,
+     "buyers": 92,
+     "sellers": 104,
+     "unique_traders": 156
+    },
+    "h1": {
+     "buys": 278,
+     "sells": 412,
+     "buyers": 110,
+     "sellers": 160,
+     "unique_traders": 215
+    },
+    "h6": {
+     "buys": 783,
+     "sells": 978,
+     "buyers": 278,
+     "sellers": 375,
+     "unique_traders": 526
+    },
+    "h24": {
+     "buys": 5962,
+     "sells": 5563,
+     "buyers": 1475,
+     "sellers": 1657,
+     "unique_traders": 2357
+    }
+   },
+   "volume_usd": {
+    "m5": "3653.3313104877",
+    "m15": "7163.878274211",
+    "m30": "21835.3646540015",
+    "h1": "35437.0429759059",
+    "h6": "78229.9191787379",
+    "h24": "492558.378804173"
+   },
+   "reserve_in_usd": "78690.9985",
+   "locked_liquidity_percentage": "99.8400000003316"
+  },
+  "relationships": {
+   "base_token": {
+    "data": {
+     "id": "solana_F48FcVZSX7yj17mN8ig4GQKY6gM4QK3gzRgxTrTegam4",
+     "type": "token"
+    }
+   },
+   "quote_token": {
+    "data": {
+     "id": "solana_Xs6B6zawENwAbWVi7w92rjazLuAr5Az59qgWKcNb45x",
+     "type": "token"
+    }
+   },
+   "dex": {
+    "data": {
+     "id": "raydium",
+     "type": "dex"
+    }
+   }
+  }
+ },
+ "included": [
+  {
+   "id": "raydium",
+   "type": "dex",
+   "attributes": {
+    "name": "Raydium"
+   }
+  }
+ ]
+}

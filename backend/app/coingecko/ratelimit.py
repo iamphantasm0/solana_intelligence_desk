@@ -58,11 +58,13 @@ class RateLimiter:
         window_s: int = 60,
         max_wait_s: float = 10.0,
         *,
+        key: str = RATE_KEY,
         clock: Callable[[], float] = time.time,
         sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
     ) -> None:
         self._redis = redis
         self._limit = limit_per_min
+        self._key = key
         self._window = window_s
         self._max_wait = max_wait_s
         self._clock = clock
@@ -75,7 +77,7 @@ class RateLimiter:
             res: Any = await self._redis.eval(
                 _ACQUIRE_LUA,
                 1,
-                RATE_KEY,
+                self._key,
                 repr(now),
                 str(self._window),
                 str(self._limit),

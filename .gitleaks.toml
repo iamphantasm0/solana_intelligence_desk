@@ -7,3 +7,7 @@ paths = [
   '''backend/tests/fixtures/''',
   '''\.env\.example$''',
 ]
+# Dummy key the depth-route tests use to prove the Jupiter key never reaches logs.
+regexes = [
+  '''^jup-route-secret-key-789$''',
+]

@@ -1,0 +1,140 @@
+{
+ "data": {
+  "id": "solana_9n3dSLrERZQp95dHXywft7xV8D8xnGFLaUHtEhQVaXaC",
+  "type": "pool",
+  "attributes": {
+   "base_token_price_usd": "0.0456306832006207777365062593376130884627028096",
+   "base_token_price_native_currency": "0.000670294493877551",
+   "base_token_balance": "3085340.09119",
+   "base_token_liquidity_usd": "140856.810970873878733263094204108304581357315439829702",
+   "quote_token_price_usd": "68.068918264885385364315705408",
+   "quote_token_price_native_currency": "1.0",
+   "quote_token_balance": "1817.869281285",
+   "quote_token_liquidity_usd": "123814.58552912735398704351230131051542014969",
+   "base_token_price_quote_token": "0.0006702944939",
+   "quote_token_price_base_token": "1491.881567183",
+   "address": "9n3dSLrERZQp95dHXywft7xV8D8xnGFLaUHtEhQVaXaC",
+   "name": "PYTH / SOL 0.25%",
+   "pool_name": "PYTH / SOL",
+   "pool_fee_percentage": "0.25",
+   "pool_created_at": "2024-02-08T02:04:35Z",
+   "fdv_usd": "456304903.667829",
+   "market_cap_usd": "359339701.867829",
+   "price_change_percentage": {
+    "m5": "0.375",
+    "m15": "2.81",
+    "m30": "2.566",
+    "h1": "1.875",
+    "h6": "0.566",
+    "h24": "2.832"
+   },
+   "transactions": {
+    "m5": {
+     "buys": 24,
+     "sells": 0,
+     "buyers": 4,
+     "sellers": 0,
+     "unique_traders": 4
+    },
+    "m15": {
+     "buys": 31,
+     "sells": 2,
+     "buyers": 5,
+     "sellers": 1,
+     "unique_traders": 6
+    },
+    "m30": {
+     "buys": 39,
+     "sells": 18,
+     "buyers": 6,
+     "sellers": 3,
+     "unique_traders": 8
+    },
+    "h1": {
+     "buys": 56,
+     "sells": 96,
+     "buyers": 8,
+     "sellers": 20,
+     "unique_traders": 25
+    },
+    "h6": {
+     "buys": 347,
+     "sells": 431,
+     "buyers": 16,
+     "sellers": 29,
+     "unique_traders": 40
+    },
+    "h24": {
+     "buys": 1843,
+     "sells": 2180,
+     "buyers": 64,
+     "sellers": 70,
+     "unique_traders": 111
+    }
+   },
+   "volume_usd": {
+    "m5": "1763.9798352949",
+    "m15": "2734.5395274394",
+    "m30": "4689.9730526068",
+    "h1": "30204.4245087576",
+    "h6": "67177.1061803494",
+    "h24": "345749.113188114"
+   },
+   "reserve_in_usd": "264671.3965",
+   "locked_liquidity_percentage": null
+  },
+  "relationships": {
+   "base_token": {
+    "data": {
+     "id": "solana_HZ1JovNiVvGrGNiiYvEozEVgZ58xaU3RKwX8eACQBCt3",
+     "type": "token"
+    }
+   },
+   "quote_token": {
+    "data": {
+     "id": "solana_So11111111111111111111111111111111111111112",
+     "type": "token"
+    }
+   },
+   "dex": {
+    "data": {
+     "id": "raydium-clmm",
+     "type": "dex"
+    }
+   }
+  }
+ },
+ "included": [
+  {
+   "id": "raydium-clmm",
+   "type": "dex",
+   "attributes": {
+    "name": "Raydium (CLMM)"
+   }
+  },
+  {
+   "id": "solana_HZ1JovNiVvGrGNiiYvEozEVgZ58xaU3RKwX8eACQBCt3",
+   "type": "token",
+   "attributes": {
+    "address": "HZ1JovNiVvGrGNiiYvEozEVgZ58xaU3RKwX8eACQBCt3",
+    "name": "Pyth Network",
+    "symbol": "PYTH",
+    "decimals": 6,
+    "image_url": "https://coin-images.coingecko.com/coins/images/31924/large/pyth.png?1701245725",
+    "coingecko_coin_id": "pyth-network"
+   }
+  },
+  {
+   "id": "solana_So11111111111111111111111111111111111111112",
+   "type": "token",
+   "attributes": {
+    "address": "So11111111111111111111111111111111111111112",
+    "name": "Wrapped SOL",
+    "symbol": "SOL",
+    "decimals": 9,
+    "image_url": "https://coin-images.coingecko.com/coins/images/21629/large/solana.jpg?1696520989",
+    "coingecko_coin_id": "wrapped-solana"
+   }
+  }
+ ]
+}

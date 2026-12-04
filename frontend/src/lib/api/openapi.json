@@ -1,6 +1,47 @@
 {
   "components": {
     "schemas": {
+      "AmmDepth": {
+        "description": "The constant-product estimate for one sell size. Numbers exist only when status is ok.",
+        "properties": {
+          "cost_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Pct"
+          },
+          "output_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Output Usd"
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "unsupported_pool_model",
+              "no_reserves"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "AmmDepth",
+        "type": "object"
+      },
       "BreadthTile": {
         "properties": {
           "caveat": {
@@ -253,6 +294,98 @@
         "title": "CreatedReport",
         "type": "object"
       },
+      "DepthPool": {
+        "properties": {
+          "address": {
+            "title": "Address",
+            "type": "string"
+          },
+          "dex": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dex"
+          },
+          "fee": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fee"
+          },
+          "fee_source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "pool",
+                  "documented_default",
+                  "estimated_third_party"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fee Source"
+          },
+          "model": {
+            "enum": [
+              "constant_product",
+              "unsupported"
+            ],
+            "title": "Model",
+            "type": "string"
+          }
+        },
+        "required": [
+          "address",
+          "model"
+        ],
+        "title": "DepthPool",
+        "type": "object"
+      },
+      "DepthRow": {
+        "properties": {
+          "amm": {
+            "$ref": "#/components/schemas/AmmDepth"
+          },
+          "difference_pts": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Difference Pts"
+          },
+          "route": {
+            "$ref": "#/components/schemas/RouteDepth"
+          },
+          "size_usd": {
+            "title": "Size Usd",
+            "type": "number"
+          }
+        },
+        "required": [
+          "size_usd",
+          "amm",
+          "route"
+        ],
+        "title": "DepthRow",
+        "type": "object"
+      },
       "EcosystemStats": {
         "properties": {
           "advancers": {
@@ -322,6 +455,59 @@
         "title": "ErrorBody",
         "type": "object"
       },
+      "EvidenceItem": {
+        "description": "A thing a statement rests on. ``id`` is deterministic (``trade:<tx>``, ``wallet:<addr>``,\n``pool:<addr>``, ``quote:<size_usd>``, ``source:<key>``); ``ref`` is the tx hash, address,\npool address, quoted mint or URL it points at.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "trade",
+              "wallet",
+              "pool",
+              "quote",
+              "source"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "observed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed At"
+          },
+          "ref": {
+            "title": "Ref",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "label",
+          "ref",
+          "source"
+        ],
+        "title": "EvidenceItem",
+        "type": "object"
+      },
       "Glance": {
         "description": "Each tile is null when no token has its input.",
         "properties": {
@@ -382,6 +568,121 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
+      "HolderRow": {
+        "properties": {
+          "address": {
+            "title": "Address",
+            "type": "string"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "explorer_url": {
+            "title": "Explorer Url",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "percentage": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percentage"
+          },
+          "rank": {
+            "title": "Rank",
+            "type": "integer"
+          },
+          "value_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value Usd"
+          }
+        },
+        "required": [
+          "rank",
+          "address",
+          "explorer_url"
+        ],
+        "title": "HolderRow",
+        "type": "object"
+      },
+      "HolderSummary": {
+        "properties": {
+          "holders": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/HolderRow"
+            },
+            "title": "Holders",
+            "type": "array"
+          },
+          "last_updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Updated At"
+          },
+          "top10_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top10 Pct"
+          },
+          "top40_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top40 Pct"
+          }
+        },
+        "title": "HolderSummary",
+        "type": "object"
+      },
       "InsightPopulation": {
         "description": "The one token set every overview count uses.",
         "properties": {
@@ -428,6 +729,60 @@
           "label"
         ],
         "title": "InsightPopulation",
+        "type": "object"
+      },
+      "IssuedSignInInput": {
+        "description": "The ``SolanaSignInInput`` the server issues: always exactly these fields, so the wallet\n(or the ``signMessage`` fallback) signs a message the server can rebuild byte for byte.",
+        "properties": {
+          "address": {
+            "title": "Address",
+            "type": "string"
+          },
+          "chainId": {
+            "title": "Chainid",
+            "type": "string"
+          },
+          "domain": {
+            "title": "Domain",
+            "type": "string"
+          },
+          "expirationTime": {
+            "title": "Expirationtime",
+            "type": "string"
+          },
+          "issuedAt": {
+            "title": "Issuedat",
+            "type": "string"
+          },
+          "nonce": {
+            "title": "Nonce",
+            "type": "string"
+          },
+          "statement": {
+            "title": "Statement",
+            "type": "string"
+          },
+          "uri": {
+            "title": "Uri",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "domain",
+          "address",
+          "statement",
+          "uri",
+          "version",
+          "chainId",
+          "nonce",
+          "issuedAt",
+          "expirationTime"
+        ],
+        "title": "IssuedSignInInput",
         "type": "object"
       },
       "LiquidityRow": {
@@ -849,6 +1204,20 @@
           "thin_market"
         ],
         "title": "MultipleRow",
+        "type": "object"
+      },
+      "NonceRequest": {
+        "properties": {
+          "address": {
+            "maxLength": 64,
+            "title": "Address",
+            "type": "string"
+          }
+        },
+        "required": [
+          "address"
+        ],
+        "title": "NonceRequest",
         "type": "object"
       },
       "OnchainStats": {
@@ -1601,6 +1970,14 @@
             "title": "Data As Of",
             "type": "string"
           },
+          "evidence": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/EvidenceItem"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
           "generated_at": {
             "format": "date-time",
             "title": "Generated At",
@@ -1611,10 +1988,11 @@
             "type": "string"
           },
           "schema_version": {
-            "default": 2,
+            "default": 3,
             "enum": [
               1,
-              2
+              2,
+              3
             ],
             "title": "Schema Version",
             "type": "integer"
@@ -1822,6 +2200,71 @@
           "rows"
         ],
         "title": "ReportTable",
+        "type": "object"
+      },
+      "RouteDepth": {
+        "description": "Jupiter's quote (an estimate, not a guaranteed fill). ``stale`` rows carry the numbers of\nan older quote, dated by ``quoted_at``.",
+        "properties": {
+          "cost_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Pct"
+          },
+          "hops": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hops"
+          },
+          "output_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Output Usd"
+          },
+          "quoted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quoted At"
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "no_route",
+              "unavailable",
+              "stale"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "RouteDepth",
         "type": "object"
       },
       "SearchPool": {
@@ -2333,6 +2776,102 @@
         "title": "ShareRow",
         "type": "object"
       },
+      "SignInAccount": {
+        "properties": {
+          "address": {
+            "maxLength": 64,
+            "title": "Address",
+            "type": "string"
+          },
+          "publicKey": {
+            "description": "base64",
+            "maxLength": 64,
+            "title": "Publickey",
+            "type": "string"
+          }
+        },
+        "required": [
+          "address",
+          "publicKey"
+        ],
+        "title": "SignInAccount",
+        "type": "object"
+      },
+      "SignInOutput": {
+        "description": "``SolanaSignInOutput`` with the byte fields base64-encoded.",
+        "properties": {
+          "account": {
+            "$ref": "#/components/schemas/SignInAccount"
+          },
+          "signature": {
+            "description": "base64",
+            "maxLength": 128,
+            "title": "Signature",
+            "type": "string"
+          },
+          "signedMessage": {
+            "description": "base64",
+            "maxLength": 2732,
+            "title": "Signedmessage",
+            "type": "string"
+          },
+          "signedMessageFormat": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SignedMessageFormat"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "account",
+          "signedMessage",
+          "signature"
+        ],
+        "title": "SignInOutput",
+        "type": "object"
+      },
+      "SignedInUser": {
+        "properties": {
+          "address": {
+            "title": "Address",
+            "type": "string"
+          }
+        },
+        "required": [
+          "address"
+        ],
+        "title": "SignedInUser",
+        "type": "object"
+      },
+      "SignedMessageFormat": {
+        "properties": {
+          "kind": {
+            "maxLength": 64,
+            "title": "Kind",
+            "type": "string"
+          },
+          "messageVersion": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Messageversion"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "SignedMessageFormat",
+        "type": "object"
+      },
       "SolRelative": {
         "properties": {
           "answer": {
@@ -2478,6 +3017,14 @@
       "Statement": {
         "description": "One sentence: a ``fact`` states numbers, an ``analysis`` interprets them. In a report,\n``refs`` are keys of ``ReportPayload.values``.",
         "properties": {
+          "evidence": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
           "kind": {
             "enum": [
               "fact",
@@ -2628,6 +3175,77 @@
           }
         },
         "title": "TokenContext",
+        "type": "object"
+      },
+      "TokenDepth": {
+        "properties": {
+          "as_of": {
+            "format": "date-time",
+            "title": "As Of",
+            "type": "string"
+          },
+          "pool": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DepthPool"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "quote_asset": {
+            "const": "USDC",
+            "default": "USDC",
+            "title": "Quote Asset",
+            "type": "string"
+          },
+          "quoted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quoted At"
+          },
+          "read": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Statement"
+            },
+            "title": "Read",
+            "type": "array"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/DepthRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "sizes_usd": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Sizes Usd",
+            "type": "array"
+          },
+          "stale": {
+            "default": false,
+            "title": "Stale",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "sizes_usd",
+          "rows",
+          "as_of"
+        ],
+        "title": "TokenDepth",
         "type": "object"
       },
       "TokenDetail": {
@@ -2985,6 +3603,69 @@
         "title": "TokenRow",
         "type": "object"
       },
+      "TokenWallets": {
+        "properties": {
+          "activity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TraderSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "as_of": {
+            "format": "date-time",
+            "title": "As Of",
+            "type": "string"
+          },
+          "holders": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HolderSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "read": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Statement"
+            },
+            "title": "Read",
+            "type": "array"
+          },
+          "stale": {
+            "default": false,
+            "title": "Stale",
+            "type": "boolean"
+          },
+          "top_traders": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/TraderRow"
+            },
+            "title": "Top Traders",
+            "type": "array"
+          },
+          "unavailable": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {},
+            "title": "Unavailable",
+            "type": "object"
+          }
+        },
+        "required": [
+          "as_of"
+        ],
+        "title": "TokenWallets",
+        "type": "object"
+      },
       "TopPool": {
         "properties": {
           "address": {
@@ -3062,6 +3743,189 @@
           "address"
         ],
         "title": "TopPool",
+        "type": "object"
+      },
+      "TraderRow": {
+        "description": "One of CoinGecko's top traders. PnL figures are CoinGecko's own, all-time, and can be\nwrong for individual wallets; nothing is derived from them.",
+        "properties": {
+          "address": {
+            "title": "Address",
+            "type": "string"
+          },
+          "buy_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buy Usd"
+          },
+          "buys": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buys"
+          },
+          "explorer_url": {
+            "title": "Explorer Url",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "realized_pnl_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Realized Pnl Usd"
+          },
+          "sell_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sell Usd"
+          },
+          "sells": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sells"
+          },
+          "unrealized_pnl_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unrealized Pnl Usd"
+          }
+        },
+        "required": [
+          "address",
+          "explorer_url"
+        ],
+        "title": "TraderRow",
+        "type": "object"
+      },
+      "TraderSummary": {
+        "description": "Who traded the token in the latest trades CoinGecko returns (a short window).",
+        "properties": {
+          "buyer_wallets": {
+            "title": "Buyer Wallets",
+            "type": "integer"
+          },
+          "distinct_wallets": {
+            "title": "Distinct Wallets",
+            "type": "integer"
+          },
+          "net_buyer_wallets": {
+            "title": "Net Buyer Wallets",
+            "type": "integer"
+          },
+          "net_seller_wallets": {
+            "title": "Net Seller Wallets",
+            "type": "integer"
+          },
+          "top5_buy_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top5 Buy Share"
+          },
+          "total_buy_usd": {
+            "title": "Total Buy Usd",
+            "type": "number"
+          },
+          "total_sell_usd": {
+            "title": "Total Sell Usd",
+            "type": "number"
+          },
+          "trade_count": {
+            "title": "Trade Count",
+            "type": "integer"
+          },
+          "wallets": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/WalletFlow"
+            },
+            "title": "Wallets",
+            "type": "array"
+          },
+          "window_end": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Window End"
+          },
+          "window_start": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Window Start"
+          }
+        },
+        "required": [
+          "trade_count",
+          "distinct_wallets",
+          "buyer_wallets",
+          "net_buyer_wallets",
+          "net_seller_wallets",
+          "total_buy_usd",
+          "total_sell_usd"
+        ],
+        "title": "TraderSummary",
         "type": "object"
       },
       "UnusualInsight": {
@@ -3333,6 +4197,611 @@
         ],
         "title": "ValidationError",
         "type": "object"
+      },
+      "VerifyRequest": {
+        "properties": {
+          "nonce": {
+            "pattern": "^[A-Za-z0-9]{16}$",
+            "title": "Nonce",
+            "type": "string"
+          },
+          "output": {
+            "$ref": "#/components/schemas/SignInOutput"
+          }
+        },
+        "required": [
+          "nonce",
+          "output"
+        ],
+        "title": "VerifyRequest",
+        "type": "object"
+      },
+      "WalletActivity": {
+        "description": "What the wallet did in the last 7 days, from the trades CoinGecko returned (USD at\ntrade time). Nothing here is PnL.",
+        "properties": {
+          "buy_usd_7d": {
+            "title": "Buy Usd 7D",
+            "type": "number"
+          },
+          "first_seen_window": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Seen Window"
+          },
+          "last_trade_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Trade At"
+          },
+          "median_trade_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Trade Usd"
+          },
+          "net_usd_7d": {
+            "title": "Net Usd 7D",
+            "type": "number"
+          },
+          "pools_7d": {
+            "title": "Pools 7D",
+            "type": "integer"
+          },
+          "sell_usd_7d": {
+            "title": "Sell Usd 7D",
+            "type": "number"
+          },
+          "tokens_7d": {
+            "title": "Tokens 7D",
+            "type": "integer"
+          },
+          "trades_7d": {
+            "title": "Trades 7D",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "trades_7d",
+          "tokens_7d",
+          "pools_7d",
+          "buy_usd_7d",
+          "sell_usd_7d",
+          "net_usd_7d"
+        ],
+        "title": "WalletActivity",
+        "type": "object"
+      },
+      "WalletCoverage": {
+        "properties": {
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "source": {
+            "const": "coingecko_wallet_trades",
+            "default": "coingecko_wallet_trades",
+            "title": "Source",
+            "type": "string"
+          },
+          "trades_seen": {
+            "title": "Trades Seen",
+            "type": "integer"
+          },
+          "truncated": {
+            "default": false,
+            "title": "Truncated",
+            "type": "boolean"
+          },
+          "window": {
+            "const": "7d",
+            "default": "7d",
+            "title": "Window",
+            "type": "string"
+          }
+        },
+        "required": [
+          "trades_seen",
+          "note"
+        ],
+        "title": "WalletCoverage",
+        "type": "object"
+      },
+      "WalletFlow": {
+        "description": "One wallet's trades of the token in the sampled window (USD at trade time).",
+        "properties": {
+          "address": {
+            "title": "Address",
+            "type": "string"
+          },
+          "buy_usd": {
+            "title": "Buy Usd",
+            "type": "number"
+          },
+          "buys": {
+            "title": "Buys",
+            "type": "integer"
+          },
+          "net_usd": {
+            "title": "Net Usd",
+            "type": "number"
+          },
+          "sell_usd": {
+            "title": "Sell Usd",
+            "type": "number"
+          },
+          "sells": {
+            "title": "Sells",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "address",
+          "buys",
+          "sells",
+          "buy_usd",
+          "sell_usd",
+          "net_usd"
+        ],
+        "title": "WalletFlow",
+        "type": "object"
+      },
+      "WalletPnl": {
+        "description": "All-time PnL as CoinGecko reports it. Can be wrong for individual wallets.",
+        "properties": {
+          "tokens": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/WalletPnlToken"
+            },
+            "title": "Tokens",
+            "type": "array"
+          },
+          "total_realized_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Realized Usd"
+          },
+          "total_unrealized_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Unrealized Usd"
+          }
+        },
+        "title": "WalletPnl",
+        "type": "object"
+      },
+      "WalletPnlToken": {
+        "description": "CoinGecko's all-time figures for one token. Passed through, never computed by SID.",
+        "properties": {
+          "buy_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buy Usd"
+          },
+          "buys": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buys"
+          },
+          "mint": {
+            "title": "Mint",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "realized_pnl_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Realized Pnl Usd"
+          },
+          "sell_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sell Usd"
+          },
+          "sells": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sells"
+          },
+          "symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symbol"
+          },
+          "unrealized_pnl_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unrealized Pnl Usd"
+          }
+        },
+        "required": [
+          "mint"
+        ],
+        "title": "WalletPnlToken",
+        "type": "object"
+      },
+      "WalletProfile": {
+        "properties": {
+          "activity": {
+            "$ref": "#/components/schemas/WalletActivity"
+          },
+          "address": {
+            "title": "Address",
+            "type": "string"
+          },
+          "as_of": {
+            "format": "date-time",
+            "title": "As Of",
+            "type": "string"
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/WalletCoverage"
+          },
+          "explorer_url": {
+            "title": "Explorer Url",
+            "type": "string"
+          },
+          "pnl": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WalletPnl"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "read": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Statement"
+            },
+            "title": "Read",
+            "type": "array"
+          },
+          "recent_trades": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/WalletTrade"
+            },
+            "title": "Recent Trades",
+            "type": "array"
+          },
+          "stale": {
+            "default": false,
+            "title": "Stale",
+            "type": "boolean"
+          },
+          "tags": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/WalletTag"
+            },
+            "title": "Tags",
+            "type": "array"
+          },
+          "token_activity": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/WalletTokenFlow"
+            },
+            "title": "Token Activity",
+            "type": "array"
+          },
+          "unavailable": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {},
+            "title": "Unavailable",
+            "type": "object"
+          }
+        },
+        "required": [
+          "address",
+          "explorer_url",
+          "activity",
+          "coverage",
+          "as_of"
+        ],
+        "title": "WalletProfile",
+        "type": "object"
+      },
+      "WalletTag": {
+        "description": "A behaviour observed in the window, with the transactions that support it.",
+        "properties": {
+          "evidence": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "evidence_count": {
+            "title": "Evidence Count",
+            "type": "integer"
+          },
+          "subject_mint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject Mint"
+          },
+          "subject_symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject Symbol"
+          },
+          "tag": {
+            "enum": [
+              "accumulator",
+              "distributor",
+              "frequent_trader",
+              "large_trader",
+              "early_entrant"
+            ],
+            "title": "Tag",
+            "type": "string"
+          },
+          "window": {
+            "title": "Window",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tag",
+          "window",
+          "evidence_count",
+          "evidence"
+        ],
+        "title": "WalletTag",
+        "type": "object"
+      },
+      "WalletTokenFlow": {
+        "description": "One token in the wallet's 7-day trades.",
+        "properties": {
+          "buy_usd": {
+            "title": "Buy Usd",
+            "type": "number"
+          },
+          "mint": {
+            "title": "Mint",
+            "type": "string"
+          },
+          "net_usd": {
+            "title": "Net Usd",
+            "type": "number"
+          },
+          "sell_usd": {
+            "title": "Sell Usd",
+            "type": "number"
+          },
+          "symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symbol"
+          },
+          "trades": {
+            "title": "Trades",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "mint",
+          "trades",
+          "buy_usd",
+          "sell_usd",
+          "net_usd"
+        ],
+        "title": "WalletTokenFlow",
+        "type": "object"
+      },
+      "WalletTrade": {
+        "properties": {
+          "block_time": {
+            "format": "date-time",
+            "title": "Block Time",
+            "type": "string"
+          },
+          "explorer_url": {
+            "title": "Explorer Url",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "buy",
+              "sell"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "mint": {
+            "title": "Mint",
+            "type": "string"
+          },
+          "pool_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pool Address"
+          },
+          "symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symbol"
+          },
+          "tx_hash": {
+            "title": "Tx Hash",
+            "type": "string"
+          },
+          "volume_usd": {
+            "title": "Volume Usd",
+            "type": "number"
+          }
+        },
+        "required": [
+          "tx_hash",
+          "mint",
+          "kind",
+          "volume_usd",
+          "block_time",
+          "explorer_url"
+        ],
+        "title": "WalletTrade",
+        "type": "object"
+      },
+      "WatchlistMints": {
+        "properties": {
+          "max": {
+            "default": 50,
+            "title": "Max",
+            "type": "integer"
+          },
+          "mints": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Mints",
+            "type": "array"
+          }
+        },
+        "required": [
+          "mints"
+        ],
+        "title": "WatchlistMints",
+        "type": "object"
+      },
+      "WatchlistRows": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TokenRow"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "max": {
+            "default": 50,
+            "title": "Max",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "WatchlistRows",
+        "type": "object"
       }
     }
   },
@@ -3342,6 +4811,247 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/auth/logout": {
+      "post": {
+        "description": "Revoke the session server-side and clear the cookie. Idempotent.",
+        "operationId": "logout_api_v1_auth_logout_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Sign-in refused or no valid session"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Cross-origin request refused"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Rate limited; see Retry-After"
+          }
+        },
+        "summary": "Logout",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "description": "The signed-in wallet; 401 ``unauthorized`` without a valid session.",
+        "operationId": "me_api_v1_auth_me_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedInUser"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Sign-in refused or no valid session"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Cross-origin request refused"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Rate limited; see Retry-After"
+          }
+        },
+        "summary": "Me",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/nonce": {
+      "post": {
+        "description": "The exact ``SolanaSignInInput`` the wallet must sign; stored server-side for 300 s.",
+        "operationId": "create_nonce_api_v1_auth_nonce_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NonceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssuedSignInInput"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Sign-in refused or no valid session"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Cross-origin request refused"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Rate limited; see Retry-After"
+          }
+        },
+        "summary": "Create Nonce",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/verify": {
+      "post": {
+        "description": "Verify a ``solana:signIn`` (or ``signMessage`` fallback) output against the stored input\nand start a session. Refusals are 401 with a stable ``error`` code.",
+        "operationId": "verify_api_v1_auth_verify_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedInUser"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Sign-in refused or no valid session"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Cross-origin request refused"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Rate limited; see Retry-After"
+          }
+        },
+        "summary": "Verify",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/api/v1/health/live": {
       "get": {
         "operationId": "live_api_v1_health_live_get",
@@ -3675,6 +5385,18 @@
       "get": {
         "operationId": "list_reports_api_v1_reports_get",
         "parameters": [
+          {
+            "description": "Only reports created by the signed-in user",
+            "in": "query",
+            "name": "mine",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Only reports created by the signed-in user",
+              "title": "Mine",
+              "type": "boolean"
+            }
+          },
           {
             "in": "query",
             "name": "page",
@@ -4387,6 +6109,118 @@
         ]
       }
     },
+    "/api/v1/tokens/{mint}/depth": {
+      "get": {
+        "description": "Market depth: the all-in cost of selling standard USD sizes at once (a constant-\nproduct model of the largest supported pool, and Jupiter's quote). Research only.",
+        "operationId": "token_depth_api_v1_tokens__mint__depth_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mint",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "title": "Mint",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "usd",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 1000000,
+                  "minimum": 10,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Usd"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenDepth"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Cross-origin request refused"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unknown token or pool"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Rate limited; see Retry-After"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Upstream rejected the request"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Upstream unavailable"
+          }
+        },
+        "summary": "Token Depth",
+        "tags": [
+          "tokens"
+        ]
+      }
+    },
     "/api/v1/tokens/{mint}/pools": {
       "get": {
         "operationId": "token_pools_api_v1_tokens__mint__pools_get",
@@ -4481,6 +6315,587 @@
         "summary": "Token Pools",
         "tags": [
           "tokens"
+        ]
+      }
+    },
+    "/api/v1/tokens/{mint}/wallets": {
+      "get": {
+        "operationId": "token_wallets_api_v1_tokens__mint__wallets_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mint",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "title": "Mint",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenWallets"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Cross-origin request refused"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unknown token or pool"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Rate limited; see Retry-After"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Upstream rejected the request"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Upstream unavailable"
+          }
+        },
+        "summary": "Token Wallets",
+        "tags": [
+          "tokens"
+        ]
+      }
+    },
+    "/api/v1/wallets/{address}": {
+      "get": {
+        "operationId": "wallet_profile_api_v1_wallets__address__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "address",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "title": "Address",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletProfile"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Cross-origin request refused"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unknown token or pool"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Rate limited; see Retry-After"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Upstream rejected the request"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Upstream unavailable"
+          }
+        },
+        "summary": "Wallet Profile",
+        "tags": [
+          "wallets"
+        ]
+      }
+    },
+    "/api/v1/watchlist": {
+      "get": {
+        "operationId": "get_watchlist_api_v1_watchlist_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchlistRows"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "No valid session"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Cross-origin request refused"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unknown token or pool"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Watchlist is full"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Rate limited; see Retry-After"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Upstream rejected the request"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Upstream unavailable"
+          }
+        },
+        "summary": "Get Watchlist",
+        "tags": [
+          "watchlist"
+        ]
+      }
+    },
+    "/api/v1/watchlist/mints": {
+      "get": {
+        "description": "Only the mint addresses (no upstream data): drives the star state on token pages.",
+        "operationId": "get_watchlist_mints_api_v1_watchlist_mints_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchlistMints"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "No valid session"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Cross-origin request refused"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unknown token or pool"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Watchlist is full"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Rate limited; see Retry-After"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Upstream rejected the request"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Upstream unavailable"
+          }
+        },
+        "summary": "Get Watchlist Mints",
+        "tags": [
+          "watchlist"
+        ]
+      }
+    },
+    "/api/v1/watchlist/{mint}": {
+      "delete": {
+        "description": "Idempotent: removing a mint that is not on the list is fine.",
+        "operationId": "remove_from_watchlist_api_v1_watchlist__mint__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mint",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "title": "Mint",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "No valid session"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Cross-origin request refused"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unknown token or pool"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Watchlist is full"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Rate limited; see Retry-After"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Upstream rejected the request"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Upstream unavailable"
+          }
+        },
+        "summary": "Remove From Watchlist",
+        "tags": [
+          "watchlist"
+        ]
+      },
+      "put": {
+        "description": "Idempotent. Unknown tokens are resolved (and registered) first; 404 when none exists.",
+        "operationId": "add_to_watchlist_api_v1_watchlist__mint__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mint",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "title": "Mint",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "No valid session"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Cross-origin request refused"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unknown token or pool"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Watchlist is full"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Rate limited; see Retry-After"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Upstream rejected the request"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Upstream unavailable"
+          }
+        },
+        "summary": "Add To Watchlist",
+        "tags": [
+          "watchlist"
         ]
       }
     }

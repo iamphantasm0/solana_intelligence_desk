@@ -30,6 +30,7 @@ services:
       ENV: dev
       # The origin the browser uses (dev Caddy); mutations must send exactly this Origin.
       PUBLIC_BASE_URL: http://localhost:8080
+      PUBLIC_DOMAIN: localhost:8080
 
   worker:
     # Opt-in locally: the worker spends real CoinGecko quota with the dev key. Start it with

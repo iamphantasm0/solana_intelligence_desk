@@ -1,0 +1,10 @@
+{
+ "status": 404,
+ "body": {
+  "status": {
+   "timestamp": "2026-12-04T10:30:15.771Z",
+   "error_code": 404,
+   "error_message": "Not found"
+  }
+ }
+}

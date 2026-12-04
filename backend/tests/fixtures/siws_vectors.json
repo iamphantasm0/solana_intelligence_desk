@@ -1,0 +1,653 @@
+{
+  "generator": "frontend/scripts/gen-siws-vectors.ts (npm run siws:vectors)",
+  "reference": "@solana/wallet-standard-util@1.2.0",
+  "keys": {
+    "alice": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9",
+    "bob": "9hSR6S7WPtxmTojgo6GG3k4yDPecgJY292j7xrsUGWBu"
+  },
+  "messages": [
+    {
+      "name": "minimal",
+      "fields": {
+        "domain": "sid.example",
+        "address": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9"
+      },
+      "text": "sid.example wants you to sign in with your Solana account:\nAKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9",
+      "parsed": {
+        "domain": "sid.example",
+        "address": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9"
+      }
+    },
+    {
+      "name": "server_shape",
+      "fields": {
+        "domain": "sid.example",
+        "address": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9",
+        "statement": "Sign in to Solana Intelligence Desk. This does not send a transaction.",
+        "uri": "https://sid.example",
+        "version": "1",
+        "chainId": "mainnet",
+        "nonce": "A1b2C3d4E5f6G7h8",
+        "issuedAt": "2026-12-04T12:00:00.000Z",
+        "expirationTime": "2026-12-04T12:05:00.000Z"
+      },
+      "text": "sid.example wants you to sign in with your Solana account:\nAKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9\n\nSign in to Solana Intelligence Desk. This does not send a transaction.\n\nURI: https://sid.example\nVersion: 1\nChain ID: mainnet\nNonce: A1b2C3d4E5f6G7h8\nIssued At: 2026-12-04T12:00:00.000Z\nExpiration Time: 2026-12-04T12:05:00.000Z",
+      "parsed": {
+        "domain": "sid.example",
+        "address": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9",
+        "statement": "Sign in to Solana Intelligence Desk. This does not send a transaction.",
+        "uri": "https://sid.example",
+        "version": "1",
+        "nonce": "A1b2C3d4E5f6G7h8",
+        "chainId": "mainnet",
+        "issuedAt": "2026-12-04T12:00:00.000Z",
+        "expirationTime": "2026-12-04T12:05:00.000Z"
+      }
+    },
+    {
+      "name": "full_fields",
+      "fields": {
+        "domain": "sid.example",
+        "address": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9",
+        "statement": "Sign in to Solana Intelligence Desk. This does not send a transaction.",
+        "uri": "https://sid.example",
+        "version": "1",
+        "chainId": "solana:mainnet",
+        "nonce": "A1b2C3d4E5f6G7h8",
+        "issuedAt": "2026-12-04T12:00:00.000Z",
+        "expirationTime": "2026-12-04T12:05:00.000Z",
+        "notBefore": "2026-12-04T11:59:00.000Z",
+        "requestId": "req-42",
+        "resources": [
+          "https://sid.example/watchlist",
+          "ipfs://bafybeigdyrzt"
+        ]
+      },
+      "text": "sid.example wants you to sign in with your Solana account:\nAKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9\n\nSign in to Solana Intelligence Desk. This does not send a transaction.\n\nURI: https://sid.example\nVersion: 1\nChain ID: solana:mainnet\nNonce: A1b2C3d4E5f6G7h8\nIssued At: 2026-12-04T12:00:00.000Z\nExpiration Time: 2026-12-04T12:05:00.000Z\nNot Before: 2026-12-04T11:59:00.000Z\nRequest ID: req-42\nResources:\n- https://sid.example/watchlist\n- ipfs://bafybeigdyrzt",
+      "parsed": {
+        "domain": "sid.example",
+        "address": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9",
+        "statement": "Sign in to Solana Intelligence Desk. This does not send a transaction.",
+        "uri": "https://sid.example",
+        "version": "1",
+        "nonce": "A1b2C3d4E5f6G7h8",
+        "chainId": "solana:mainnet",
+        "issuedAt": "2026-12-04T12:00:00.000Z",
+        "expirationTime": "2026-12-04T12:05:00.000Z",
+        "notBefore": "2026-12-04T11:59:00.000Z",
+        "requestId": "req-42",
+        "resources": [
+          "https://sid.example/watchlist",
+          "ipfs://bafybeigdyrzt"
+        ]
+      }
+    },
+    {
+      "name": "empty_resources",
+      "fields": {
+        "domain": "sid.example",
+        "address": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9",
+        "statement": "Sign in to Solana Intelligence Desk. This does not send a transaction.",
+        "uri": "https://sid.example",
+        "version": "1",
+        "chainId": "mainnet",
+        "nonce": "A1b2C3d4E5f6G7h8",
+        "issuedAt": "2026-12-04T12:00:00.000Z",
+        "expirationTime": "2026-12-04T12:05:00.000Z",
+        "resources": []
+      },
+      "text": "sid.example wants you to sign in with your Solana account:\nAKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9\n\nSign in to Solana Intelligence Desk. This does not send a transaction.\n\nURI: https://sid.example\nVersion: 1\nChain ID: mainnet\nNonce: A1b2C3d4E5f6G7h8\nIssued At: 2026-12-04T12:00:00.000Z\nExpiration Time: 2026-12-04T12:05:00.000Z\nResources:",
+      "parsed": {
+        "domain": "sid.example",
+        "address": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9",
+        "statement": "Sign in to Solana Intelligence Desk. This does not send a transaction.",
+        "uri": "https://sid.example",
+        "version": "1",
+        "nonce": "A1b2C3d4E5f6G7h8",
+        "chainId": "mainnet",
+        "issuedAt": "2026-12-04T12:00:00.000Z",
+        "expirationTime": "2026-12-04T12:05:00.000Z",
+        "resources": []
+      }
+    },
+    {
+      "name": "empty_statement_omitted",
+      "fields": {
+        "domain": "sid.example",
+        "address": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9",
+        "statement": "",
+        "uri": "https://sid.example",
+        "version": "1",
+        "chainId": "mainnet",
+        "nonce": "A1b2C3d4E5f6G7h8",
+        "issuedAt": "2026-12-04T12:00:00.000Z",
+        "expirationTime": "2026-12-04T12:05:00.000Z"
+      },
+      "text": "sid.example wants you to sign in with your Solana account:\nAKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9\n\nURI: https://sid.example\nVersion: 1\nChain ID: mainnet\nNonce: A1b2C3d4E5f6G7h8\nIssued At: 2026-12-04T12:00:00.000Z\nExpiration Time: 2026-12-04T12:05:00.000Z",
+      "parsed": {
+        "domain": "sid.example",
+        "address": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9",
+        "uri": "https://sid.example",
+        "version": "1",
+        "nonce": "A1b2C3d4E5f6G7h8",
+        "chainId": "mainnet",
+        "issuedAt": "2026-12-04T12:00:00.000Z",
+        "expirationTime": "2026-12-04T12:05:00.000Z"
+      }
+    },
+    {
+      "name": "unicode_statement",
+      "fields": {
+        "domain": "sid.example",
+        "address": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9",
+        "statement": "Sign in ✓ — データ 🚀",
+        "uri": "https://sid.example",
+        "version": "1",
+        "chainId": "mainnet",
+        "nonce": "A1b2C3d4E5f6G7h8",
+        "issuedAt": "2026-12-04T12:00:00.000Z",
+        "expirationTime": "2026-12-04T12:05:00.000Z"
+      },
+      "text": "sid.example wants you to sign in with your Solana account:\nAKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9\n\nSign in ✓ — データ 🚀\n\nURI: https://sid.example\nVersion: 1\nChain ID: mainnet\nNonce: A1b2C3d4E5f6G7h8\nIssued At: 2026-12-04T12:00:00.000Z\nExpiration Time: 2026-12-04T12:05:00.000Z",
+      "parsed": {
+        "domain": "sid.example",
+        "address": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9",
+        "statement": "Sign in ✓ — データ 🚀",
+        "uri": "https://sid.example",
+        "version": "1",
+        "nonce": "A1b2C3d4E5f6G7h8",
+        "chainId": "mainnet",
+        "issuedAt": "2026-12-04T12:00:00.000Z",
+        "expirationTime": "2026-12-04T12:05:00.000Z"
+      }
+    },
+    {
+      "name": "multiline_statement",
+      "fields": {
+        "domain": "sid.example",
+        "address": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9",
+        "statement": "First line.\nSecond line.",
+        "uri": "https://sid.example",
+        "version": "1",
+        "chainId": "mainnet",
+        "nonce": "A1b2C3d4E5f6G7h8",
+        "issuedAt": "2026-12-04T12:00:00.000Z",
+        "expirationTime": "2026-12-04T12:05:00.000Z"
+      },
+      "text": "sid.example wants you to sign in with your Solana account:\nAKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9\n\nFirst line.\nSecond line.\n\nURI: https://sid.example\nVersion: 1\nChain ID: mainnet\nNonce: A1b2C3d4E5f6G7h8\nIssued At: 2026-12-04T12:00:00.000Z\nExpiration Time: 2026-12-04T12:05:00.000Z",
+      "parsed": {
+        "domain": "sid.example",
+        "address": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9",
+        "statement": "First line.\nSecond line.",
+        "uri": "https://sid.example",
+        "version": "1",
+        "nonce": "A1b2C3d4E5f6G7h8",
+        "chainId": "mainnet",
+        "issuedAt": "2026-12-04T12:00:00.000Z",
+        "expirationTime": "2026-12-04T12:05:00.000Z"
+      }
+    },
+    {
+      "name": "localhost_domain",
+      "fields": {
+        "domain": "localhost:3000",
+        "address": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9",
+        "statement": "Sign in to Solana Intelligence Desk. This does not send a transaction.",
+        "uri": "http://localhost:3000",
+        "version": "1",
+        "chainId": "mainnet",
+        "nonce": "A1b2C3d4E5f6G7h8",
+        "issuedAt": "2026-12-04T12:00:00.000Z",
+        "expirationTime": "2026-12-04T12:05:00.000Z"
+      },
+      "text": "localhost:3000 wants you to sign in with your Solana account:\nAKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9\n\nSign in to Solana Intelligence Desk. This does not send a transaction.\n\nURI: http://localhost:3000\nVersion: 1\nChain ID: mainnet\nNonce: A1b2C3d4E5f6G7h8\nIssued At: 2026-12-04T12:00:00.000Z\nExpiration Time: 2026-12-04T12:05:00.000Z",
+      "parsed": {
+        "domain": "localhost:3000",
+        "address": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9",
+        "statement": "Sign in to Solana Intelligence Desk. This does not send a transaction.",
+        "uri": "http://localhost:3000",
+        "version": "1",
+        "nonce": "A1b2C3d4E5f6G7h8",
+        "chainId": "mainnet",
+        "issuedAt": "2026-12-04T12:00:00.000Z",
+        "expirationTime": "2026-12-04T12:05:00.000Z"
+      }
+    }
+  ],
+  "vectors": [
+    {
+      "name": "valid_minimal",
+      "input": {
+        "domain": "sid.example",
+        "address": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9"
+      },
+      "output": {
+        "account": {
+          "address": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9",
+          "publicKey": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w="
+        },
+        "signedMessage": "c2lkLmV4YW1wbGUgd2FudHMgeW91IHRvIHNpZ24gaW4gd2l0aCB5b3VyIFNvbGFuYSBhY2NvdW50OgpBS25MNE5OZjNER1daSlM2Y1BrbkJ1RUduVnNWNEE0bTV0Z2ViTEhhUlNaOQ==",
+        "signature": "I308n67g/8jzQkzvp3oHrDUACIegyuI4Y2NoK98eraAAGpIVpnNe0qSaasGLLxNsiHUREpT+mA8ap/1w5vs6Bg=="
+      },
+      "expected": true
+    },
+    {
+      "name": "valid_server_shape",
+      "input": {
+        "domain": "sid.example",
+        "address": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9",
+        "statement": "Sign in to Solana Intelligence Desk. This does not send a transaction.",
+        "uri": "https://sid.example",
+        "version": "1",
+        "chainId": "mainnet",
+        "nonce": "A1b2C3d4E5f6G7h8",
+        "issuedAt": "2026-12-04T12:00:00.000Z",
+        "expirationTime": "2026-12-04T12:05:00.000Z"
+      },
+      "output": {
+        "account": {
+          "address": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9",
+          "publicKey": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w="
+        },
+        "signedMessage": "c2lkLmV4YW1wbGUgd2FudHMgeW91IHRvIHNpZ24gaW4gd2l0aCB5b3VyIFNvbGFuYSBhY2NvdW50OgpBS25MNE5OZjNER1daSlM2Y1BrbkJ1RUduVnNWNEE0bTV0Z2ViTEhhUlNaOQoKU2lnbiBpbiB0byBTb2xhbmEgSW50ZWxsaWdlbmNlIERlc2suIFRoaXMgZG9lcyBub3Qgc2VuZCBhIHRyYW5zYWN0aW9uLgoKVVJJOiBodHRwczovL3NpZC5leGFtcGxlClZlcnNpb246IDEKQ2hhaW4gSUQ6IG1haW5uZXQKTm9uY2U6IEExYjJDM2Q0RTVmNkc3aDgKSXNzdWVkIEF0OiAyMDI2LTEyLTA0VDEyOjAwOjAwLjAwMFoKRXhwaXJhdGlvbiBUaW1lOiAyMDI2LTEyLTA0VDEyOjA1OjAwLjAwMFo=",
+        "signature": "lHNR66RevWEcDKMt2QSygzk+l+k859cD0A4ScI94GlEvawTO/3jV8W1LexNWd0pBp/b1tFVa0rUswCGnH2WeDQ=="
+      },
+      "expected": true
+    },
+    {
+      "name": "valid_full_fields",
+      "input": {
+        "domain": "sid.example",
+        "address": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9",
+        "statement": "Sign in to Solana Intelligence Desk. This does not send a transaction.",
+        "uri": "https://sid.example",
+        "version": "1",
+        "chainId": "solana:mainnet",
+        "nonce": "A1b2C3d4E5f6G7h8",
+        "issuedAt": "2026-12-04T12:00:00.000Z",
+        "expirationTime": "2026-12-04T12:05:00.000Z",
+        "notBefore": "2026-12-04T11:59:00.000Z",
+        "requestId": "req-42",
+        "resources": [
+          "https://sid.example/watchlist",
+          "ipfs://bafybeigdyrzt"
+        ]
+      },
+      "output": {
+        "account": {
+          "address": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9",
+          "publicKey": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w="
+        },
+        "signedMessage": "c2lkLmV4YW1wbGUgd2FudHMgeW91IHRvIHNpZ24gaW4gd2l0aCB5b3VyIFNvbGFuYSBhY2NvdW50OgpBS25MNE5OZjNER1daSlM2Y1BrbkJ1RUduVnNWNEE0bTV0Z2ViTEhhUlNaOQoKU2lnbiBpbiB0byBTb2xhbmEgSW50ZWxsaWdlbmNlIERlc2suIFRoaXMgZG9lcyBub3Qgc2VuZCBhIHRyYW5zYWN0aW9uLgoKVVJJOiBodHRwczovL3NpZC5leGFtcGxlClZlcnNpb246IDEKQ2hhaW4gSUQ6IHNvbGFuYTptYWlubmV0Ck5vbmNlOiBBMWIyQzNkNEU1ZjZHN2g4Cklzc3VlZCBBdDogMjAyNi0xMi0wNFQxMjowMDowMC4wMDBaCkV4cGlyYXRpb24gVGltZTogMjAyNi0xMi0wNFQxMjowNTowMC4wMDBaCk5vdCBCZWZvcmU6IDIwMjYtMTItMDRUMTE6NTk6MDAuMDAwWgpSZXF1ZXN0IElEOiByZXEtNDIKUmVzb3VyY2VzOgotIGh0dHBzOi8vc2lkLmV4YW1wbGUvd2F0Y2hsaXN0Ci0gaXBmczovL2JhZnliZWlnZHlyenQ=",
+        "signature": "UdfzD8LuyBSiK5c0EO0r8BL5aOiPXQjTXzQBNI2WIGcyd29j7H3jBXHZPJmsakobaPTBdGhZ5/vH//0Ia+ixAA=="
+      },
+      "expected": true
+    },
+    {
+      "name": "valid_unicode_statement",
+      "input": {
+        "domain": "sid.example",
+        "address": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9",
+        "statement": "Sign in ✓ — データ 🚀",
+        "uri": "https://sid.example",
+        "version": "1",
+        "chainId": "mainnet",
+        "nonce": "A1b2C3d4E5f6G7h8",
+        "issuedAt": "2026-12-04T12:00:00.000Z",
+        "expirationTime": "2026-12-04T12:05:00.000Z"
+      },
+      "output": {
+        "account": {
+          "address": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9",
+          "publicKey": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w="
+        },
+        "signedMessage": "c2lkLmV4YW1wbGUgd2FudHMgeW91IHRvIHNpZ24gaW4gd2l0aCB5b3VyIFNvbGFuYSBhY2NvdW50OgpBS25MNE5OZjNER1daSlM2Y1BrbkJ1RUduVnNWNEE0bTV0Z2ViTEhhUlNaOQoKU2lnbiBpbiDinJMg4oCUIOODh+ODvOOCvyDwn5qACgpVUkk6IGh0dHBzOi8vc2lkLmV4YW1wbGUKVmVyc2lvbjogMQpDaGFpbiBJRDogbWFpbm5ldApOb25jZTogQTFiMkMzZDRFNWY2RzdoOApJc3N1ZWQgQXQ6IDIwMjYtMTItMDRUMTI6MDA6MDAuMDAwWgpFeHBpcmF0aW9uIFRpbWU6IDIwMjYtMTItMDRUMTI6MDU6MDAuMDAwWg==",
+        "signature": "AZxC8VXPpealjfIZF6hSOr0v1PT5OFgTcH/ddMIluvfskvdKc9T79ufPjRRNCLVqzIFwyGDLLPk8w6YuGqJPAw=="
+      },
+      "expected": true
+    },
+    {
+      "name": "valid_input_without_domain_or_address",
+      "input": {
+        "statement": "Sign in to Solana Intelligence Desk. This does not send a transaction.",
+        "uri": "https://sid.example",
+        "version": "1",
+        "chainId": "mainnet",
+        "nonce": "A1b2C3d4E5f6G7h8",
+        "issuedAt": "2026-12-04T12:00:00.000Z",
+        "expirationTime": "2026-12-04T12:05:00.000Z"
+      },
+      "output": {
+        "account": {
+          "address": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9",
+          "publicKey": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w="
+        },
+        "signedMessage": "c2lkLmV4YW1wbGUgd2FudHMgeW91IHRvIHNpZ24gaW4gd2l0aCB5b3VyIFNvbGFuYSBhY2NvdW50OgpBS25MNE5OZjNER1daSlM2Y1BrbkJ1RUduVnNWNEE0bTV0Z2ViTEhhUlNaOQoKU2lnbiBpbiB0byBTb2xhbmEgSW50ZWxsaWdlbmNlIERlc2suIFRoaXMgZG9lcyBub3Qgc2VuZCBhIHRyYW5zYWN0aW9uLgoKVVJJOiBodHRwczovL3NpZC5leGFtcGxlClZlcnNpb246IDEKQ2hhaW4gSUQ6IG1haW5uZXQKTm9uY2U6IEExYjJDM2Q0RTVmNkc3aDgKSXNzdWVkIEF0OiAyMDI2LTEyLTA0VDEyOjAwOjAwLjAwMFoKRXhwaXJhdGlvbiBUaW1lOiAyMDI2LTEyLTA0VDEyOjA1OjAwLjAwMFo=",
+        "signature": "lHNR66RevWEcDKMt2QSygzk+l+k859cD0A4ScI94GlEvawTO/3jV8W1LexNWd0pBp/b1tFVa0rUswCGnH2WeDQ=="
+      },
+      "expected": true
+    },
+    {
+      "name": "tampered_statement",
+      "input": {
+        "domain": "sid.example",
+        "address": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9",
+        "statement": "Sign in to Solana Intelligence Desk. This does not send a transaction.",
+        "uri": "https://sid.example",
+        "version": "1",
+        "chainId": "mainnet",
+        "nonce": "A1b2C3d4E5f6G7h8",
+        "issuedAt": "2026-12-04T12:00:00.000Z",
+        "expirationTime": "2026-12-04T12:05:00.000Z"
+      },
+      "output": {
+        "account": {
+          "address": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9",
+          "publicKey": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w="
+        },
+        "signedMessage": "c2lkLmV4YW1wbGUgd2FudHMgeW91IHRvIHNpZ24gaW4gd2l0aCB5b3VyIFNvbGFuYSBhY2NvdW50OgpBS25MNE5OZjNER1daSlM2Y1BrbkJ1RUduVnNWNEE0bTV0Z2ViTEhhUlNaOQoKU2lnbiBpbiB0byBzb21ldGhpbmcgZWxzZS4KClVSSTogaHR0cHM6Ly9zaWQuZXhhbXBsZQpWZXJzaW9uOiAxCkNoYWluIElEOiBtYWlubmV0Ck5vbmNlOiBBMWIyQzNkNEU1ZjZHN2g4Cklzc3VlZCBBdDogMjAyNi0xMi0wNFQxMjowMDowMC4wMDBaCkV4cGlyYXRpb24gVGltZTogMjAyNi0xMi0wNFQxMjowNTowMC4wMDBa",
+        "signature": "K5njolD6vg/Mr7YNv1zPWdkfd6PB6SssStBmxJfjVxM6Xux4WRT/TkTX7U2VTAS7hKbxnVUJsfCr2gpUc9EfAg=="
+      },
+      "expected": false
+    },
+    {
+      "name": "tampered_nonce",
+      "input": {
+        "domain": "sid.example",
+        "address": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9",
+        "statement": "Sign in to Solana Intelligence Desk. This does not send a transaction.",
+        "uri": "https://sid.example",
+        "version": "1",
+        "chainId": "mainnet",
+        "nonce": "A1b2C3d4E5f6G7h8",
+        "issuedAt": "2026-12-04T12:00:00.000Z",
+        "expirationTime": "2026-12-04T12:05:00.000Z"
+      },
+      "output": {
+        "account": {
+          "address": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9",
+          "publicKey": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w="
+        },
+        "signedMessage": "c2lkLmV4YW1wbGUgd2FudHMgeW91IHRvIHNpZ24gaW4gd2l0aCB5b3VyIFNvbGFuYSBhY2NvdW50OgpBS25MNE5OZjNER1daSlM2Y1BrbkJ1RUduVnNWNEE0bTV0Z2ViTEhhUlNaOQoKU2lnbiBpbiB0byBTb2xhbmEgSW50ZWxsaWdlbmNlIERlc2suIFRoaXMgZG9lcyBub3Qgc2VuZCBhIHRyYW5zYWN0aW9uLgoKVVJJOiBodHRwczovL3NpZC5leGFtcGxlClZlcnNpb246IDEKQ2hhaW4gSUQ6IG1haW5uZXQKTm9uY2U6IFo5eThYN3c2VjV1NFQzczIKSXNzdWVkIEF0OiAyMDI2LTEyLTA0VDEyOjAwOjAwLjAwMFoKRXhwaXJhdGlvbiBUaW1lOiAyMDI2LTEyLTA0VDEyOjA1OjAwLjAwMFo=",
+        "signature": "PWgyLMIuL57ZQLQ5aXvhwzeYy7YEiEIOZNpN2WMmzpGaNGdXWyt3hgMqZmdCNTqtjAb2BH3W8DbMphDUW4mKBQ=="
+      },
+      "expected": false
+    },
+    {
+      "name": "tampered_domain",
+      "input": {
+        "domain": "sid.example",
+        "address": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9",
+        "statement": "Sign in to Solana Intelligence Desk. This does not send a transaction.",
+        "uri": "https://sid.example",
+        "version": "1",
+        "chainId": "mainnet",
+        "nonce": "A1b2C3d4E5f6G7h8",
+        "issuedAt": "2026-12-04T12:00:00.000Z",
+        "expirationTime": "2026-12-04T12:05:00.000Z"
+      },
+      "output": {
+        "account": {
+          "address": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9",
+          "publicKey": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w="
+        },
+        "signedMessage": "ZXZpbC5leGFtcGxlIHdhbnRzIHlvdSB0byBzaWduIGluIHdpdGggeW91ciBTb2xhbmEgYWNjb3VudDoKQUtuTDROTmYzREdXWkpTNmNQa25CdUVHblZzVjRBNG01dGdlYkxIYVJTWjkKClNpZ24gaW4gdG8gU29sYW5hIEludGVsbGlnZW5jZSBEZXNrLiBUaGlzIGRvZXMgbm90IHNlbmQgYSB0cmFuc2FjdGlvbi4KClVSSTogaHR0cHM6Ly9zaWQuZXhhbXBsZQpWZXJzaW9uOiAxCkNoYWluIElEOiBtYWlubmV0Ck5vbmNlOiBBMWIyQzNkNEU1ZjZHN2g4Cklzc3VlZCBBdDogMjAyNi0xMi0wNFQxMjowMDowMC4wMDBaCkV4cGlyYXRpb24gVGltZTogMjAyNi0xMi0wNFQxMjowNTowMC4wMDBa",
+        "signature": "kAzpuUULuAe3d7CN6duZ2au70dXCZ2XnSDB7vtINl+D26y5q89/drZC/WT7VLdN0xe6xPa99UqIWYgaqkdE0CA=="
+      },
+      "expected": false
+    },
+    {
+      "name": "tampered_chain_id",
+      "input": {
+        "domain": "sid.example",
+        "address": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9",
+        "statement": "Sign in to Solana Intelligence Desk. This does not send a transaction.",
+        "uri": "https://sid.example",
+        "version": "1",
+        "chainId": "mainnet",
+        "nonce": "A1b2C3d4E5f6G7h8",
+        "issuedAt": "2026-12-04T12:00:00.000Z",
+        "expirationTime": "2026-12-04T12:05:00.000Z"
+      },
+      "output": {
+        "account": {
+          "address": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9",
+          "publicKey": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w="
+        },
+        "signedMessage": "c2lkLmV4YW1wbGUgd2FudHMgeW91IHRvIHNpZ24gaW4gd2l0aCB5b3VyIFNvbGFuYSBhY2NvdW50OgpBS25MNE5OZjNER1daSlM2Y1BrbkJ1RUduVnNWNEE0bTV0Z2ViTEhhUlNaOQoKU2lnbiBpbiB0byBTb2xhbmEgSW50ZWxsaWdlbmNlIERlc2suIFRoaXMgZG9lcyBub3Qgc2VuZCBhIHRyYW5zYWN0aW9uLgoKVVJJOiBodHRwczovL3NpZC5leGFtcGxlClZlcnNpb246IDEKQ2hhaW4gSUQ6IGRldm5ldApOb25jZTogQTFiMkMzZDRFNWY2RzdoOApJc3N1ZWQgQXQ6IDIwMjYtMTItMDRUMTI6MDA6MDAuMDAwWgpFeHBpcmF0aW9uIFRpbWU6IDIwMjYtMTItMDRUMTI6MDU6MDAuMDAwWg==",
+        "signature": "HGgKCfZ9Alo/CpSRDgm/OSf6sd97vQHri7zFL/XLudT4+jlFnrGRGyeA2II8czsHRaht0Kb0BOhyVbuZegZVBw=="
+      },
+      "expected": false
+    },
+    {
+      "name": "public_key_address_mismatch",
+      "input": {
+        "domain": "sid.example",
+        "address": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9",
+        "statement": "Sign in to Solana Intelligence Desk. This does not send a transaction.",
+        "uri": "https://sid.example",
+        "version": "1",
+        "chainId": "mainnet",
+        "nonce": "A1b2C3d4E5f6G7h8",
+        "issuedAt": "2026-12-04T12:00:00.000Z",
+        "expirationTime": "2026-12-04T12:05:00.000Z"
+      },
+      "output": {
+        "account": {
+          "address": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9",
+          "publicKey": "gTl3Dqh9F19Wo1Rmw0x+zMuNipG07jeiXfYPW4/Js5Q="
+        },
+        "signedMessage": "c2lkLmV4YW1wbGUgd2FudHMgeW91IHRvIHNpZ24gaW4gd2l0aCB5b3VyIFNvbGFuYSBhY2NvdW50OgpBS25MNE5OZjNER1daSlM2Y1BrbkJ1RUduVnNWNEE0bTV0Z2ViTEhhUlNaOQoKU2lnbiBpbiB0byBTb2xhbmEgSW50ZWxsaWdlbmNlIERlc2suIFRoaXMgZG9lcyBub3Qgc2VuZCBhIHRyYW5zYWN0aW9uLgoKVVJJOiBodHRwczovL3NpZC5leGFtcGxlClZlcnNpb246IDEKQ2hhaW4gSUQ6IG1haW5uZXQKTm9uY2U6IEExYjJDM2Q0RTVmNkc3aDgKSXNzdWVkIEF0OiAyMDI2LTEyLTA0VDEyOjAwOjAwLjAwMFoKRXhwaXJhdGlvbiBUaW1lOiAyMDI2LTEyLTA0VDEyOjA1OjAwLjAwMFo=",
+        "signature": "4zwfhUdvL5deuTf0zV3qAMWmAHgp2t0NYnMs+VnrQNxzG+g1BWnkVJ6RCKoN25pomUzWjL+uNK4oyRKJLs6BBw=="
+      },
+      "expected": false
+    },
+    {
+      "name": "signature_from_another_key",
+      "input": {
+        "domain": "sid.example",
+        "address": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9",
+        "statement": "Sign in to Solana Intelligence Desk. This does not send a transaction.",
+        "uri": "https://sid.example",
+        "version": "1",
+        "chainId": "mainnet",
+        "nonce": "A1b2C3d4E5f6G7h8",
+        "issuedAt": "2026-12-04T12:00:00.000Z",
+        "expirationTime": "2026-12-04T12:05:00.000Z"
+      },
+      "output": {
+        "account": {
+          "address": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9",
+          "publicKey": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w="
+        },
+        "signedMessage": "c2lkLmV4YW1wbGUgd2FudHMgeW91IHRvIHNpZ24gaW4gd2l0aCB5b3VyIFNvbGFuYSBhY2NvdW50OgpBS25MNE5OZjNER1daSlM2Y1BrbkJ1RUduVnNWNEE0bTV0Z2ViTEhhUlNaOQoKU2lnbiBpbiB0byBTb2xhbmEgSW50ZWxsaWdlbmNlIERlc2suIFRoaXMgZG9lcyBub3Qgc2VuZCBhIHRyYW5zYWN0aW9uLgoKVVJJOiBodHRwczovL3NpZC5leGFtcGxlClZlcnNpb246IDEKQ2hhaW4gSUQ6IG1haW5uZXQKTm9uY2U6IEExYjJDM2Q0RTVmNkc3aDgKSXNzdWVkIEF0OiAyMDI2LTEyLTA0VDEyOjAwOjAwLjAwMFoKRXhwaXJhdGlvbiBUaW1lOiAyMDI2LTEyLTA0VDEyOjA1OjAwLjAwMFo=",
+        "signature": "4zwfhUdvL5deuTf0zV3qAMWmAHgp2t0NYnMs+VnrQNxzG+g1BWnkVJ6RCKoN25pomUzWjL+uNK4oyRKJLs6BBw=="
+      },
+      "expected": false
+    },
+    {
+      "name": "public_key_wrong_length",
+      "input": {
+        "domain": "sid.example",
+        "address": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9",
+        "statement": "Sign in to Solana Intelligence Desk. This does not send a transaction.",
+        "uri": "https://sid.example",
+        "version": "1",
+        "chainId": "mainnet",
+        "nonce": "A1b2C3d4E5f6G7h8",
+        "issuedAt": "2026-12-04T12:00:00.000Z",
+        "expirationTime": "2026-12-04T12:05:00.000Z"
+      },
+      "output": {
+        "account": {
+          "address": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9",
+          "publicKey": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPbw=="
+        },
+        "signedMessage": "c2lkLmV4YW1wbGUgd2FudHMgeW91IHRvIHNpZ24gaW4gd2l0aCB5b3VyIFNvbGFuYSBhY2NvdW50OgpBS25MNE5OZjNER1daSlM2Y1BrbkJ1RUduVnNWNEE0bTV0Z2ViTEhhUlNaOQoKU2lnbiBpbiB0byBTb2xhbmEgSW50ZWxsaWdlbmNlIERlc2suIFRoaXMgZG9lcyBub3Qgc2VuZCBhIHRyYW5zYWN0aW9uLgoKVVJJOiBodHRwczovL3NpZC5leGFtcGxlClZlcnNpb246IDEKQ2hhaW4gSUQ6IG1haW5uZXQKTm9uY2U6IEExYjJDM2Q0RTVmNkc3aDgKSXNzdWVkIEF0OiAyMDI2LTEyLTA0VDEyOjAwOjAwLjAwMFoKRXhwaXJhdGlvbiBUaW1lOiAyMDI2LTEyLTA0VDEyOjA1OjAwLjAwMFo=",
+        "signature": "lHNR66RevWEcDKMt2QSygzk+l+k859cD0A4ScI94GlEvawTO/3jV8W1LexNWd0pBp/b1tFVa0rUswCGnH2WeDQ=="
+      },
+      "expected": false
+    },
+    {
+      "name": "reordered_lines",
+      "input": {
+        "domain": "sid.example",
+        "address": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9",
+        "statement": "Sign in to Solana Intelligence Desk. This does not send a transaction.",
+        "uri": "https://sid.example",
+        "version": "1",
+        "chainId": "mainnet",
+        "nonce": "A1b2C3d4E5f6G7h8",
+        "issuedAt": "2026-12-04T12:00:00.000Z",
+        "expirationTime": "2026-12-04T12:05:00.000Z"
+      },
+      "output": {
+        "account": {
+          "address": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9",
+          "publicKey": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w="
+        },
+        "signedMessage": "c2lkLmV4YW1wbGUgd2FudHMgeW91IHRvIHNpZ24gaW4gd2l0aCB5b3VyIFNvbGFuYSBhY2NvdW50OgpBS25MNE5OZjNER1daSlM2Y1BrbkJ1RUduVnNWNEE0bTV0Z2ViTEhhUlNaOQoKU2lnbiBpbiB0byBTb2xhbmEgSW50ZWxsaWdlbmNlIERlc2suIFRoaXMgZG9lcyBub3Qgc2VuZCBhIHRyYW5zYWN0aW9uLgoKVVJJOiBodHRwczovL3NpZC5leGFtcGxlClZlcnNpb246IDEKTm9uY2U6IEExYjJDM2Q0RTVmNkc3aDgKQ2hhaW4gSUQ6IG1haW5uZXQKSXNzdWVkIEF0OiAyMDI2LTEyLTA0VDEyOjAwOjAwLjAwMFoKRXhwaXJhdGlvbiBUaW1lOiAyMDI2LTEyLTA0VDEyOjA1OjAwLjAwMFo=",
+        "signature": "xwqbu56t5xhBUYKyOI3VaYPRdew1bB7OQRizOS1KxC4P+oDI7p2x99h0kDPyN8CGaEySHiEe2+3o4GKsQJXSDg=="
+      },
+      "expected": false
+    },
+    {
+      "name": "trailing_newline",
+      "input": {
+        "domain": "sid.example",
+        "address": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9",
+        "statement": "Sign in to Solana Intelligence Desk. This does not send a transaction.",
+        "uri": "https://sid.example",
+        "version": "1",
+        "chainId": "mainnet",
+        "nonce": "A1b2C3d4E5f6G7h8",
+        "issuedAt": "2026-12-04T12:00:00.000Z",
+        "expirationTime": "2026-12-04T12:05:00.000Z"
+      },
+      "output": {
+        "account": {
+          "address": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9",
+          "publicKey": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w="
+        },
+        "signedMessage": "c2lkLmV4YW1wbGUgd2FudHMgeW91IHRvIHNpZ24gaW4gd2l0aCB5b3VyIFNvbGFuYSBhY2NvdW50OgpBS25MNE5OZjNER1daSlM2Y1BrbkJ1RUduVnNWNEE0bTV0Z2ViTEhhUlNaOQoKU2lnbiBpbiB0byBTb2xhbmEgSW50ZWxsaWdlbmNlIERlc2suIFRoaXMgZG9lcyBub3Qgc2VuZCBhIHRyYW5zYWN0aW9uLgoKVVJJOiBodHRwczovL3NpZC5leGFtcGxlClZlcnNpb246IDEKQ2hhaW4gSUQ6IG1haW5uZXQKTm9uY2U6IEExYjJDM2Q0RTVmNkc3aDgKSXNzdWVkIEF0OiAyMDI2LTEyLTA0VDEyOjAwOjAwLjAwMFoKRXhwaXJhdGlvbiBUaW1lOiAyMDI2LTEyLTA0VDEyOjA1OjAwLjAwMFoK",
+        "signature": "hpZTBOgr/BBfU2KJq8xOIY21rv1lMad6X8feWiedz6brB0d1peLORWoCfY/MEebYJ6EZYdMB1xa3FAeL4ez4Dw=="
+      },
+      "expected": false
+    },
+    {
+      "name": "crlf_line_endings",
+      "input": {
+        "domain": "sid.example",
+        "address": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9",
+        "statement": "Sign in to Solana Intelligence Desk. This does not send a transaction.",
+        "uri": "https://sid.example",
+        "version": "1",
+        "chainId": "mainnet",
+        "nonce": "A1b2C3d4E5f6G7h8",
+        "issuedAt": "2026-12-04T12:00:00.000Z",
+        "expirationTime": "2026-12-04T12:05:00.000Z"
+      },
+      "output": {
+        "account": {
+          "address": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9",
+          "publicKey": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w="
+        },
+        "signedMessage": "c2lkLmV4YW1wbGUgd2FudHMgeW91IHRvIHNpZ24gaW4gd2l0aCB5b3VyIFNvbGFuYSBhY2NvdW50Og0KQUtuTDROTmYzREdXWkpTNmNQa25CdUVHblZzVjRBNG01dGdlYkxIYVJTWjkNCg0KU2lnbiBpbiB0byBTb2xhbmEgSW50ZWxsaWdlbmNlIERlc2suIFRoaXMgZG9lcyBub3Qgc2VuZCBhIHRyYW5zYWN0aW9uLg0KDQpVUkk6IGh0dHBzOi8vc2lkLmV4YW1wbGUNClZlcnNpb246IDENCkNoYWluIElEOiBtYWlubmV0DQpOb25jZTogQTFiMkMzZDRFNWY2RzdoOA0KSXNzdWVkIEF0OiAyMDI2LTEyLTA0VDEyOjAwOjAwLjAwMFoNCkV4cGlyYXRpb24gVGltZTogMjAyNi0xMi0wNFQxMjowNTowMC4wMDBa",
+        "signature": "vR7ZaFB+siWhxvvRgm3HFZXBfV23sQFMWfMA/PpsvYQP8Cq8PN3uVkhkOFmTrfoZMpJuH/QINMHZGUtXVThpCw=="
+      },
+      "expected": false
+    },
+    {
+      "name": "non_utf8_bytes",
+      "input": {
+        "domain": "sid.example",
+        "address": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9",
+        "statement": "Sign in to Solana Intelligence Desk. This does not send a transaction.",
+        "uri": "https://sid.example",
+        "version": "1",
+        "chainId": "mainnet",
+        "nonce": "A1b2C3d4E5f6G7h8",
+        "issuedAt": "2026-12-04T12:00:00.000Z",
+        "expirationTime": "2026-12-04T12:05:00.000Z"
+      },
+      "output": {
+        "account": {
+          "address": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9",
+          "publicKey": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w="
+        },
+        "signedMessage": "c2lkLmV4YW1wbGUgd2FudHMgeW91IHRvIHNpZ24gaW4gd2l0aCB5b3VyIFNvbGFuYSBhY2NvdW50OgpBS25MNE5OZjNER1daSlM2Y1BrbkJ1RUduVnNWNEE0bTV0Z2ViTEhhUlNaOQoK/2lnbiBpbiB0byBTb2xhbmEgSW50ZWxsaWdlbmNlIERlc2suIFRoaXMgZG9lcyBub3Qgc2VuZCBhIHRyYW5zYWN0aW9uLgoKVVJJOiBodHRwczovL3NpZC5leGFtcGxlClZlcnNpb246IDEKQ2hhaW4gSUQ6IG1haW5uZXQKTm9uY2U6IEExYjJDM2Q0RTVmNkc3aDgKSXNzdWVkIEF0OiAyMDI2LTEyLTA0VDEyOjAwOjAwLjAwMFoKRXhwaXJhdGlvbiBUaW1lOiAyMDI2LTEyLTA0VDEyOjA1OjAwLjAwMFo=",
+        "signature": "9SKrB0Y9UYkmWLU007B/HPtKGf8qFn1CN4HiiyGamLPFMiEPGl7mQABWorendYEW+qO2HVhXqpdRJ+dzFzCkBg=="
+      },
+      "expected": false
+    },
+    {
+      "name": "extra_unexpected_field",
+      "input": {
+        "domain": "sid.example",
+        "address": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9",
+        "statement": "Sign in to Solana Intelligence Desk. This does not send a transaction.",
+        "uri": "https://sid.example",
+        "version": "1",
+        "chainId": "mainnet",
+        "nonce": "A1b2C3d4E5f6G7h8",
+        "issuedAt": "2026-12-04T12:00:00.000Z",
+        "expirationTime": "2026-12-04T12:05:00.000Z"
+      },
+      "output": {
+        "account": {
+          "address": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9",
+          "publicKey": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w="
+        },
+        "signedMessage": "c2lkLmV4YW1wbGUgd2FudHMgeW91IHRvIHNpZ24gaW4gd2l0aCB5b3VyIFNvbGFuYSBhY2NvdW50OgpBS25MNE5OZjNER1daSlM2Y1BrbkJ1RUduVnNWNEE0bTV0Z2ViTEhhUlNaOQoKU2lnbiBpbiB0byBTb2xhbmEgSW50ZWxsaWdlbmNlIERlc2suIFRoaXMgZG9lcyBub3Qgc2VuZCBhIHRyYW5zYWN0aW9uLgoKVVJJOiBodHRwczovL3NpZC5leGFtcGxlClZlcnNpb246IDEKQ2hhaW4gSUQ6IG1haW5uZXQKTm9uY2U6IEExYjJDM2Q0RTVmNkc3aDgKSXNzdWVkIEF0OiAyMDI2LTEyLTA0VDEyOjAwOjAwLjAwMFoKRXhwaXJhdGlvbiBUaW1lOiAyMDI2LTEyLTA0VDEyOjA1OjAwLjAwMFoKRXh0cmEgRmllbGQ6IHN1cnByaXNl",
+        "signature": "tlnxu4IEukLSPfz73p6b+EuzFT9HTR0RAWKk3t264T1OTdTFcUB3vCGYIjH6MFWu6v8oi2a8cfWCF6c4IqizDw=="
+      },
+      "expected": false
+    },
+    {
+      "name": "unrequested_request_id",
+      "input": {
+        "domain": "sid.example",
+        "address": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9",
+        "statement": "Sign in to Solana Intelligence Desk. This does not send a transaction.",
+        "uri": "https://sid.example",
+        "version": "1",
+        "chainId": "mainnet",
+        "nonce": "A1b2C3d4E5f6G7h8",
+        "issuedAt": "2026-12-04T12:00:00.000Z",
+        "expirationTime": "2026-12-04T12:05:00.000Z"
+      },
+      "output": {
+        "account": {
+          "address": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9",
+          "publicKey": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w="
+        },
+        "signedMessage": "c2lkLmV4YW1wbGUgd2FudHMgeW91IHRvIHNpZ24gaW4gd2l0aCB5b3VyIFNvbGFuYSBhY2NvdW50OgpBS25MNE5OZjNER1daSlM2Y1BrbkJ1RUduVnNWNEE0bTV0Z2ViTEhhUlNaOQoKU2lnbiBpbiB0byBTb2xhbmEgSW50ZWxsaWdlbmNlIERlc2suIFRoaXMgZG9lcyBub3Qgc2VuZCBhIHRyYW5zYWN0aW9uLgoKVVJJOiBodHRwczovL3NpZC5leGFtcGxlClZlcnNpb246IDEKQ2hhaW4gSUQ6IG1haW5uZXQKTm9uY2U6IEExYjJDM2Q0RTVmNkc3aDgKSXNzdWVkIEF0OiAyMDI2LTEyLTA0VDEyOjAwOjAwLjAwMFoKRXhwaXJhdGlvbiBUaW1lOiAyMDI2LTEyLTA0VDEyOjA1OjAwLjAwMFoKUmVxdWVzdCBJRDogcmVxLTE=",
+        "signature": "R2g5wopKeOtwWmuYKjwwEgSErlcvBNeDpV76wnUecjyJb4l6Ry4lFiKQPgFVu1nSJCmH+q+T9M/T6k9BQvZUCA=="
+      },
+      "expected": false
+    },
+    {
+      "name": "offchain_envelope_with_valid_signature",
+      "input": {
+        "domain": "sid.example",
+        "address": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9",
+        "statement": "Sign in to Solana Intelligence Desk. This does not send a transaction.",
+        "uri": "https://sid.example",
+        "version": "1",
+        "chainId": "mainnet",
+        "nonce": "A1b2C3d4E5f6G7h8",
+        "issuedAt": "2026-12-04T12:00:00.000Z",
+        "expirationTime": "2026-12-04T12:05:00.000Z"
+      },
+      "output": {
+        "account": {
+          "address": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9",
+          "publicKey": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w="
+        },
+        "signedMessage": "/3NvbGFuYSBvZmZjaGFpbgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBiojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1xMAXNpZC5leGFtcGxlIHdhbnRzIHlvdSB0byBzaWduIGluIHdpdGggeW91ciBTb2xhbmEgYWNjb3VudDoKQUtuTDROTmYzREdXWkpTNmNQa25CdUVHblZzVjRBNG01dGdlYkxIYVJTWjkKClNpZ24gaW4gdG8gU29sYW5hIEludGVsbGlnZW5jZSBEZXNrLiBUaGlzIGRvZXMgbm90IHNlbmQgYSB0cmFuc2FjdGlvbi4KClVSSTogaHR0cHM6Ly9zaWQuZXhhbXBsZQpWZXJzaW9uOiAxCkNoYWluIElEOiBtYWlubmV0Ck5vbmNlOiBBMWIyQzNkNEU1ZjZHN2g4Cklzc3VlZCBBdDogMjAyNi0xMi0wNFQxMjowMDowMC4wMDBaCkV4cGlyYXRpb24gVGltZTogMjAyNi0xMi0wNFQxMjowNTowMC4wMDBa",
+        "signature": "eXaYqjlKwhVj8cHjXeEML3kyRWhYP2L/Jz6k4xZcw+dHRtmT06XkuLyn12D1+CnatG9VBWMN2bz/+OIUXNIjCw=="
+      },
+      "expected": false
+    }
+  ]
+}

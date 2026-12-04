@@ -38,7 +38,7 @@ const solRel: SolRelative = {
   band_pts: 2,
   n: rows.length,
   lead: "Partly.",
-  answer: { kind: "analysis", text: "Partly. Two moved with SOL; 2 held up better and 2 fell further.", refs: [] },
+  answer: { kind: "analysis", text: "Partly. Two moved with SOL; 2 held up better and 2 fell further.", refs: [], evidence: [] },
   rows,
   groups: [
     { id: "below", label: "Fell further than SOL", note: "more than 2 pts below", count: 2, top: [rows[0], rows[1]], more: 0 },
@@ -59,7 +59,7 @@ const population = {
 
 const insights: OverviewInsights = {
   population,
-  headline: { kind: "fact", text: "SOL is down 4.0% today, and 4 of 6 tracked tokens fell with it.", refs: [] },
+  headline: { kind: "fact", text: "SOL is down 4.0% today, and 4 of 6 tracked tokens fell with it.", refs: [], evidence: [] },
   subline: null,
   glance: { breadth: null, concentration: null, unusual: null, liquidity: null },
   sol_relative: solRel,
@@ -67,8 +67,8 @@ const insights: OverviewInsights = {
   money: null,
   pools: null,
   cards: [
-    { id: "sol_volume", statement: { kind: "analysis", text: "Volume is 1.4× a usual day: busier than usual.", refs: [] } },
-    { id: "biggest_loss", statement: { kind: "fact", text: "1 of 6 tracked tokens lost more than 10% today.", refs: [] } },
+    { id: "sol_volume", statement: { kind: "analysis", text: "Volume is 1.4× a usual day: busier than usual.", refs: [], evidence: [] } },
+    { id: "biggest_loss", statement: { kind: "fact", text: "1 of 6 tracked tokens lost more than 10% today.", refs: [], evidence: [] } },
   ],
 };
 const section = (d: OverviewInsights | null): Section<OverviewInsights> => ({ data: d, stale: false, as_of: "2026-12-03T08:00:00Z" });
@@ -206,7 +206,7 @@ describe("question tables", () => {
     render(
       <PoolsSection
         data={{
-          answer: { kind: "fact", text: "Pools.", refs: [] },
+          answer: { kind: "fact", text: "Pools.", refs: [], evidence: [] },
           n: 2,
           n_new: 0,
           n_hot: 0,
@@ -251,7 +251,7 @@ describe("null sections", () => {
       <>
         <UnusualSection
           data={{
-            answer: { kind: "analysis", text: "One token traded at least twice its usual volume.", refs: [] },
+            answer: { kind: "analysis", text: "One token traded at least twice its usual volume.", refs: [], evidence: [] },
             n: 1,
             base: 5,
             thin: 1,
@@ -274,7 +274,7 @@ describe("null sections", () => {
         />
         <PoolsSection
           data={{
-            answer: { kind: "fact", text: "One of the 1 opened in the last 7 days.", refs: [] },
+            answer: { kind: "fact", text: "One of the 1 opened in the last 7 days.", refs: [], evidence: [] },
             n: 1,
             n_new: 1,
             n_hot: 1,

@@ -8,7 +8,7 @@ from datetime import date, timedelta
 
 from app.domain.schemas import Metric
 
-METHODOLOGY_VERSION = "1.2"
+METHODOLOGY_VERSION = "1.3"
 
 SOURCE_AGGREGATE = "coingecko_aggregate"
 SOURCE_TOP_POOL = "onchain_top_pool"

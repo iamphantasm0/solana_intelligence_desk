@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { GenerateReportButton } from "./GenerateReportButton";
 import { ReportSection } from "./ReportSection";
 import { ShareBar } from "./ShareBar";
+import { EvidenceList } from "./EvidenceList";
 import { Statement } from "./Statement";
 
 const push = vi.fn();
@@ -17,8 +18,8 @@ describe("Statement", () => {
   it("marks facts and analysis with their own chips", () => {
     render(
       <ul>
-        <Statement statement={{ kind: "fact", text: "Price is $1.", refs: [] }} />
-        <Statement statement={{ kind: "analysis", text: "Volume is elevated.", refs: [] }} />
+        <Statement statement={{ kind: "fact", text: "Price is $1.", refs: [], evidence: [] }} />
+        <Statement statement={{ kind: "analysis", text: "Volume is elevated.", refs: [], evidence: [] }} />
       </ul>,
     );
     const fact = screen.getByText("Price is $1.").closest("li")!;
@@ -41,8 +42,8 @@ describe("ReportSection", () => {
           id: "pools",
           heading: "Liquidity & pools",
           statements: [
-            { kind: "fact", text: "First.", refs: [] },
-            { kind: "analysis", text: "Second.", refs: [] },
+            { kind: "fact", text: "First.", refs: [], evidence: [] },
+            { kind: "analysis", text: "Second.", refs: [], evidence: [] },
           ],
           table: {
             columns: ["Pool", "Reserves (USD)", "Buys (24h)"],
@@ -95,8 +96,8 @@ describe("ReportSection summary", () => {
           id: "summary",
           heading: "Summary",
           statements: [
-            { kind: "fact", text: "JUP is down 3.9% today.", refs: [] },
-            { kind: "analysis", text: "Trading volume is about normal.", refs: [] },
+            { kind: "fact", text: "JUP is down 3.9% today.", refs: [], evidence: [] },
+            { kind: "analysis", text: "Trading volume is about normal.", refs: [], evidence: [] },
           ],
           table: null,
         }}
@@ -110,7 +111,7 @@ describe("ReportSection summary", () => {
   it("renders a v1 section without the summary treatment", () => {
     render(
       <ReportSection
-        section={{ id: "market", heading: "Market", statements: [{ kind: "fact", text: "Price is $1.", refs: [] }], table: null }}
+        section={{ id: "market", heading: "Market", statements: [{ kind: "fact", text: "Price is $1.", refs: [], evidence: [] }], table: null }}
       />,
     );
     const sec = screen.getByRole("heading", { level: 2, name: "Market" }).closest("section")!;
@@ -160,5 +161,54 @@ describe("GenerateReportButton", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Report limit reached — try again later.");
     expect(push).not.toHaveBeenCalled();
     expect(screen.getByRole("button")).not.toBeDisabled();
+  });
+});
+
+describe("Evidence", () => {
+  const trade = {
+    id: "trade:abc123",
+    kind: "trade" as const,
+    label: "Buy of $5.0K by 9xQe…aB3d",
+    ref: "abc123",
+    observed_at: "2026-12-09T11:45:00Z",
+    source: "GeckoTerminal trades (CoinGecko API)",
+  };
+  const wallet = { ...trade, id: "wallet:W1", kind: "wallet" as const, label: "Wallet W1", ref: "W1" };
+
+  it("lists items grouped, with Solscan links, source and observed time", () => {
+    render(<EvidenceList evidence={[wallet, trade]} />);
+    expect(screen.getByRole("link", { name: trade.label })).toHaveAttribute("href", "https://solscan.io/tx/abc123");
+    expect(screen.getByRole("link", { name: "Wallet W1" })).toHaveAttribute("href", "https://solscan.io/account/W1");
+    expect(screen.getAllByText(/GeckoTerminal trades/)).toHaveLength(2);
+    expect(screen.getAllByText(/observed 9 Dec 2026, 11:45 UTC/)).toHaveLength(2);
+    const groups = [...document.querySelectorAll("[data-evidence-group]")].map((g) => g.getAttribute("data-evidence-group"));
+    expect(groups).toEqual(["trade", "wallet"]);
+  });
+
+  it("gives a statement with evidence an 'Evidence (n)' toggle, and none without", () => {
+    render(
+      <ul>
+        <Statement
+          statement={{ kind: "fact", text: "Three wallets bought.", refs: [], evidence: ["trade:abc123", "missing:id"] }}
+          evidence={new Map([[trade.id, trade]])}
+        />
+        <Statement statement={{ kind: "fact", text: "Plain.", refs: [], evidence: [] }} />
+      </ul>,
+    );
+    expect(screen.getAllByText(/^Evidence \(/)).toHaveLength(1);
+    expect(screen.getByText("Evidence (1)")).toBeInTheDocument();
+  });
+
+  it("labels a Jupiter figure 'Quote by Jupiter' next to the sentence", () => {
+    render(
+      <ul>
+        <Statement
+          statement={{ kind: "fact", text: "Jupiter's quote implies about 2.0%.", refs: [], evidence: ["quote:10000"] }}
+        />
+        <Statement statement={{ kind: "fact", text: "Pool only.", refs: [], evidence: ["pool:p"] }} />
+      </ul>,
+    );
+    expect(screen.getAllByText(/Quote by Jupiter: an estimate, not a guaranteed fill/)).toHaveLength(1);
+    expect(screen.getByText("Jupiter's quote implies about 2.0%.").closest("li")).toHaveTextContent("Quote by Jupiter");
   });
 });

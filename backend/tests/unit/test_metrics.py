@@ -19,7 +19,7 @@ TODAY = date(2026, 12, 2)
 
 
 def test_methodology_version() -> None:
-    assert METHODOLOGY_VERSION == "1.2"
+    assert METHODOLOGY_VERSION == "1.3"
 
 
 def test_volume_vs_median_exact() -> None:

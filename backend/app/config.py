@@ -24,8 +24,13 @@ class Settings(BaseSettings):
     CG_MONTHLY_BUDGET: int = 500000
     CG_SCHEDULED_MONTHLY_CAP: int = 30000
     CG_INTERACTIVE_HOURLY_CAP: int = 1500
+    # Jupiter Swap API V2, used quote-only (market-depth estimates). No key: the depth route
+    # reports the Jupiter route as unavailable instead of calling.
+    JUPITER_API_KEY: SecretStr | None = None
+    JUPITER_BASE_URL: str = "https://api.jup.ag"
+    JUPITER_RATE_LIMIT_PER_SEC: int = 1  # free key: 1 req/s; live calls are paced to this
     CORE_SET_SIZE: int = 100
-    WATCH_REFRESH_CAP: int = 50
+    WATCH_REFRESH_CAP: int = 10
     DATABASE_URL: str = "postgresql+asyncpg://sid:sid@localhost:5432/sid"
     REDIS_URL: str = "redis://localhost:6379/0"
     PUBLIC_BASE_URL: str = "http://localhost:3000"

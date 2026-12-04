@@ -1,4 +1,5 @@
 import { Wordmark } from "@/components/ui/Wordmark";
+import { ConnectButton } from "@/components/wallet/ConnectButton";
 import { HeaderCta, MainNav } from "./HeaderNav";
 import { SearchBox } from "./SearchBox";
 
@@ -14,6 +15,7 @@ export function Header() {
         <div className="ml-auto flex h-[58px] min-w-0 flex-1 items-center justify-end gap-2.5 md:h-16 xl:flex-none">
           <SearchBox />
           <HeaderCta />
+          <ConnectButton />
         </div>
       </div>
     </header>

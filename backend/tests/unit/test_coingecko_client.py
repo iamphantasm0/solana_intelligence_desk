@@ -305,6 +305,11 @@ CALLS: dict[str, list[Case]] = {
     "pool_ohlcv_hour": [(("p",), {}, "pool_ohlcv_hour")],
     "pool_ohlcv_day": [(("p",), {}, "pool_ohlcv_day")],
     "onchain_token_trades": [((MINT,), {}, "onchain_token_trades")],
+    "token_top_traders": [((MINT,), {}, "token_top_traders")],
+    "token_top_holders": [((MINT,), {}, "token_top_holders")],
+    "wallet_trades": [(("w",), {}, "wallet_trades")],
+    "wallet_pnl": [(("w",), {}, "wallet_pnl")],
+    "onchain_pool_composition": [(("p",), {}, "onchain_pool_composition")],
     "search": [(("q",), {}, "search")],
     "onchain_search_pools": [(("q",), {}, "onchain_search_pools")],
 }
@@ -316,7 +321,8 @@ async def test_policies_cover_every_client_method(env: Env, mock: respx.MockRout
         for n, f in inspect.getmembers(CoinGeckoClient, inspect.isfunction)
         if not n.startswith("_") and inspect.iscoroutinefunction(f)
     }
-    assert public - {"ping"} == set(CALLS)  # ping is the only uncached method
+    # ping is uncached; peek_* read the cache only and never call upstream.
+    assert public - {"ping", "peek_onchain_token_pools"} == set(CALLS)
     mock.get(url__regex=r".*").respond(200, json={})
     used: set[str] = set()
     for method, cases in CALLS.items():
@@ -326,7 +332,8 @@ async def test_policies_cover_every_client_method(env: Env, mock: respx.MockRout
             keys = [k.decode() async for k in env.redis.scan_iter("cg:*")]
             assert any(k.startswith(f"cg:{policy}:") for k in keys), (method, policy, keys)
             used.add(policy)
-    assert used == set(POLICIES)
+    # jupiter_quote belongs to JupiterClient (tests/unit/test_jupiter_client.py).
+    assert used == set(POLICIES) - {"jupiter_quote"}
     await env.redis.flushall()
     await env.client.ping()
     keys = [k.decode() async for k in env.redis.scan_iter("cg:*")]

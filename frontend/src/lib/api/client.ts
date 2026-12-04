@@ -30,3 +30,37 @@ export async function apiClient<T>(
   }
   return (await res.json()) as T;
 }
+
+/**
+ * Same-origin mutation (`POST`/`PUT`/`DELETE`) on a `/api/` path with the session cookie.
+ * Resolves to the parsed JSON body (`undefined` for 204) and throws ApiError carrying the
+ * API's `error` code as its message otherwise.
+ */
+export async function apiSend<T = undefined>(
+  method: "POST" | "PUT" | "DELETE",
+  path: string,
+  body?: unknown,
+): Promise<T> {
+  if (!path.startsWith("/api/")) throw new Error("apiSend expects a /api/ path");
+  const res = await fetch(path, {
+    method,
+    credentials: "same-origin",
+    headers: {
+      Accept: "application/json",
+      ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  if (!res.ok) {
+    let msg = `http_${res.status}`;
+    try {
+      const b = await res.json();
+      if (typeof b?.error === "string") msg = b.error;
+    } catch {
+      /* ignore */
+    }
+    throw new ApiError(res.status, msg);
+  }
+  if (res.status === 204) return undefined as T;
+  return (await res.json()) as T;
+}

@@ -95,6 +95,15 @@ fi
 step "frontend: npm ci"
 (cd frontend && npm ci)
 
+step "SIWS reference vectors drift"
+VECTORS_TMP="$(mktemp)"
+trap 'rm -f "$OPENAPI_TMP" "$VECTORS_TMP"' EXIT
+(cd frontend && npm run --silent siws:vectors -- "$VECTORS_TMP" >/dev/null)
+if ! diff -u --strip-trailing-cr backend/tests/fixtures/siws_vectors.json "$VECTORS_TMP"; then
+  echo "backend/tests/fixtures/siws_vectors.json is out of date. Run: cd frontend && npm run siws:vectors" >&2
+  exit 1
+fi
+
 step "frontend: lint"
 (cd frontend && npm run lint)
 

@@ -77,6 +77,8 @@ class Statement(BaseModel):
     kind: Literal["fact", "analysis"]
     text: str
     refs: list[str] = []
+    # Ids into ``ReportPayload.evidence`` (schema v3); empty on token-page sentences and v1/v2.
+    evidence: list[str] = []
 
 
 class MarketQuote(BaseModel):
@@ -533,6 +535,17 @@ class TokenDetail(BaseModel):
     stale: bool = False
 
 
+class BundleTrade(BaseModel):
+    """One stored trade of the token, cited as evidence in a report."""
+
+    tx_hash: str
+    wallet: str
+    kind: Literal["buy", "sell"]
+    volume_usd: float
+    block_time: datetime
+    source: str
+
+
 class TokenBundle(BaseModel):
     """Everything a report needs, fetched once through the token page's services. A component
     that failed is None/empty and its reason is recorded in ``unavailable``."""
@@ -545,12 +558,16 @@ class TokenBundle(BaseModel):
     components_as_of: dict[str, datetime] = {}
     sources: dict[str, str] = {}
     unavailable: dict[str, str] = {}
+    wallets: "TokenWallets | None" = None
+    depth: "TokenDepth | None" = None
+    trades: list[BundleTrade] = []  # the largest trades in the wallets window (evidence)
 
 
 # -- research reports ------------------------------------------------------------------------
 
-# 2 adds an optional first "summary" section; version 1 payloads stay valid.
-REPORT_SCHEMA_VERSION = 2
+# 2 adds an optional first "summary" section; 3 adds wallets/depth sections and ``evidence``.
+# Stored v1 and v2 payloads stay valid (every new field has a default).
+REPORT_SCHEMA_VERSION = 3
 
 
 class ReportSubject(BaseModel):
@@ -573,8 +590,21 @@ class ReportSection(BaseModel):
     table: ReportTable | None = None
 
 
+class EvidenceItem(BaseModel):
+    """A thing a statement rests on. ``id`` is deterministic (``trade:<tx>``, ``wallet:<addr>``,
+    ``pool:<addr>``, ``quote:<size_usd>``, ``source:<key>``); ``ref`` is the tx hash, address,
+    pool address, quoted mint or URL it points at."""
+
+    id: str
+    kind: Literal["trade", "wallet", "pool", "quote", "source"]
+    label: str
+    ref: str
+    observed_at: datetime | None = None
+    source: str
+
+
 class ReportPayload(BaseModel):
-    schema_version: Literal[1, 2] = 2
+    schema_version: Literal[1, 2, 3] = 3
     title: str
     subject: ReportSubject
     generated_at: datetime
@@ -584,6 +614,7 @@ class ReportPayload(BaseModel):
     sources: dict[str, str]
     values: dict[str, float | str | None]
     sections: list[ReportSection]
+    evidence: list[EvidenceItem] = []
 
 
 class StoredReport(BaseModel):
@@ -738,3 +769,222 @@ def normalise_candles(
     prices = [(ts * 1000, close) for ts, close, _ in candles]
     volumes = [(ts * 1000, vol) for ts, _, vol in candles if vol is not None]
     return prices, volumes
+
+
+# -- wallets on a token page -----------------------------------------------------------------
+
+
+class WalletFlow(BaseModel):
+    """One wallet's trades of the token in the sampled window (USD at trade time)."""
+
+    address: str
+    buys: int
+    sells: int
+    buy_usd: float
+    sell_usd: float
+    net_usd: float  # buy_usd - sell_usd
+
+
+class TraderSummary(BaseModel):
+    """Who traded the token in the latest trades CoinGecko returns (a short window)."""
+
+    trade_count: int
+    distinct_wallets: int
+    buyer_wallets: int  # wallets with at least one buy
+    net_buyer_wallets: int
+    net_seller_wallets: int
+    total_buy_usd: float
+    total_sell_usd: float
+    top5_buy_share: float | None = None  # fraction of buy USD from the five largest buyers
+    window_start: datetime | None = None
+    window_end: datetime | None = None
+    wallets: list[WalletFlow] = []  # the largest wallets by USD traded (at most 10)
+
+
+class TraderRow(BaseModel):
+    """One of CoinGecko's top traders. PnL figures are CoinGecko's own, all-time, and can be
+    wrong for individual wallets; nothing is derived from them."""
+
+    address: str
+    label: str | None = None
+    realized_pnl_usd: float | None = None
+    unrealized_pnl_usd: float | None = None
+    buys: int | None = None
+    sells: int | None = None
+    buy_usd: float | None = None
+    sell_usd: float | None = None
+    explorer_url: str
+
+
+class HolderRow(BaseModel):
+    rank: int
+    address: str
+    label: str | None = None
+    percentage: float | None = None  # percent of supply (12.7 = 12.7%)
+    amount: float | None = None
+    value_usd: float | None = None
+    explorer_url: str
+
+
+class HolderSummary(BaseModel):
+    top10_pct: float | None = None  # percent points of supply
+    top40_pct: float | None = None
+    holders: list[HolderRow] = []
+    last_updated_at: datetime | None = None
+
+
+class TokenWallets(BaseModel):
+    activity: TraderSummary | None = None
+    top_traders: list[TraderRow] = []
+    holders: HolderSummary | None = None
+    read: list[Statement] = []
+    unavailable: dict[str, str] = {}
+    as_of: datetime
+    stale: bool = False
+
+
+# -- market depth ----------------------------------------------------------------------------
+
+
+class AmmDepth(BaseModel):
+    """The constant-product estimate for one sell size. Numbers exist only when status is ok."""
+
+    status: Literal["ok", "unsupported_pool_model", "no_reserves"]
+    output_usd: float | None = None
+    cost_pct: float | None = None  # all-in shortfall vs the pool's spot price, pool fee included
+
+
+class RouteDepth(BaseModel):
+    """Jupiter's quote (an estimate, not a guaranteed fill). ``stale`` rows carry the numbers of
+    an older quote, dated by ``quoted_at``."""
+
+    status: Literal["ok", "no_route", "unavailable", "stale"]
+    output_usd: float | None = None
+    cost_pct: float | None = None  # all-in: 1 - USD value out / USD value in, fees included
+    hops: int | None = None
+    quoted_at: datetime | None = None
+
+
+class DepthRow(BaseModel):
+    size_usd: float
+    amm: AmmDepth
+    route: RouteDepth
+    difference_pts: float | None = None  # route cost_pct minus model cost_pct, percentage points
+
+
+class DepthPool(BaseModel):
+    address: str
+    dex: str | None = None
+    model: Literal["constant_product", "unsupported"]
+    fee: float | None = None  # fraction (0.003 = 0.30%)
+    fee_source: Literal["pool", "documented_default", "estimated_third_party"] | None = None
+
+
+class TokenDepth(BaseModel):
+    sizes_usd: list[float]
+    quote_asset: Literal["USDC"] = "USDC"
+    rows: list[DepthRow]
+    pool: DepthPool | None = None
+    read: list[Statement] = []
+    quoted_at: datetime | None = None
+    as_of: datetime
+    stale: bool = False
+
+
+TokenBundle.model_rebuild()  # resolves the forward references to TokenWallets and TokenDepth
+
+
+# -- wallet profile --------------------------------------------------------------------------
+
+
+class WalletActivity(BaseModel):
+    """What the wallet did in the last 7 days, from the trades CoinGecko returned (USD at
+    trade time). Nothing here is PnL."""
+
+    trades_7d: int
+    tokens_7d: int
+    pools_7d: int
+    first_seen_window: datetime | None = None  # earliest trade seen in the window
+    last_trade_at: datetime | None = None
+    buy_usd_7d: float
+    sell_usd_7d: float
+    net_usd_7d: float  # buy_usd_7d - sell_usd_7d
+    median_trade_usd: float | None = None
+
+
+class WalletTag(BaseModel):
+    """A behaviour observed in the window, with the transactions that support it."""
+
+    tag: Literal["accumulator", "distributor", "frequent_trader", "large_trader", "early_entrant"]
+    window: str
+    evidence_count: int  # trades supporting the tag; may exceed len(evidence)
+    evidence: list[str]  # tx hashes, most recent first (at most 10)
+    subject_mint: str | None = None
+    subject_symbol: str | None = None
+
+
+class WalletTokenFlow(BaseModel):
+    """One token in the wallet's 7-day trades."""
+
+    mint: str
+    symbol: str | None = None
+    trades: int
+    buy_usd: float
+    sell_usd: float
+    net_usd: float
+
+
+class WalletPnlToken(BaseModel):
+    """CoinGecko's all-time figures for one token. Passed through, never computed by SID."""
+
+    mint: str
+    symbol: str | None = None
+    name: str | None = None
+    realized_pnl_usd: float | None = None
+    unrealized_pnl_usd: float | None = None
+    buys: int | None = None
+    sells: int | None = None
+    buy_usd: float | None = None
+    sell_usd: float | None = None
+
+
+class WalletPnl(BaseModel):
+    """All-time PnL as CoinGecko reports it. Can be wrong for individual wallets."""
+
+    total_realized_usd: float | None = None
+    total_unrealized_usd: float | None = None
+    tokens: list[WalletPnlToken] = []
+
+
+class WalletTrade(BaseModel):
+    tx_hash: str
+    mint: str
+    symbol: str | None = None
+    kind: Literal["buy", "sell"]
+    volume_usd: float
+    block_time: datetime
+    pool_address: str | None = None
+    explorer_url: str
+
+
+class WalletCoverage(BaseModel):
+    window: Literal["7d"] = "7d"
+    trades_seen: int
+    source: Literal["coingecko_wallet_trades"] = "coingecko_wallet_trades"
+    truncated: bool = False  # a full page came back: older trades in the window were cut off
+    note: str
+
+
+class WalletProfile(BaseModel):
+    address: str
+    explorer_url: str
+    activity: WalletActivity
+    tags: list[WalletTag] = []
+    token_activity: list[WalletTokenFlow] = []  # the most-traded tokens (at most 10)
+    pnl: WalletPnl | None = None
+    recent_trades: list[WalletTrade] = []  # newest first, at most 25
+    coverage: WalletCoverage
+    read: list[Statement] = []
+    unavailable: dict[str, str] = {}
+    as_of: datetime
+    stale: bool = False

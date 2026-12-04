@@ -4,6 +4,87 @@
  */
 
 export interface paths {
+    "/api/v1/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Logout
+         * @description Revoke the session server-side and clear the cookie. Idempotent.
+         */
+        post: operations["logout_api_v1_auth_logout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Me
+         * @description The signed-in wallet; 401 ``unauthorized`` without a valid session.
+         */
+        get: operations["me_api_v1_auth_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/nonce": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Nonce
+         * @description The exact ``SolanaSignInInput`` the wallet must sign; stored server-side for 300 s.
+         */
+        post: operations["create_nonce_api_v1_auth_nonce_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify
+         * @description Verify a ``solana:signIn`` (or ``signMessage`` fallback) output against the stored input
+         *     and start a session. Refusals are 401 with a stable ``error`` code.
+         */
+        post: operations["verify_api_v1_auth_verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health/live": {
         parameters: {
             query?: never;
@@ -208,6 +289,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tokens/{mint}/depth": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Token Depth
+         * @description Market depth: the all-in cost of selling standard USD sizes at once (a constant-
+         *     product model of the largest supported pool, and Jupiter's quote). Research only.
+         */
+        get: operations["token_depth_api_v1_tokens__mint__depth_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tokens/{mint}/pools": {
         parameters: {
             query?: never;
@@ -225,10 +327,120 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tokens/{mint}/wallets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Token Wallets */
+        get: operations["token_wallets_api_v1_tokens__mint__wallets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/wallets/{address}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Wallet Profile */
+        get: operations["wallet_profile_api_v1_wallets__address__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/watchlist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Watchlist */
+        get: operations["get_watchlist_api_v1_watchlist_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/watchlist/mints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Watchlist Mints
+         * @description Only the mint addresses (no upstream data): drives the star state on token pages.
+         */
+        get: operations["get_watchlist_mints_api_v1_watchlist_mints_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/watchlist/{mint}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Add To Watchlist
+         * @description Idempotent. Unknown tokens are resolved (and registered) first; 404 when none exists.
+         */
+        put: operations["add_to_watchlist_api_v1_watchlist__mint__put"];
+        post?: never;
+        /**
+         * Remove From Watchlist
+         * @description Idempotent: removing a mint that is not on the list is fine.
+         */
+        delete: operations["remove_from_watchlist_api_v1_watchlist__mint__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AmmDepth
+         * @description The constant-product estimate for one sell size. Numbers exist only when status is ok.
+         */
+        AmmDepth: {
+            /** Cost Pct */
+            cost_pct?: number | null;
+            /** Output Usd */
+            output_usd?: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "unsupported_pool_model" | "no_reserves";
+        };
         /** BreadthTile */
         BreadthTile: {
             /** Caveat */
@@ -331,6 +543,31 @@ export interface components {
             /** Slug */
             slug: string;
         };
+        /** DepthPool */
+        DepthPool: {
+            /** Address */
+            address: string;
+            /** Dex */
+            dex?: string | null;
+            /** Fee */
+            fee?: number | null;
+            /** Fee Source */
+            fee_source?: ("pool" | "documented_default" | "estimated_third_party") | null;
+            /**
+             * Model
+             * @enum {string}
+             */
+            model: "constant_product" | "unsupported";
+        };
+        /** DepthRow */
+        DepthRow: {
+            amm: components["schemas"]["AmmDepth"];
+            /** Difference Pts */
+            difference_pts?: number | null;
+            route: components["schemas"]["RouteDepth"];
+            /** Size Usd */
+            size_usd: number;
+        };
         /** EcosystemStats */
         EcosystemStats: {
             /** Advancers */
@@ -352,6 +589,29 @@ export interface components {
             error: string;
         };
         /**
+         * EvidenceItem
+         * @description A thing a statement rests on. ``id`` is deterministic (``trade:<tx>``, ``wallet:<addr>``,
+         *     ``pool:<addr>``, ``quote:<size_usd>``, ``source:<key>``); ``ref`` is the tx hash, address,
+         *     pool address, quoted mint or URL it points at.
+         */
+        EvidenceItem: {
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "trade" | "wallet" | "pool" | "quote" | "source";
+            /** Label */
+            label: string;
+            /** Observed At */
+            observed_at?: string | null;
+            /** Ref */
+            ref: string;
+            /** Source */
+            source: string;
+        };
+        /**
          * Glance
          * @description Each tile is null when no token has its input.
          */
@@ -365,6 +625,37 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HolderRow */
+        HolderRow: {
+            /** Address */
+            address: string;
+            /** Amount */
+            amount?: number | null;
+            /** Explorer Url */
+            explorer_url: string;
+            /** Label */
+            label?: string | null;
+            /** Percentage */
+            percentage?: number | null;
+            /** Rank */
+            rank: number;
+            /** Value Usd */
+            value_usd?: number | null;
+        };
+        /** HolderSummary */
+        HolderSummary: {
+            /**
+             * Holders
+             * @default []
+             */
+            holders: components["schemas"]["HolderRow"][];
+            /** Last Updated At */
+            last_updated_at?: string | null;
+            /** Top10 Pct */
+            top10_pct?: number | null;
+            /** Top40 Pct */
+            top40_pct?: number | null;
         };
         /**
          * InsightPopulation
@@ -388,6 +679,31 @@ export interface components {
             tokens: number;
             /** Tracked Tokens */
             tracked_tokens: number;
+        };
+        /**
+         * IssuedSignInInput
+         * @description The ``SolanaSignInInput`` the server issues: always exactly these fields, so the wallet
+         *     (or the ``signMessage`` fallback) signs a message the server can rebuild byte for byte.
+         */
+        IssuedSignInInput: {
+            /** Address */
+            address: string;
+            /** Chainid */
+            chainId: string;
+            /** Domain */
+            domain: string;
+            /** Expirationtime */
+            expirationTime: string;
+            /** Issuedat */
+            issuedAt: string;
+            /** Nonce */
+            nonce: string;
+            /** Statement */
+            statement: string;
+            /** Uri */
+            uri: string;
+            /** Version */
+            version: string;
         };
         /** LiquidityRow */
         LiquidityRow: {
@@ -522,6 +838,11 @@ export interface components {
             symbol: string;
             /** Thin Market */
             thin_market: boolean;
+        };
+        /** NonceRequest */
+        NonceRequest: {
+            /** Address */
+            address: string;
         };
         /** OnchainStats */
         OnchainStats: {
@@ -719,6 +1040,11 @@ export interface components {
              */
             data_as_of: string;
             /**
+             * Evidence
+             * @default []
+             */
+            evidence: components["schemas"]["EvidenceItem"][];
+            /**
              * Generated At
              * Format: date-time
              */
@@ -727,10 +1053,10 @@ export interface components {
             methodology_version: string;
             /**
              * Schema Version
-             * @default 2
+             * @default 3
              * @enum {integer}
              */
-            schema_version: 1 | 2;
+            schema_version: 1 | 2 | 3;
             /** Sections */
             sections: components["schemas"]["ReportSection"][];
             /** Sources */
@@ -792,6 +1118,26 @@ export interface components {
             columns: string[];
             /** Rows */
             rows: (string | number | null)[][];
+        };
+        /**
+         * RouteDepth
+         * @description Jupiter's quote (an estimate, not a guaranteed fill). ``stale`` rows carry the numbers of
+         *     an older quote, dated by ``quoted_at``.
+         */
+        RouteDepth: {
+            /** Cost Pct */
+            cost_pct?: number | null;
+            /** Hops */
+            hops?: number | null;
+            /** Output Usd */
+            output_usd?: number | null;
+            /** Quoted At */
+            quoted_at?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "no_route" | "unavailable" | "stale";
         };
         /** SearchPool */
         SearchPool: {
@@ -942,6 +1288,46 @@ export interface components {
             /** Symbol */
             symbol: string;
         };
+        /** SignInAccount */
+        SignInAccount: {
+            /** Address */
+            address: string;
+            /**
+             * Publickey
+             * @description base64
+             */
+            publicKey: string;
+        };
+        /**
+         * SignInOutput
+         * @description ``SolanaSignInOutput`` with the byte fields base64-encoded.
+         */
+        SignInOutput: {
+            account: components["schemas"]["SignInAccount"];
+            /**
+             * Signature
+             * @description base64
+             */
+            signature: string;
+            /**
+             * Signedmessage
+             * @description base64
+             */
+            signedMessage: string;
+            signedMessageFormat?: components["schemas"]["SignedMessageFormat"] | null;
+        };
+        /** SignedInUser */
+        SignedInUser: {
+            /** Address */
+            address: string;
+        };
+        /** SignedMessageFormat */
+        SignedMessageFormat: {
+            /** Kind */
+            kind: string;
+            /** Messageversion */
+            messageVersion?: number | null;
+        };
         /** SolRelative */
         SolRelative: {
             answer: components["schemas"]["Statement"];
@@ -1004,6 +1390,11 @@ export interface components {
          */
         Statement: {
             /**
+             * Evidence
+             * @default []
+             */
+            evidence: string[];
+            /**
              * Kind
              * @enum {string}
              */
@@ -1047,6 +1438,37 @@ export interface components {
              */
             tracked: boolean;
             volume_24h?: components["schemas"]["ContextLine"] | null;
+        };
+        /** TokenDepth */
+        TokenDepth: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            pool?: components["schemas"]["DepthPool"] | null;
+            /**
+             * Quote Asset
+             * @default USDC
+             * @constant
+             */
+            quote_asset: "USDC";
+            /** Quoted At */
+            quoted_at?: string | null;
+            /**
+             * Read
+             * @default []
+             */
+            read: components["schemas"]["Statement"][];
+            /** Rows */
+            rows: components["schemas"]["DepthRow"][];
+            /** Sizes Usd */
+            sizes_usd: number[];
+            /**
+             * Stale
+             * @default false
+             */
+            stale: boolean;
         };
         /** TokenDetail */
         TokenDetail: {
@@ -1145,6 +1567,38 @@ export interface components {
             /** Symbol */
             symbol: string;
         };
+        /** TokenWallets */
+        TokenWallets: {
+            activity?: components["schemas"]["TraderSummary"] | null;
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            holders?: components["schemas"]["HolderSummary"] | null;
+            /**
+             * Read
+             * @default []
+             */
+            read: components["schemas"]["Statement"][];
+            /**
+             * Stale
+             * @default false
+             */
+            stale: boolean;
+            /**
+             * Top Traders
+             * @default []
+             */
+            top_traders: components["schemas"]["TraderRow"][];
+            /**
+             * Unavailable
+             * @default {}
+             */
+            unavailable: {
+                [key: string]: string;
+            };
+        };
         /** TopPool */
         TopPool: {
             /** Address */
@@ -1161,6 +1615,62 @@ export interface components {
             sells_24h?: number | null;
             /** Volume 24H Usd */
             volume_24h_usd?: number | null;
+        };
+        /**
+         * TraderRow
+         * @description One of CoinGecko's top traders. PnL figures are CoinGecko's own, all-time, and can be
+         *     wrong for individual wallets; nothing is derived from them.
+         */
+        TraderRow: {
+            /** Address */
+            address: string;
+            /** Buy Usd */
+            buy_usd?: number | null;
+            /** Buys */
+            buys?: number | null;
+            /** Explorer Url */
+            explorer_url: string;
+            /** Label */
+            label?: string | null;
+            /** Realized Pnl Usd */
+            realized_pnl_usd?: number | null;
+            /** Sell Usd */
+            sell_usd?: number | null;
+            /** Sells */
+            sells?: number | null;
+            /** Unrealized Pnl Usd */
+            unrealized_pnl_usd?: number | null;
+        };
+        /**
+         * TraderSummary
+         * @description Who traded the token in the latest trades CoinGecko returns (a short window).
+         */
+        TraderSummary: {
+            /** Buyer Wallets */
+            buyer_wallets: number;
+            /** Distinct Wallets */
+            distinct_wallets: number;
+            /** Net Buyer Wallets */
+            net_buyer_wallets: number;
+            /** Net Seller Wallets */
+            net_seller_wallets: number;
+            /** Top5 Buy Share */
+            top5_buy_share?: number | null;
+            /** Total Buy Usd */
+            total_buy_usd: number;
+            /** Total Sell Usd */
+            total_sell_usd: number;
+            /** Trade Count */
+            trade_count: number;
+            /**
+             * Wallets
+             * @default []
+             */
+            wallets: components["schemas"]["WalletFlow"][];
+            /** Window End */
+            window_end?: string | null;
+            /** Window Start */
+            window_start?: string | null;
         };
         /** UnusualInsight */
         UnusualInsight: {
@@ -1253,6 +1763,249 @@ export interface components {
             /** Error Type */
             type: string;
         };
+        /** VerifyRequest */
+        VerifyRequest: {
+            /** Nonce */
+            nonce: string;
+            output: components["schemas"]["SignInOutput"];
+        };
+        /**
+         * WalletActivity
+         * @description What the wallet did in the last 7 days, from the trades CoinGecko returned (USD at
+         *     trade time). Nothing here is PnL.
+         */
+        WalletActivity: {
+            /** Buy Usd 7D */
+            buy_usd_7d: number;
+            /** First Seen Window */
+            first_seen_window?: string | null;
+            /** Last Trade At */
+            last_trade_at?: string | null;
+            /** Median Trade Usd */
+            median_trade_usd?: number | null;
+            /** Net Usd 7D */
+            net_usd_7d: number;
+            /** Pools 7D */
+            pools_7d: number;
+            /** Sell Usd 7D */
+            sell_usd_7d: number;
+            /** Tokens 7D */
+            tokens_7d: number;
+            /** Trades 7D */
+            trades_7d: number;
+        };
+        /** WalletCoverage */
+        WalletCoverage: {
+            /** Note */
+            note: string;
+            /**
+             * Source
+             * @default coingecko_wallet_trades
+             * @constant
+             */
+            source: "coingecko_wallet_trades";
+            /** Trades Seen */
+            trades_seen: number;
+            /**
+             * Truncated
+             * @default false
+             */
+            truncated: boolean;
+            /**
+             * Window
+             * @default 7d
+             * @constant
+             */
+            window: "7d";
+        };
+        /**
+         * WalletFlow
+         * @description One wallet's trades of the token in the sampled window (USD at trade time).
+         */
+        WalletFlow: {
+            /** Address */
+            address: string;
+            /** Buy Usd */
+            buy_usd: number;
+            /** Buys */
+            buys: number;
+            /** Net Usd */
+            net_usd: number;
+            /** Sell Usd */
+            sell_usd: number;
+            /** Sells */
+            sells: number;
+        };
+        /**
+         * WalletPnl
+         * @description All-time PnL as CoinGecko reports it. Can be wrong for individual wallets.
+         */
+        WalletPnl: {
+            /**
+             * Tokens
+             * @default []
+             */
+            tokens: components["schemas"]["WalletPnlToken"][];
+            /** Total Realized Usd */
+            total_realized_usd?: number | null;
+            /** Total Unrealized Usd */
+            total_unrealized_usd?: number | null;
+        };
+        /**
+         * WalletPnlToken
+         * @description CoinGecko's all-time figures for one token. Passed through, never computed by SID.
+         */
+        WalletPnlToken: {
+            /** Buy Usd */
+            buy_usd?: number | null;
+            /** Buys */
+            buys?: number | null;
+            /** Mint */
+            mint: string;
+            /** Name */
+            name?: string | null;
+            /** Realized Pnl Usd */
+            realized_pnl_usd?: number | null;
+            /** Sell Usd */
+            sell_usd?: number | null;
+            /** Sells */
+            sells?: number | null;
+            /** Symbol */
+            symbol?: string | null;
+            /** Unrealized Pnl Usd */
+            unrealized_pnl_usd?: number | null;
+        };
+        /** WalletProfile */
+        WalletProfile: {
+            activity: components["schemas"]["WalletActivity"];
+            /** Address */
+            address: string;
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            coverage: components["schemas"]["WalletCoverage"];
+            /** Explorer Url */
+            explorer_url: string;
+            pnl?: components["schemas"]["WalletPnl"] | null;
+            /**
+             * Read
+             * @default []
+             */
+            read: components["schemas"]["Statement"][];
+            /**
+             * Recent Trades
+             * @default []
+             */
+            recent_trades: components["schemas"]["WalletTrade"][];
+            /**
+             * Stale
+             * @default false
+             */
+            stale: boolean;
+            /**
+             * Tags
+             * @default []
+             */
+            tags: components["schemas"]["WalletTag"][];
+            /**
+             * Token Activity
+             * @default []
+             */
+            token_activity: components["schemas"]["WalletTokenFlow"][];
+            /**
+             * Unavailable
+             * @default {}
+             */
+            unavailable: {
+                [key: string]: string;
+            };
+        };
+        /**
+         * WalletTag
+         * @description A behaviour observed in the window, with the transactions that support it.
+         */
+        WalletTag: {
+            /** Evidence */
+            evidence: string[];
+            /** Evidence Count */
+            evidence_count: number;
+            /** Subject Mint */
+            subject_mint?: string | null;
+            /** Subject Symbol */
+            subject_symbol?: string | null;
+            /**
+             * Tag
+             * @enum {string}
+             */
+            tag: "accumulator" | "distributor" | "frequent_trader" | "large_trader" | "early_entrant";
+            /** Window */
+            window: string;
+        };
+        /**
+         * WalletTokenFlow
+         * @description One token in the wallet's 7-day trades.
+         */
+        WalletTokenFlow: {
+            /** Buy Usd */
+            buy_usd: number;
+            /** Mint */
+            mint: string;
+            /** Net Usd */
+            net_usd: number;
+            /** Sell Usd */
+            sell_usd: number;
+            /** Symbol */
+            symbol?: string | null;
+            /** Trades */
+            trades: number;
+        };
+        /** WalletTrade */
+        WalletTrade: {
+            /**
+             * Block Time
+             * Format: date-time
+             */
+            block_time: string;
+            /** Explorer Url */
+            explorer_url: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "buy" | "sell";
+            /** Mint */
+            mint: string;
+            /** Pool Address */
+            pool_address?: string | null;
+            /** Symbol */
+            symbol?: string | null;
+            /** Tx Hash */
+            tx_hash: string;
+            /** Volume Usd */
+            volume_usd: number;
+        };
+        /** WatchlistMints */
+        WatchlistMints: {
+            /**
+             * Max
+             * @default 50
+             */
+            max: number;
+            /** Mints */
+            mints: string[];
+        };
+        /** WatchlistRows */
+        WatchlistRows: {
+            /** Items */
+            items: components["schemas"]["TokenRow"][];
+            /**
+             * Max
+             * @default 50
+             */
+            max: number;
+        };
     };
     responses: never;
     parameters: never;
@@ -1262,6 +2015,218 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    logout_api_v1_auth_logout_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sign-in refused or no valid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Cross-origin request refused */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    me_api_v1_auth_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignedInUser"];
+                };
+            };
+            /** @description Sign-in refused or no valid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Cross-origin request refused */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    create_nonce_api_v1_auth_nonce_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NonceRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssuedSignInInput"];
+                };
+            };
+            /** @description Sign-in refused or no valid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Cross-origin request refused */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    verify_api_v1_auth_verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignedInUser"];
+                };
+            };
+            /** @description Sign-in refused or no valid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Cross-origin request refused */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     live_api_v1_health_live_get: {
         parameters: {
             query?: never;
@@ -1536,6 +2501,8 @@ export interface operations {
     list_reports_api_v1_reports_get: {
         parameters: {
             query?: {
+                /** @description Only reports created by the signed-in user */
+                mine?: boolean;
                 page?: number;
                 per_page?: number;
             };
@@ -2071,6 +3038,84 @@ export interface operations {
             };
         };
     };
+    token_depth_api_v1_tokens__mint__depth_get: {
+        parameters: {
+            query?: {
+                usd?: number | null;
+            };
+            header?: never;
+            path: {
+                mint: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenDepth"];
+                };
+            };
+            /** @description Cross-origin request refused */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unknown token or pool */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Upstream rejected the request */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Upstream unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     token_pools_api_v1_tokens__mint__pools_get: {
         parameters: {
             query?: never;
@@ -2102,6 +3147,508 @@ export interface operations {
             };
             /** @description Unknown token or pool */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Upstream rejected the request */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Upstream unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    token_wallets_api_v1_tokens__mint__wallets_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mint: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenWallets"];
+                };
+            };
+            /** @description Cross-origin request refused */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unknown token or pool */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Upstream rejected the request */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Upstream unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    wallet_profile_api_v1_wallets__address__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                address: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WalletProfile"];
+                };
+            };
+            /** @description Cross-origin request refused */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unknown token or pool */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Upstream rejected the request */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Upstream unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    get_watchlist_api_v1_watchlist_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchlistRows"];
+                };
+            };
+            /** @description No valid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Cross-origin request refused */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unknown token or pool */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Watchlist is full */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Upstream rejected the request */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Upstream unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    get_watchlist_mints_api_v1_watchlist_mints_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchlistMints"];
+                };
+            };
+            /** @description No valid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Cross-origin request refused */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unknown token or pool */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Watchlist is full */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Upstream rejected the request */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Upstream unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    add_to_watchlist_api_v1_watchlist__mint__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mint: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No valid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Cross-origin request refused */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unknown token or pool */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Watchlist is full */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Rate limited; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Upstream rejected the request */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Upstream unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    remove_from_watchlist_api_v1_watchlist__mint__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mint: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No valid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Cross-origin request refused */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unknown token or pool */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Watchlist is full */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

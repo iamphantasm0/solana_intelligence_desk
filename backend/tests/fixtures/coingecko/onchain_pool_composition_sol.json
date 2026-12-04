@@ -1,0 +1,116 @@
+{
+ "data": {
+  "id": "solana_uuWsyu7hG5dxzjtMNeh9U3SCsh2uDLEnprh59DQxwmm",
+  "type": "pool",
+  "attributes": {
+   "base_token_price_usd": "362.128630246721004563454082670310603692548406",
+   "base_token_price_native_currency": "5.01092026052475",
+   "base_token_balance": "6400331.281446",
+   "base_token_liquidity_usd": "2184384558.5226750381545004976875094323441073449820247127388",
+   "quote_token_price_usd": "72.282578731976095993685552587",
+   "quote_token_price_native_currency": "1.0",
+   "quote_token_balance": "1.397766877",
+   "quote_token_liquidity_usd": "95.201523213870520660789826512462",
+   "base_token_price_quote_token": "5.0109202605",
+   "quote_token_price_base_token": "0.1995641415",
+   "address": "uuWsyu7hG5dxzjtMNeh9U3SCsh2uDLEnprh59DQxwmm",
+   "name": "MONERO / SOL",
+   "pool_name": "MONERO / SOL",
+   "pool_fee_percentage": null,
+   "pool_created_at": "2026-12-01T20:41:13Z",
+   "fdv_usd": "2353955961.18016",
+   "market_cap_usd": null,
+   "price_change_percentage": {
+    "m5": "0",
+    "m15": "0",
+    "m30": "0",
+    "h1": "0",
+    "h6": "0",
+    "h24": "0"
+   },
+   "transactions": {
+    "m5": {
+     "buys": 0,
+     "sells": 0,
+     "buyers": 0,
+     "sellers": 0,
+     "unique_traders": 0
+    },
+    "m15": {
+     "buys": 0,
+     "sells": 0,
+     "buyers": 0,
+     "sellers": 0,
+     "unique_traders": 0
+    },
+    "m30": {
+     "buys": 0,
+     "sells": 0,
+     "buyers": 0,
+     "sellers": 0,
+     "unique_traders": 0
+    },
+    "h1": {
+     "buys": 0,
+     "sells": 0,
+     "buyers": 0,
+     "sellers": 0,
+     "unique_traders": 0
+    },
+    "h6": {
+     "buys": 0,
+     "sells": 0,
+     "buyers": 0,
+     "sellers": 0,
+     "unique_traders": 0
+    },
+    "h24": {
+     "buys": 0,
+     "sells": 0,
+     "buyers": 0,
+     "sellers": 0,
+     "unique_traders": 0
+    }
+   },
+   "volume_usd": {
+    "m5": "0.0",
+    "m15": "0.0",
+    "m30": "0.0",
+    "h1": "0.0",
+    "h6": "0.0",
+    "h24": "0.0"
+   },
+   "reserve_in_usd": "2184384653.7242",
+   "locked_liquidity_percentage": "0.0"
+  },
+  "relationships": {
+   "base_token": {
+    "data": {
+     "id": "solana_ENN6skdFnsBefgFARCK7AhncBezy6RxHkduqkEGCJnKv",
+     "type": "token"
+    }
+   },
+   "quote_token": {
+    "data": {
+     "id": "solana_So11111111111111111111111111111111111111112",
+     "type": "token"
+    }
+   },
+   "dex": {
+    "data": {
+     "id": "raydium-clmm",
+     "type": "dex"
+    }
+   }
+  }
+ },
+ "included": [
+  {
+   "id": "raydium-clmm",
+   "type": "dex",
+   "attributes": {
+    "name": "Raydium (CLMM)"
+   }
+  }
+ ]
+}

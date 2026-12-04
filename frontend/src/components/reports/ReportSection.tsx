@@ -1,6 +1,6 @@
 import { DataTable, type Column } from "@/components/data/DataTable";
 import { cardClass } from "@/components/ui/Card";
-import type { ReportSection as SectionT } from "@/lib/api/types";
+import type { EvidenceItem, ReportSection as SectionT } from "@/lib/api/types";
 import { DASH, formatDex, formatNumber, formatUsdCompact } from "@/lib/format";
 import { Statement } from "./Statement";
 
@@ -10,7 +10,7 @@ type Cell = string | number | null;
  * Schema v2 reports open with a "summary" section: the token's read at generation time. It is set
  * as a card, like "The read" on the token page. v1 reports have no such section and render as before.
  */
-function SummarySection({ section }: { section: SectionT }) {
+function SummarySection({ section, evidence }: { section: SectionT; evidence?: Map<string, EvidenceItem> }) {
   return (
     <section
       aria-labelledby={`sec-${section.id}`}
@@ -22,15 +22,15 @@ function SummarySection({ section }: { section: SectionT }) {
       </h2>
       <ul className="grid gap-x-8 gap-y-[18px] md:grid-cols-2">
         {section.statements.map((s, i) => (
-          <Statement key={i} statement={s} />
+          <Statement key={i} statement={s} evidence={evidence} />
         ))}
       </ul>
     </section>
   );
 }
 
-export function ReportSection({ section }: { section: SectionT }) {
-  if (section.id === "summary" && section.statements.length > 0 && !section.table) return <SummarySection section={section} />;
+export function ReportSection({ section, evidence }: { section: SectionT; evidence?: Map<string, EvidenceItem> }) {
+  if (section.id === "summary" && section.statements.length > 0 && !section.table) return <SummarySection section={section} evidence={evidence} />;
   const table = section.table;
   const columns: Column<Cell[]>[] =
     table?.columns.map((header, i) => ({
@@ -55,7 +55,7 @@ export function ReportSection({ section }: { section: SectionT }) {
       {section.statements.length > 0 && (
         <ul className="grid gap-4">
           {section.statements.map((s, i) => (
-            <Statement key={i} statement={s} />
+            <Statement key={i} statement={s} evidence={evidence} />
           ))}
         </ul>
       )}

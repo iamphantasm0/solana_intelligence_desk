@@ -7,6 +7,7 @@ change shows up in one place.
 import math
 import statistics
 from collections.abc import Iterable
+from decimal import Decimal
 from typing import Literal
 
 from app.domain.schemas import MarketQuote, SolDay, StableKind, TokenRow
@@ -39,6 +40,19 @@ STANDOUTS_NAMED = 3
 
 BUYS_LED_RATIO = 1.1  # buys / sells >= 1.1: buys outnumbered sells
 SELLS_LED_RATIO = 0.91  # buys / sells <= 0.91: sells outnumbered buys
+
+MIN_WALLET_TRADES = 20  # token wallets: fewer sampled trades than this and no activity sentences
+TOP_BUYERS_NAMED = 5  # token wallets: the buying-concentration sentence counts five wallets
+
+# Wallet behaviour tags (methodology 1.3). Decimal because they are compared with USD sums.
+TAG_WINDOW_DAYS = 7  # every tag is read from the wallet's trades of the last 7 days
+NET_FLOW_MIN_USD = Decimal(1000)  # accumulator / distributor: |net USD| for one token >= $1,000 ...
+NET_FLOW_MIN_TRADES = 2  # ... with at least 2 trades in that direction
+FREQUENT_TRADES_7D = 50  # frequent_trader: at least 50 trades in 7 days
+LARGE_TRADE_MEDIAN_USD = Decimal(10000)  # large_trader: median trade >= $10,000
+EARLY_ENTRANT_HOURS = 24  # early_entrant: first buy within 24 h of the top pool's creation
+WALLET_TRADES_PAGE = 100  # CoinGecko wallet trades arrive as one page of at most 100 rows
+TAG_EVIDENCE_MAX = 10  # a tag lists at most 10 transaction hashes (most recent first)
 
 BIG_GAIN_PCT = 5.0  # card: tokens that gained more than 5%
 BIG_LOSS_PCT = 10.0  # card: tokens that lost more than 10%

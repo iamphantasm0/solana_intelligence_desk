@@ -8,6 +8,7 @@ from app.domain.schemas import (
     BASE_ASSET_MINTS,
     BASE_ASSET_ONCHAIN_NOTICE,
     REPORT_SCHEMA_VERSION,
+    DepthRow,
     ReportPayload,
     ReportSection,
     ReportSubject,
@@ -17,11 +18,23 @@ from app.domain.schemas import (
     TokenBundle,
     TokenDetail,
 )
+from app.insights.depth import HEADLINE_USD, depth_parts, fmt_size
 from app.insights.rules import dex_name
+from app.insights.wallets import wallet_parts
+from app.reports import evidence as ev
 from app.reports import narrative as n
+from app.reports.evidence import EvidenceBook
 
 NO_MARKET_NOTICE = "Market-cap data not available from CoinGecko"
 INDICATOR_KEYS = ("volume_vs_median", "dex_volume_to_liquidity", "top_pool_share", "buy_sell_ratio")
+WALLET_COLUMNS = [
+    "Wallet",
+    "Buys",
+    "Sells",
+    "Buy (USD)",
+    "Sell (USD)",
+    "CoinGecko realised PnL (USD)",
+]
 POOL_COLUMNS = ["Pool", "DEX", "Reserves (USD)", "24h volume (USD)", "Buys (24h)", "Sells (24h)"]
 
 
@@ -73,6 +86,7 @@ def _values(bundle: TokenBundle) -> dict[str, float | str | None]:
                     top_pool_dex=liq.top_pool.dex,
                     top_pool_reserve_usd=liq.top_pool.reserve_usd,
                 )
+    raw.update(_wallet_depth_values(bundle))
     raw["change_30d_pct"] = change_pct(bundle.chart_30d)
     for key in INDICATOR_KEYS:
         metric = bundle.indicators.get(key)
@@ -84,6 +98,32 @@ def _values(bundle: TokenBundle) -> dict[str, float | str | None]:
         for k, v in raw.items()
         if (isinstance(v, str) and v) or (not isinstance(v, str) and n.num(v) is not None)
     }
+
+
+def _wallet_depth_values(bundle: TokenBundle) -> dict[str, float | str | None]:
+    raw: dict[str, float | str | None] = {}
+    w = bundle.wallets
+    if w is not None and w.activity is not None:
+        raw.update(
+            wallet_trade_count=w.activity.trade_count,
+            wallet_distinct_wallets=w.activity.distinct_wallets,
+            wallet_top5_buy_share=w.activity.top5_buy_share,
+        )
+    if w is not None and w.holders is not None:
+        raw["holders_top10_pct"] = w.holders.top10_pct
+    row = _headline_row(bundle)
+    if row is not None:
+        if row.amm.status == "ok":
+            raw["depth_amm_cost_pct"] = row.amm.cost_pct
+        if row.route.status in ("ok", "stale"):
+            raw["depth_route_cost_pct"] = row.route.cost_pct
+    return raw
+
+
+def _headline_row(bundle: TokenBundle) -> DepthRow | None:
+    if bundle.depth is None:
+        return None
+    return next((r for r in bundle.depth.rows if r.size_usd == HEADLINE_USD), None)
 
 
 def _pools_table(bundle: TokenBundle) -> ReportTable | None:
@@ -111,6 +151,133 @@ def _summary(detail: TokenDetail | None, values: dict[str, float | str | None]) 
     return [s for s in detail.read if all(ref in values for ref in s.refs)]
 
 
+def _keep(values: dict[str, float | str | None], *refs: str) -> list[str]:
+    return [r for r in refs if r in values]
+
+
+def _depth_statements(
+    bundle: TokenBundle, values: dict[str, float | str | None], book: EvidenceBook
+) -> list[Statement]:
+    """The page's depth sentences (both all-in costs, no verdict), tied to their pool and quote."""
+    depth = bundle.depth
+    if depth is None:
+        return []
+    for row in depth.rows:
+        if row.route.status in ("ok", "stale") and row.route.cost_pct is not None:
+            size = fmt_size(row.size_usd)
+            cost = n.fmt_pct(max(row.route.cost_pct, 0.0))
+            book.quote(
+                row.size_usd,
+                f"Jupiter quote to sell {size} for USDC: all-in cost about {cost}",
+                bundle.meta.mint,
+                row.route.quoted_at,
+            )
+    pool_id: str | None = None
+    if depth.pool is not None and depth.pool.model == "constant_product":
+        label = f"Pool used for the constant-product estimate ({dex_name(depth.pool.dex) or '?'})"
+        pool_id = book.pool(depth.pool.address, label, depth.as_of)
+    out: list[Statement] = []
+    has_amm = "depth_amm_cost_pct" in values
+    quote_id = f"quote:{ev.size_key(HEADLINE_USD)}"
+    for key, st in depth_parts(depth.rows, depth.pool, HEADLINE_USD):
+        if key == "amm":
+            refs = _keep(values, "depth_amm_cost_pct")
+            ids = [pool_id] if pool_id else []
+        else:  # "route": Jupiter's quote, with the pool estimate when the sentence compares
+            refs = _keep(values, "depth_route_cost_pct", "depth_amm_cost_pct")
+            ids = [quote_id] + ([pool_id] if pool_id and has_amm else [])
+        out.append(st.model_copy(update={"refs": refs, "evidence": ids}))
+    return out
+
+
+def _wallet_section(
+    bundle: TokenBundle, values: dict[str, float | str | None], book: EvidenceBook
+) -> tuple[list[Statement], ReportTable | None]:
+    w = bundle.wallets
+    if w is None:
+        return [], None
+    activity_ids: list[str] = []
+    act = w.activity
+    if act is not None:
+        for t in bundle.trades:
+            activity_ids.append(
+                book.trade(t.tx_hash, t.kind, t.volume_usd, t.wallet, t.block_time, ev.SRC_TRADES)
+            )
+        for f in act.wallets[:5]:
+            label = (
+                f"Sample: one of the largest wallets in the window, {ev.short(f.address)} "
+                f"({f.buys} buys and {f.sells} sells, net {n.fmt_usd(f.net_usd)})"
+            )
+            activity_ids.append(book.wallet(f.address, label, act.window_end, ev.SRC_TRADES))
+    holder_ids: list[str] = []
+    if w.holders is not None:
+        for h in w.holders.holders[:5]:
+            label = f"Holder #{h.rank} {ev.short(h.address)}: {n.fmt_pct(h.percentage)} of supply"
+            holder_ids.append(
+                book.wallet(h.address, label, w.holders.last_updated_at, ev.SRC_HOLDERS)
+            )
+    out: list[Statement] = []
+    for key, st in wallet_parts(w.activity, w.holders):
+        if key == "holders":
+            refs, ids = _keep(values, "holders_top10_pct"), holder_ids
+        elif key == "net":
+            refs, ids = _keep(values, "wallet_distinct_wallets", "wallet_trade_count"), activity_ids
+        else:  # "buying"
+            refs = _keep(values, "wallet_trade_count", "wallet_top5_buy_share")
+            ids = activity_ids
+        out.append(st.model_copy(update={"refs": refs, "evidence": list(ids)}))
+    table = None
+    traders = w.top_traders[:5]
+    if traders:
+        trader_ids = [
+            book.wallet(
+                t.address,
+                f"CoinGecko top trader {ev.short(t.address)}",
+                w.as_of,
+                ev.SRC_TRADERS,
+            )
+            for t in traders
+        ]
+        out.append(
+            n.fact(
+                f"CoinGecko lists {len(w.top_traders)} top traders for this token. The table shows "
+                f"the first {len(traders)} with CoinGecko's own all-time figures, which can be "
+                "wrong for individual wallets and are not used in any statement here.",
+            ).model_copy(update={"evidence": trader_ids})
+        )
+        table = ReportTable(
+            columns=WALLET_COLUMNS,
+            rows=[
+                [
+                    ev.short(t.address),
+                    n.num(t.buys),
+                    n.num(t.sells),
+                    n.num(t.buy_usd),
+                    n.num(t.sell_usd),
+                    n.num(t.realized_pnl_usd),
+                ]
+                for t in traders
+            ],
+        )
+    return out, table
+
+
+def _coverage(bundle: TokenBundle, book: EvidenceBook, sources_used: set[str]) -> list[str]:
+    names = ", ".join(ev.SOURCE_URLS[k][0] for k in ev.SOURCE_URLS if k in sources_used)
+    out = [f"Methodology version {METHODOLOGY_VERSION}. Sources used: {names}."]
+    w = bundle.wallets
+    if w is not None and w.activity is not None:
+        a = w.activity
+        span = ""
+        if a.window_start is not None and a.window_end is not None:
+            span = f" ({a.window_start:%Y-%m-%d %H:%M} to {a.window_end:%Y-%m-%d %H:%M} UTC)"
+        out.append(
+            f"Wallet activity covers the latest {a.trade_count:,} trades CoinGecko returned"
+            f"{span}, not the token's full history. Wallet behaviour tags are not part of reports."
+        )
+    return out
+
+
 def build_token_report(bundle: TokenBundle, *, generated_at: datetime) -> ReportPayload:
     meta = bundle.meta
     values = _values(bundle)
@@ -126,6 +293,10 @@ def build_token_report(bundle: TokenBundle, *, generated_at: datetime) -> Report
     null_indicators = {
         k: m.reason for k, m in bundle.indicators.items() if m.value is None and k in INDICATOR_KEYS
     }
+    unavailable = dict(bundle.unavailable)
+    if bundle.wallets is not None:
+        for part, reason in bundle.wallets.unavailable.items():
+            unavailable[f"wallets_{part}"] = reason
     extra: list[str] = []
     for notice in detail.notices if detail is not None else []:
         if notice != NO_MARKET_NOTICE:
@@ -133,9 +304,29 @@ def build_token_report(bundle: TokenBundle, *, generated_at: datetime) -> Report
     if meta.mint in BASE_ASSET_MINTS and BASE_ASSET_ONCHAIN_NOTICE + "." not in extra:
         extra.append(BASE_ASSET_ONCHAIN_NOTICE + ".")
 
+    book = EvidenceBook()
     liquidity_statements = n.liquidity_statements(values)
     if meta.mint in BASE_ASSET_MINTS:
         liquidity_statements = [n.fact(BASE_ASSET_ONCHAIN_NOTICE + ".")]
+    liquidity_statements += _depth_statements(bundle, values, book)
+    wallet_statements, wallet_table = _wallet_section(bundle, values, book)
+
+    sources_used: set[str] = set()
+    if bundle.sources:
+        for label in bundle.sources.values():
+            if label == "CoinGecko":
+                sources_used.add("coingecko")
+            elif label.startswith("GeckoTerminal"):
+                sources_used.add("geckoterminal")
+    if bundle.wallets is not None and (bundle.wallets.activity or bundle.wallets.top_traders):
+        sources_used.add("geckoterminal")
+    if bundle.depth is not None and any(
+        r.route.status in ("ok", "stale") for r in bundle.depth.rows
+    ):
+        sources_used.add("jupiter")
+    for key in ev.SOURCE_URLS:
+        if key in sources_used:
+            book.source(key)
 
     sections: list[ReportSection] = []
     summary = _summary(detail, values)
@@ -148,27 +339,46 @@ def build_token_report(bundle: TokenBundle, *, generated_at: datetime) -> Report
             statements=n.market_statements(values, listed=listed, market_missing=market_missing),
         ),
         ReportSection(
-            id="performance",
-            heading="Price performance",
-            statements=n.performance_statements(values),
-        ),
-        ReportSection(
             id="liquidity",
             heading="Liquidity and pools",
             statements=liquidity_statements,
             table=_pools_table(bundle),
+        ),
+    ]
+    if wallet_statements:
+        sections.append(
+            ReportSection(
+                id="wallets",
+                heading="Wallets",
+                statements=wallet_statements,
+                table=wallet_table,
+            )
+        )
+    sections += [
+        ReportSection(
+            id="performance",
+            heading="Price performance",
+            statements=n.performance_statements(values),
         ),
         ReportSection(
             id="activity",
             heading="Activity",
             statements=n.activity_statements(values, volume_source),
         ),
+    ]
+    evidence = book.items()
+    if evidence:
+        # Rendered from ``ReportPayload.evidence``; the section itself holds no sentences.
+        sections.append(ReportSection(id="evidence", heading="Evidence", statements=[]))
+    sections.append(
         ReportSection(
             id="notes",
             heading="Data notes",
-            statements=n.notes_statements(bundle.unavailable, null_indicators, extra),
-        ),
-    ]
+            statements=n.notes_statements(
+                unavailable, null_indicators, extra, _coverage(bundle, book, sources_used)
+            ),
+        )
+    )
     as_of = bundle.components_as_of
     return ReportPayload(
         schema_version=REPORT_SCHEMA_VERSION,
@@ -187,4 +397,5 @@ def build_token_report(bundle: TokenBundle, *, generated_at: datetime) -> Report
         sources=sources,
         values=values,
         sections=sections,
+        evidence=evidence,
     )

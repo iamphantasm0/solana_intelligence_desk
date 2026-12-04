@@ -23,8 +23,10 @@ from app.api.limits import (
     upstream_miss_exempt,
 )
 from app.coingecko import CoinGeckoClient, build_client, get_coingecko
+from app.config import Settings
 from app.db import get_session
 from app.domain.schemas import MarketQuote, OnchainStats
+from app.jupiter import JupiterClient, build_jupiter_client, get_jupiter
 from app.main import create_app
 from app.models import BaselineSource, Token, TokenTracking, VolumeBaseline
 from app.redis import get_redis
@@ -77,6 +79,17 @@ async def env(session: AsyncSession) -> AsyncIterator[Env]:
     app.dependency_overrides[get_session] = _session
     app.dependency_overrides[get_redis] = _redis
     app.dependency_overrides[get_coingecko] = _cg
+    jup = build_jupiter_client(
+        Settings(_env_file=None, COINGECKO_API_KEY="cg", JUPITER_API_KEY="j"),
+        redis,
+        httpx.AsyncClient(),
+    )
+    jup._sleep = _no_sleep
+
+    async def _jup() -> JupiterClient:
+        return jup
+
+    app.dependency_overrides[get_jupiter] = _jup
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
         yield Env(app, c, redis, session, cg)
     await http.aclose()
@@ -1237,6 +1250,7 @@ async def test_token_read_and_context_for_tracked_token(env: Env) -> None:
         "kind": "fact",
         "text": "JUP is down 9.6% today: 1.2 points behind SOL today (\u22128.4%).",
         "refs": ["change_24h_pct", "sol_change_24h_pct"],
+        "evidence": [],
     }
     assert all(s["kind"] in {"fact", "analysis"} for s in b["read"])
     ctx = b["context"]

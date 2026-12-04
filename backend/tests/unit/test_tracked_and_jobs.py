@@ -26,14 +26,18 @@ NOW = datetime(2026, 12, 2, 18, 0, tzinfo=UTC)
 MULTI_RE = re.compile(rf"^{re.escape(BASE)}/onchain/networks/solana/tokens/multi/.+")
 
 
-def test_scheduled_universe_never_exceeds_150() -> None:
-    s = make_settings()
-    assert_universe_cap(100, 50, s)
+def test_watch_refresh_cap_defaults_to_ten() -> None:
+    assert make_settings().WATCH_REFRESH_CAP == 10
+
+
+def test_scheduled_universe_never_exceeds_core_plus_watch_cap() -> None:
+    s = make_settings()  # defaults: 100 core + 10 watch
+    assert_universe_cap(100, 10, s)
     assert_universe_cap(99, 0, s)
     with pytest.raises(UniverseCapExceeded):
-        assert_universe_cap(100, 51, s)
+        assert_universe_cap(100, 11, s)
     with pytest.raises(UniverseCapExceeded):
-        assert_universe_cap(101, 50, s)
+        assert_universe_cap(101, 10, s)
     with pytest.raises(UniverseCapExceeded):
         assert_universe_cap(150, 1, make_settings(CORE_SET_SIZE=120, WATCH_REFRESH_CAP=30))
 

@@ -7,6 +7,9 @@ import { RangeTabsView } from "./RangeTabs";
 import { TheRead } from "./TheRead";
 import { TokenHeader } from "./TokenHeader";
 
+// The watch star needs a QueryClient and a session; it has its own tests.
+vi.mock("@/components/wallet/WatchButton", () => ({ WatchButton: () => null }));
+
 const detail = (notices: string[]): TokenDetail => ({
   meta: { mint: "F48FcVZSX7yj17mN8ig4GQKY6gM4QK3gzRgxTrTegam4", symbol: "Warren", name: "Warren Currency", categories: ["Meme"] },
   indicators: {},
@@ -108,8 +111,8 @@ describe("TheRead", () => {
     render(
       <TheRead
         statements={[
-          { kind: "fact", text: "JUP is down 3.9% today.", refs: [] },
-          { kind: "analysis", text: "Trading volume is 0.9× its median day: about normal.", refs: [] },
+          { kind: "fact", text: "JUP is down 3.9% today.", refs: [], evidence: [] },
+          { kind: "analysis", text: "Trading volume is 0.9× its median day: about normal.", refs: [], evidence: [] },
         ]}
         asOf="2026-12-03T08:00:00Z"
       />,

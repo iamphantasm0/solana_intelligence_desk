@@ -111,6 +111,11 @@ export default function MethodologyPage() {
             </a>
           </li>
           <li>
+            <a href="#wallet-tags" className="rounded-sm hover:text-fg">
+              Wallet tags
+            </a>
+          </li>
+          <li>
             <a href="#sol" className="rounded-sm hover:text-fg">
               The SOL base asset
             </a>
@@ -131,7 +136,7 @@ export default function MethodologyPage() {
       <article className="max-w-[68ch] space-y-12">
         <header className="space-y-3">
           <h1 className="font-serif text-[40px] leading-[1.05] sm:text-[54px]">Methodology</h1>
-          <p className="text-sm text-muted">Methodology v1.2</p>
+          <p className="text-sm text-muted">Methodology v1.3</p>
           <p className="text-[15.5px] leading-relaxed">
             Each indicator below is <AnalysisChip /> of public market data. It describes
             how a token&apos;s trading behaves. It is not a safety rating, a prediction
@@ -379,9 +384,34 @@ export default function MethodologyPage() {
           </p>
         </section>
 
+        <section id="wallet-tags" className="scroll-mt-24 space-y-3 border-t border-line pt-8">
+          <h2 className={H2}>Wallet tags</h2>
+          <p className="text-[15px] leading-relaxed">
+            Tags describe what a wallet&apos;s recent trades show. They do not say who the wallet is and
+            are not a score, a rating or a prediction. Each is <AnalysisChip /> of CoinGecko wallet
+            trades from the last 7 days, is deterministic, and cites the transaction hashes behind it
+            (at most 10, most recent first). A wallet can carry several tags.
+          </p>
+          <ul className="list-disc space-y-1.5 pl-5 text-[13px] leading-relaxed">
+            <li><b>accumulator</b>: net USD bought minus sold for one token is at least +$1,000, with at least 2 buys.</li>
+            <li><b>distributor</b>: net USD sold minus bought for one token is at least $1,000, with at least 2 sells.</li>
+            <li><b>frequent_trader</b>: at least 50 trades in 7 days.</li>
+            <li><b>large_trader</b>: median trade of at least $10,000.</li>
+            <li><b>early_entrant</b>: the wallet&apos;s first buy of a token came within 24 hours of the token&apos;s top pool being created.</li>
+          </ul>
+          <p className="text-[13px] leading-relaxed text-muted">
+            Coverage is limited: CoinGecko returns the last 7 days of a wallet&apos;s trades and only the
+            first page of 100 rows. early_entrant is only evaluated when the top pool was created inside
+            the observed window; when the page is full, the window starts at the earliest trade seen.
+            Outside it there is no tag, which does not mean the wallet was not early. CoinGecko PnL is
+            not used for tags.
+          </p>
+        </section>
+
         <section id="changelog" className="scroll-mt-24 space-y-3 border-t border-line pt-8">
           <h2 className={H2}>Changelog</h2>
           <ul className="list-disc space-y-1.5 pl-5 text-[13px] text-muted">
+            <li>1.3: wallet behaviour tags (accumulator, distributor, frequent_trader, large_trader, early_entrant) from a wallet&apos;s 7-day trades</li>
             <li>1.2: insight sentences on the overview and token pages; stablecoin and stable-value flags; reports gain a Summary section (schema version 2)</li>
             <li>1.1: volume vs median requires a 7-day median of at least $10k</li>
             <li>1.0: first release</li>

@@ -19,7 +19,7 @@ class Report(Base):
     data_as_of: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     methodology_version: Mapped[str] = mapped_column(Text, nullable=False)
     payload: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
-    created_by: Mapped[int | None] = mapped_column(BigInteger, nullable=True)  # users: Phase 5
+    created_by: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     created_ip_hash: Mapped[str | None] = mapped_column(String, nullable=True)
 
 

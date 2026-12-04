@@ -1,6 +1,6 @@
-# Methodology (v1.2)
+# Methodology (v1.3)
 
-`METHODOLOGY_VERSION = "1.2"`. The same text is rendered on `/methodology`. These indicators are
+`METHODOLOGY_VERSION = "1.3"`. The same text is rendered on `/methodology`. These indicators are
 **analysis** of public market data. They are not safety ratings, predictions or investment advice.
 Nothing on this site is financial advice.
 
@@ -277,6 +277,42 @@ Raydium CLMM, Orca, Meteora, Meteora DLMM, PumpSwap; other ids title-cased) in t
 the pools table; the true minus sign "−"; and the top pool's share "of on-chain liquidity", as in
 the Summary.
 
+## Wallet tags
+
+Tags describe what a wallet's recent trades show. They do not say who the wallet is, and they are
+not a score, a rating or a prediction. Each tag is **analysis** of CoinGecko wallet trades, is
+deterministic (same trades, same tags) and carries the transaction hashes it rests on (at most 10,
+most recent first) plus the number of supporting trades, which can be larger. A wallet can carry
+several tags at once. Thresholds live in `backend/app/insights/rules.py`.
+
+All tags use the wallet's trades from the last 7 days. Trades are in USD at the time of the trade.
+
+| Tag | Rule | Threshold |
+| --- | --- | --- |
+| `accumulator` | Net USD bought minus sold for one token is positive and large, with several buys | net >= +$1,000 (`NET_FLOW_MIN_USD`) and at least 2 buys |
+| `distributor` | Net USD sold minus bought for one token is large, with several sells | net <= -$1,000 and at least 2 sells |
+| `frequent_trader` | Many trades in the window | at least 50 trades (`FREQUENT_TRADES_7D`) |
+| `large_trader` | The typical trade is large | median trade >= $10,000 (`LARGE_TRADE_MEDIAN_USD`) |
+| `early_entrant` | The wallet's first buy of a token came soon after the token's top pool was created | first buy within 24 h of the pool's `created_at` (`EARLY_ENTRANT_HOURS`) |
+
+`accumulator`, `distributor` and `early_entrant` are per token (the tag names the token);
+`frequent_trader` and `large_trader` are about the wallet as a whole.
+
+**Coverage.** CoinGecko returns a wallet's trades for the last 7 days by default (30 days at most)
+and only the first page of 100 rows. The tags only describe what was seen. `early_entrant` is
+evaluated only when the token's top pool was created inside the observed window, because only then
+can the wallet's first buy be seen. The window starts at `now - 7 days`; when the page is full
+(100 rows, so older trades were cut off) it starts at the earliest trade seen instead, whichever is
+later. Outside that window there is no coverage and no tag is given, which is not the same as the
+wallet not being early. The pool's creation time is the top pool's, which can change.
+
+**CoinGecko PnL is not used for tags.** Profit and loss figures are not an input to any tag, and
+no tag says a wallet made or lost money.
+
+Each tag a profile page shows is also stored as an append-only observation
+(`wallet.tag.<name>`) with the methodology version in force; earlier observations and reports are
+never rewritten.
+
 ## Data and freshness
 
 Market data: CoinGecko. On-chain pool data: GeckoTerminal (CoinGecko API). Values carry `as_of`
@@ -294,6 +330,8 @@ neutrally and references at least one value that a fact in the same report also 
 
 ## Changelog
 
+- 1.3: wallet behaviour tags (accumulator, distributor, frequent_trader, large_trader,
+  early_entrant) from a wallet's 7-day trades; observations record the methodology version.
 - 1.2: plain-language insight sentences on the overview and token pages; stablecoins and other
   stable-value tokens from CoinGecko categories and a low-volatility rule; reports start with a
   Summary section.
