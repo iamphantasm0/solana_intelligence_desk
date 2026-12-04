@@ -223,3 +223,24 @@ scp "deploy@<vps>:/opt/sid/backups/sid-*.dump" ./sid-backups/
 ## Ops hardening (Phase 6)
 
 Placeholder. Log rotation, uptime monitoring and alerting to be added in Phase 6. Host-level hardening (fail2ban, unattended-upgrades) is out of scope for SID because the host is shared.
+
+## CSP
+
+The frontend sends `Content-Security-Policy-Report-Only` on every page (`frontend/src/proxy.ts`, policy in
+`frontend/src/lib/csp.ts`). Report-Only never blocks anything; the browser only logs what it would have blocked.
+Caddy (`infra/caddy/sid.caddy`) sets HSTS, `X-Content-Type-Options` and `Referrer-Policy` and no CSP, so the two do
+not overlap. Scripts are allowed by a per-request nonce plus `'strict-dynamic'`, which is why the root layout renders
+dynamically.
+
+Reading violations during the production wallet walk (Phantom, Solflare, Backpack):
+
+1. Open the site in a browser profile with the wallet extension, then open DevTools, Console.
+2. Walk the demo spine: connect the wallet, sign in, add a token to the watchlist, generate a report.
+3. Violations appear as `[Report Only] Refused to ...` lines with the directive (for example `script-src` or
+   `connect-src`) and the blocked URL. Extension-injected scripts and `chrome-extension://` sources are expected
+   noise and are not caused by the site; ignore those.
+4. Anything from the site's own origin or a CoinGecko image host is a real gap. Fix it in `lib/csp.ts`.
+
+Switching to enforcing, only after a walk with all three wallets shows no site-origin violations:
+change `CSP_HEADER` in `frontend/src/lib/csp.ts` to `Content-Security-Policy` (also update the unit test), deploy,
+and repeat the walk once. To roll back, change it back to the Report-Only name.
