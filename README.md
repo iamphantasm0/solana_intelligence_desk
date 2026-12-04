@@ -112,7 +112,7 @@ Details: [docs/solana-integration.md](docs/solana-integration.md).
 ## Built during the hackathon
 
 Built during the hackathon: first commit 2 Dec 2026. The history runs from `c2e160c` (2 Dec 2026)
-to `8453f99` (4 Dec 2026), 125 commits on this branch at the time of writing. Check it with
+to `8453f99` (4 Dec 2026): 125 commits, `c2e160c` to `8453f99` inclusive. Check it with
 `git log --reverse --format='%h %ad' --date=short`.
 
 ## Run it yourself
@@ -144,6 +144,8 @@ Full guide, with every environment variable and the production deploy: [docs/dep
 
 ## Attribution
 
+![CoinGecko](frontend/public/brand/coingecko-logo.svg#gh-dark-mode-only)
+
 Data provided by [CoinGecko](https://www.coingecko.com). The site shows the official CoinGecko
-logo (`frontend/public/brand/coingecko-logo.svg`) next to CoinGecko data. On-chain pool data comes from
+logo next to CoinGecko data. On-chain pool data comes from
 [GeckoTerminal](https://www.geckoterminal.com), part of the CoinGecko API.

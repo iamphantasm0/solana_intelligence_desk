@@ -2,7 +2,8 @@
 rows' ``volume_vs_median`` and the ``liquidity_snapshots`` table. No upstream calls.
 
 Two rules, each written as an append-only observation and deduplicated per (mint, kind):
-``alert.volume_surge`` when ``volume_vs_median >= 2.0`` and ``alert.liquidity_drop`` when the
+``alert.volume_surge`` when ``volume_vs_median >= 1.0`` (2× the usual day) and
+``alert.liquidity_drop`` when the
 total pool liquidity CoinGecko reports is down 20% or more against the snapshot nearest to 24
 hours ago (only snapshots 20 to 28 hours old count; with none there is no claim)."""
 
