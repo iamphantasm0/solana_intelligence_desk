@@ -13,6 +13,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.schemas import MarketQuote
+from app.intelligence.observations import record_observation
 from app.models import (
     BaselineSource,
     LiquiditySnapshot,
@@ -23,6 +24,7 @@ from app.models import (
     VolumeBaseline,
     WatchlistItem,
 )
+from app.services import alerts as alerts_module
 from app.services import tracked
 from app.services.alerts import (
     KIND_LIQUIDITY_DROP,
@@ -30,6 +32,7 @@ from app.services.alerts import (
     SNAPSHOT_RETENTION,
     evaluate_alerts,
     prune_liquidity_snapshots,
+    recent_alerts,
 )
 from app.services.tracked import refresh_onchain_rows
 from tests.conftest import load_fixture
@@ -228,3 +231,26 @@ async def test_evaluate_alerts_prunes_even_with_an_empty_watchlist(session: Asyn
     await _snapshot(session, M, 1, "1000")
     assert await evaluate_alerts(session, redis, NOW) == 0
     assert await session.scalar(select(func.count()).select_from(LiquiditySnapshot)) == 1
+
+
+async def test_recent_alerts_is_capped_and_keeps_the_newest(
+    session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(alerts_module, "RECENT_ALERTS_LIMIT", 3)
+    ids = []
+    for i in range(5):
+        ids.append(
+            await record_observation(
+                session,
+                subject_type="token",
+                subject_id=M,
+                kind=KIND_VOLUME_SURGE,
+                value=Decimal("1.5"),
+                window="24h",
+                source="coingecko",
+                evidence={"multiple": 2.5 + i},
+            )
+        )
+    got = await recent_alerts(session, [M])
+    assert len(got) == 3
+    assert [a.id for a in got] == sorted(ids, reverse=True)[:3]

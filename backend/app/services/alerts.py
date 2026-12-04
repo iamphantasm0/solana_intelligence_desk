@@ -38,6 +38,7 @@ COMPARE_MAX_AGE = timedelta(hours=28)
 COMPARE_TARGET_AGE = timedelta(hours=24)
 CURRENT_MAX_AGE = timedelta(hours=2)  # the newest snapshot must be recent to say "now"
 ALERT_WINDOW = timedelta(days=7)
+RECENT_ALERTS_LIMIT = 200  # newest rows kept; bounds the response for a large watchlist
 SNAPSHOT_RETENTION = timedelta(days=8)  # alerts compare against ~24h; the rest is derived data
 PRUNE_BATCH = 5000
 PRUNE_MAX_BATCHES = 200
@@ -284,6 +285,7 @@ async def recent_alerts(
             Observation.observed_at >= now - ALERT_WINDOW,
         )
         .order_by(Observation.observed_at.desc(), Observation.id.desc())
+        .limit(RECENT_ALERTS_LIMIT)
     )
     return [
         AlertView(
