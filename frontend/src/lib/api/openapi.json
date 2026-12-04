@@ -1,6 +1,68 @@
 {
   "components": {
     "schemas": {
+      "AlertView": {
+        "properties": {
+          "evidence": {
+            "additionalProperties": true,
+            "title": "Evidence",
+            "type": "object"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "mint": {
+            "title": "Mint",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "observed_at": {
+            "format": "date-time",
+            "title": "Observed At",
+            "type": "string"
+          },
+          "sentence": {
+            "title": "Sentence",
+            "type": "string"
+          },
+          "symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symbol"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "mint",
+          "observed_at",
+          "sentence",
+          "evidence"
+        ],
+        "title": "AlertView",
+        "type": "object"
+      },
       "AmmDepth": {
         "description": "The constant-product estimate for one sell size. Numbers exist only when status is ok.",
         "properties": {
@@ -4761,6 +4823,27 @@
         "title": "WalletTrade",
         "type": "object"
       },
+      "WatchlistAlerts": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AlertView"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "window_days": {
+            "default": 7,
+            "title": "Window Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "WatchlistAlerts",
+        "type": "object"
+      },
       "WatchlistMints": {
         "properties": {
           "max": {
@@ -6590,6 +6673,98 @@
           }
         },
         "summary": "Get Watchlist",
+        "tags": [
+          "watchlist"
+        ]
+      }
+    },
+    "/api/v1/watchlist/alerts": {
+      "get": {
+        "description": "Volume and liquidity changes on the user's mints in the last 7 days, newest first. Built\nfrom stored observations only: no upstream calls.",
+        "operationId": "get_watchlist_alerts_api_v1_watchlist_alerts_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchlistAlerts"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "No valid session"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Cross-origin request refused"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unknown token or pool"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Watchlist is full"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Rate limited; see Retry-After"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Upstream rejected the request"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Upstream unavailable"
+          }
+        },
+        "summary": "Get Watchlist Alerts",
         "tags": [
           "watchlist"
         ]

@@ -16,6 +16,7 @@ from app.coingecko import CoinGeckoClient, get_coingecko
 from app.db import get_session
 from app.domain.schemas import TokenRow
 from app.redis import get_redis
+from app.services.alerts import AlertView, recent_alerts
 from app.services.registry import resolve_mint
 from app.services.watchlist import (
     MAX_WATCHLIST,
@@ -64,6 +65,23 @@ async def get_watchlist(
 ) -> WatchlistRows:
     response.headers["Cache-Control"] = "no-store"
     return WatchlistRows(items=await watchlist_rows(redis, session, client, user.user_id))
+
+
+class WatchlistAlerts(BaseModel):
+    items: list[AlertView]
+    window_days: int = 7
+
+
+@router.get("/alerts", response_model=WatchlistAlerts)
+async def get_watchlist_alerts(
+    user: CurrentUser, response: Response, session: Session
+) -> WatchlistAlerts:
+    """Volume and liquidity changes on the user's mints in the last 7 days, newest first. Built
+    from stored observations only: no upstream calls."""
+    response.headers["Cache-Control"] = "no-store"
+    return WatchlistAlerts(
+        items=await recent_alerts(session, await list_mints(session, user.user_id))
+    )
 
 
 @router.get("/mints", response_model=WatchlistMints)
