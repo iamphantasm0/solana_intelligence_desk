@@ -272,7 +272,7 @@ def test_unusual_boundaries_and_thin_flag() -> None:
     assert u is not None
     assert [x.symbol for x in u.rows] == ["THIN", "NOLIQ", "EXACT"]
     assert [x.thin_market for x in u.rows] == [True, False, False]
-    assert (u.n, u.thin, u.base) == (3, 1, 8)
+    assert (u.n, u.thin, u.base) == (3, 1, 10)  # 10 in the population; NOBASE has no baseline
     assert not u.market_wide
     assert u.rows[0].multiple == 3.5
     assert u.answer.text == (
@@ -282,7 +282,7 @@ def test_unusual_boundaries_and_thin_flag() -> None:
     t = ins.glance.unusual
     assert t is not None
     assert t.state == "3 tokens trading far above normal"
-    assert (t.figure, t.figure_note) == ("3", "of 8 tokens at 2× normal or more")
+    assert (t.figure, t.figure_note) == ("3", "of 10 tokens at 2× normal or more")
     assert t.comparison == "THIN leads at 3.5× its median day."
     assert t.caveat == "1 of 3 trades on thin on-chain liquidity, under $250K."
 
@@ -368,7 +368,7 @@ def test_liquidity_tile_boundaries() -> None:
     assert (t.n, t.deep, t.no_data) == (3, 1, 2)  # SOL and D have no liquidity
     assert t.state == "Liquidity thin outside the top 1"
     assert t.median_usd == 1_000_000.0 and t.figure == "$1.0M"
-    assert t.comparison == "1 of 3 tokens has more than $1M in Solana DEX pools."
+    assert t.comparison == "1 of 5 tokens has more than $1M in Solana DEX pools."
     assert [x.symbol for x in t.rows] == ["B", "A", "C"]
     none_deep = build([sol(1.0), tr(1, "A", 1.0, liq=5.0)]).glance.liquidity
     assert none_deep is not None and none_deep.state == "Liquidity thin across all tokens"
@@ -783,3 +783,27 @@ def test_concentration_names_the_remainder() -> None:
         "T0 alone took 58% of 24h volume across the 62 tokens with reported volume, and the top "
         "five took 82%."
     )
+
+
+def test_every_tile_quotes_one_population() -> None:
+    """Breadth, concentration, liquidity and unusual volume all count the same tokens, even when
+    some lack a volume baseline, liquidity or a 24h change (live: 56, 57, 60)."""
+    rows = [
+        sol(-2.0, vvm=0.5),
+        tr(1, "A", -3.0, vvm=1.2),
+        tr(2, "B", 1.0, vvm=0.2, liq=2_000_000.0),
+        tr(3, "NOBASE", 2.0),  # no volume baseline
+        tr(4, "NOLIQ", -1.0, vvm=0.1, liq=None),  # no liquidity
+        tr(5, "NOCHG", None, vvm=0.1),  # no 24h change: left out of the base, and said so
+        tr(6, "NOVOL", 1.0, vol=None),  # no volume: left out
+    ]
+    ins = build(rows)
+    pop = len(ins.population.label) and ins.population.tokens
+    g = ins.glance
+    assert pop == 5  # SOL + A, B, NOBASE, NOLIQ
+    assert g.breadth is not None and g.breadth.n + 1 == pop  # breadth is "besides SOL"
+    assert g.concentration is not None and g.concentration.n == pop
+    assert g.unusual is not None and g.unusual.base == pop
+    assert g.liquidity is not None
+    assert g.liquidity.comparison.split(" of ")[1].split(" ")[0] == str(pop)
+    assert ins.population.label.endswith("; 2 more without a 24h change or volume left out")
