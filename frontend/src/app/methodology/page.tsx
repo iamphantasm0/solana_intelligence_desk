@@ -251,7 +251,7 @@ export default function MethodologyPage() {
             <li>
               <strong className="text-fg">Population:</strong> tracked tokens with market data, a 24h
               change and a 24h volume, minus stable-value tokens unless you switch them on. Every tile counts
-              this same set (SOL included), so they quote the same total; a token with no liquidity or volume
+              this same set (SOL is shown separately and is in no count), so they quote the same total; a token with no liquidity or volume
               baseline reading stays in the set and simply has no such reading. The page states the count it
               covers and how many tokens were left out for missing data.
             </li>
