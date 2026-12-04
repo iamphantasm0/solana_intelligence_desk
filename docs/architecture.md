@@ -1,26 +1,69 @@
 # Architecture
 
-```
- Browser --HTTPS--> Cloudflare (DNS/proxy, Full-strict)
-                        |
-                  VPS  Caddy :443 (Origin CA cert)
-                        |  /api/* -> api  (FastAPI :8000)
-                        |  /*     -> web  (Next.js standalone :3000)
-                        |              SSR fetch http://api:8000/api
-                        |  worker (arq; api image)   migrate (one-shot alembic)
-                        |  postgres:16 (volume)      redis:7 (cache/jobs/sessions)
- api + worker --> CoinGecko Pro API (limiter + max-stale cache + budget guards)
+SID is a Next.js web app, a FastAPI API, an arq worker, Postgres and Redis, behind the host's Caddy.
+CoinGecko is the only market-data source. Jupiter is used for price quotes only.
+
+```mermaid
+flowchart LR
+  B[Browser] -->|HTTPS| C[host Caddy :443]
+  C -->|/api/*| API[api: FastAPI]
+  C -->|everything else| WEB[web: Next.js]
+  WEB -->|SSR fetch, internal| API
+  W[worker: arq cron jobs] --> CG
+  API --> CG
+  subgraph CG [CoinGecko access layer]
+    CF[cached_fetch + rate limiter] --> BG[BudgetGuard]
+  end
+  BG --> CGAPI[(CoinGecko Pro API)]
+  CF <--> R[(Redis: cache, budgets, nonces, sessions)]
+  API --> PG[(Postgres)]
+  W --> PG
+  API --> JUP[Jupiter client + pacer] --> JAPI[(Jupiter quote API)]
 ```
 
-## Components
+Text form:
 
-- **Caddy**: TLS termination and routing. `/api/*` goes to the API, everything else to the web app.
-- **web**: Next.js (App Router, standalone output). Server-side rendering calls the API internally.
-- **api**: FastAPI. Serves normalised views only; no raw CoinGecko pass-through. The API key never leaves the server.
-- **worker**: arq jobs (same image as the API) that refresh the core and watch token sets on schedule.
-- **migrate**: one-shot Alembic migration run before each deploy; schema changes are expand-only.
-- **postgres**: tokens, volume baselines, reports, users and watchlists.
-- **redis**: CoinGecko response cache with max-stale windows, rate limiter and budget counters, tracked sets, nonces and sessions.
+```
+ Browser --HTTPS--> host Caddy :443
+                      |  /api/* -> api  (FastAPI :8000)
+                      |  /*     -> web  (Next.js standalone :3000)
+                      |            SSR fetch http://api:8000/api
+ worker (arq, api image)   migrate (one-shot alembic)
+ postgres:16 (volume)      redis:7
+ api + worker --> cached_fetch --> BudgetGuard --> CoinGecko Pro API
+ api          --> Jupiter client (quote only, paced) --> Jupiter
+```
+
+## Services
+
+- **Host Caddy**: TLS termination and routing, owned by the VPS rather than this repo's compose project. `/api/*` goes to the API, everything else to the web app. Its site block is in `infra/caddy/sid.caddy`; see `docs/runbook.md`.
+- **web**: Next.js (App Router, standalone output). Server-side rendering calls the API over the compose network. It sends a Report-Only Content-Security-Policy with a per-request nonce.
+- **api**: FastAPI. Serves normalised views only; no raw CoinGecko pass-through. The CoinGecko and Jupiter keys never leave the server.
+- **worker**: arq cron jobs (same image as the API). They refresh the core set (100 tokens) and the watch set, the token registry, the daily volume baselines and the watchlist alerts.
+- **migrate**: one-shot Alembic migration run before each deploy. Migrations are expand-only, so an older image runs against a newer schema.
+- **postgres**: tokens, volume baselines, liquidity snapshots, trade events, observations, reports, users, wallets and watchlist items.
+- **redis**: CoinGecko response cache with max-stale windows, the rate limiter, budget counters, tracked sets, SIWS nonces and sessions, the Jupiter quote cache and pacer.
+
+## Data flow
+
+1. The worker (scheduled) and the API (on a page request, interactive) ask `CoinGeckoClient` for an endpoint.
+2. `cached_fetch` (`backend/app/coingecko/cache.py`) returns a fresh Redis hit, or fetches under a lock. Scheduled refreshes pass `force=True` and skip the fresh check.
+3. Before a live call, `BudgetGuard` (`backend/app/coingecko/ratelimit.py`) reserves one call from the scheduled or the interactive budget, and the shared limiter paces calls under the plan's per-minute limit.
+4. Parsed results are stored: market rows and baselines in Postgres, raw responses in Redis. Wallet trades are stored as `trade_events`. The overview and alerts read what the worker stored.
+5. The API turns stored and cached data into normalised responses with `as_of` and `stale` on every value. Next.js renders them.
+
+## Jupiter quotes
+
+`backend/app/jupiter/client.py` makes one kind of request: `GET /swap/v2/order` without a `taker`, so Jupiter returns a quote and `transaction: null`. Nothing in SID builds, signs or sends a swap. A Redis-backed pacer (`JupiterPacer`) spaces live calls at `JUPITER_RATE_LIMIT_PER_SEC` across all API processes. Quotes are cached under the `jupiter_quote` policy. Jupiter calls do not spend CoinGecko budget. Without `JUPITER_API_KEY` the depth panel reports the Jupiter route as unavailable and still shows the pool model.
+
+## Sign-in sessions (SIWS)
+
+`POST /api/v1/auth/nonce` issues a Sign-In With Solana input and stores it in Redis for 300 s. `POST /api/v1/auth/verify` checks the wallet's signature (`backend/app/auth/siws.py`), checks the server policy (`policy.py`), consumes the nonce once, and creates a session. The session is a Redis record keyed by the hash of an opaque `sid` cookie (HttpOnly, Secure, SameSite=Lax, 7 days by default). See `docs/solana-integration.md`.
+
+## Observations and reports
+
+- **`observations`** is append-only: rows are inserted and never updated (the model has no update path). Each row has a subject, a kind (for example `wallet.tag.accumulator` or `alert.volume_surge`), an optional value, a window, a time and the methodology version in force. Alerts and wallet tags are written here.
+- **Reports** are built by a pure function from one bundle of data (no I/O, no clock) and stored immutably as a JSON payload with a `schema_version`. Version 1 is the first layout, 2 adds a Summary section, 3 adds wallet and depth sections and an evidence list. Older payloads stay valid and are never rewritten. The share page and its og:image render from the stored payload.
 
 ## CoinGecko caching and rate limits
 
