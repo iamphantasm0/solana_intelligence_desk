@@ -16,8 +16,12 @@ async def test_token_top_traders() -> None:
         await client.token_top_traders(MINT)
     params = r.calls.last.request.url.params
     assert params["traders"] == "20"
-    assert params["sort"] == "realized_pnl_usd_desc"
+    assert "sort" not in params
     assert params["include_address_label"] == "true"
+    with respx.mock(assert_all_called=True) as m:
+        r = m.get(f"{OC}/tokens/{MINT}/top_traders").respond(200, json={"data": {}})
+        await client.token_top_traders(MINT, sort="total_buy_usd_desc", limit=5)
+    assert r.calls.last.request.url.params["sort"] == "total_buy_usd_desc"
     await http.aclose()
 
 

@@ -309,7 +309,9 @@ class CoinGeckoClient:
         limit: int = 20,
         priority: Priority = "interactive",
     ) -> Cached[Any]:
-        params = {"traders": limit, "sort": sort, "include_address_label": "true"}
+        params: dict[str, Any] = {"traders": limit, "include_address_label": "true"}
+        if sort != "realized_pnl_usd_desc":  # the API default; only send overrides
+            params["sort"] = sort
         return await self._cached(
             "token_top_traders", f"{NETWORK}/tokens/{mint}/top_traders", params, priority
         )

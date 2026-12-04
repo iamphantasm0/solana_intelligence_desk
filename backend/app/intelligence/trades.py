@@ -19,6 +19,9 @@ SOURCE = "coingecko"
 
 @dataclass(frozen=True)
 class TradeEvent:
+    # The same swap can arrive from token-trades and wallet-trades with the same `id`;
+    # persist_trades keeps the first row seen (ON CONFLICT DO NOTHING).
+    # Both paths derive the same mint.
     id: str
     mint: str
     pool_address: str | None
@@ -39,20 +42,25 @@ def _parse_time(value: str) -> datetime:
 def _to_event(item: dict[str, Any], mint: str | None) -> TradeEvent | None:
     """One CoinGecko trade, or None for anomalous or malformed records.
 
-    `kind` is relative to the traded token: a buy receives `to_token`, a sell gives `from_token`.
+    Without a mint (wallet trades) `kind` is relative to the traded token: a buy receives
+    `to_token`, a sell gives `from_token`.
     """
     a = item.get("attributes") or {}
     if a.get("is_anomalous") is True:
         return None
     kind = a.get("kind")
+    if mint is not None:
+        # The record's `kind` is relative to one side of the pair; derive ours from the mint.
+        if a.get("to_token_address") == mint:
+            kind = "buy"
+        elif a.get("from_token_address") == mint:
+            kind = "sell"
+        else:
+            return None
     if kind not in ("buy", "sell") or not item.get("id"):
         return None
-    token_key, amount_key = (
-        ("to_token_address", "to_token_amount")
-        if kind == "buy"
-        else ("from_token_address", "from_token_amount")
-    )
-    traded_mint = mint or a.get(token_key)
+    amount_key = "to_token_amount" if kind == "buy" else "from_token_amount"
+    traded_mint = mint or a.get("to_token_address" if kind == "buy" else "from_token_address")
     wallet = a.get("tx_from_address")
     if not traded_mint or not wallet or not a.get("tx_hash") or not a.get("block_timestamp"):
         return None

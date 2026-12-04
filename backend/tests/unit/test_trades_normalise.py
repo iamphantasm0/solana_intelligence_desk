@@ -40,6 +40,7 @@ def test_normalise_token_trades_sell_uses_from_amount() -> None:
     raw = deepcopy(load_fixture("onchain_token_trades_longtail"))
     attrs = raw["data"][0]["attributes"]
     attrs["kind"] = "sell"
+    attrs["from_token_address"], attrs["to_token_address"] = PYTH, attrs["from_token_address"]
     attrs["from_token_amount"] = "12.5"
     assert normalise_token_trades(raw, PYTH)[0].token_amount == Decimal("12.5")
 
@@ -58,3 +59,22 @@ def test_normalise_wallet_trades_uses_traded_token_and_pool() -> None:
 
 def test_normalise_wallet_trades_empty() -> None:
     assert normalise_wallet_trades(load_fixture("wallet_trades_0"), "w") == []
+
+
+def test_normalise_token_trades_derives_side_from_mint_sol_fixture() -> None:
+    sol = "So11111111111111111111111111111111111111112"
+    raw = load_fixture("onchain_token_trades_sol")
+    events = normalise_token_trades(raw, sol)
+    assert len(events) == 5
+    for e, item in zip(events, raw["data"], strict=True):
+        a = item["attributes"]
+        assert e.mint == sol
+        if a["to_token_address"] == sol:
+            assert e.kind == "buy" and e.token_amount == Decimal(a["to_token_amount"])
+        else:
+            assert e.kind == "sell" and e.token_amount == Decimal(a["from_token_amount"])
+
+
+def test_normalise_token_trades_skips_records_without_the_mint() -> None:
+    raw = load_fixture("onchain_token_trades_sol")
+    assert normalise_token_trades(raw, PYTH) == []
