@@ -1,3 +1,5 @@
+<img src="frontend/public/brand/sid/sid-mark.svg#gh-dark-mode-only" alt="SID logo" width="64" height="64"><img src="frontend/public/brand/sid/sid-mark-light.svg#gh-light-mode-only" alt="SID logo" width="64" height="64">
+
 # Solana Intelligence Desk (SID)
 
 **Live site: https://sid.iamphantasm0.xyz**

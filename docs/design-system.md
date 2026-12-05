@@ -1,12 +1,23 @@
 # Design system
 
-Direction: "gecko-sol", a flat and calm dark desk aligned with CoinGecko's night theme, with light Solana accents. No glows, gradient washes, blur or glass. The Solana gradient (`--grad`, #9945FF → #64A8F2 → #14F195) appears in two places only: the wordmark ring mark and the hairline under the overview headline. Tokens live in `frontend/src/app/globals.css` as CSS variables and are exposed to Tailwind through `@theme` (`bg-surface`, `text-muted`, `border-line`, `text-up`, `bg-series` and so on). The site is dark only. The print stylesheet overrides the same variables so reports print on white.
+Direction: "gecko-sol", a flat and calm dark desk aligned with CoinGecko's night theme, with light Solana accents. No glows, gradient washes, blur or glass. The Solana gradient (`--grad`, #9945FF → #64A8F2 → #14F195) appears in one place only: the hairline under the overview headline. Tokens live in `frontend/src/app/globals.css` as CSS variables and are exposed to Tailwind through `@theme` (`bg-surface`, `text-muted`, `border-line`, `text-up`, `bg-series` and so on). The site is dark only. The print stylesheet overrides the same variables so reports print on white.
 
 ## Type
 
 - **Instrument Sans** (400/500/600) for UI (`font-sans`). Base size 14px, tables 13.5px.
 - **IBM Plex Mono** (400/500) for figures, with tabular numbers (`.num` or `font-mono`; numeric table cells get it automatically).
 - **Instrument Serif** (400, roman only) for page headlines and question headings (`font-serif`). Never italic; never the wordmark.
+
+## Logo
+
+The mark is the "Signal ring": a broken ring of five arcs in Solana Purple #9945FF and light violet #B6B0FF around a Gecko Green #4BCC00 dot. Files are in `frontend/public/brand/sid/`:
+
+- `sid-mark.svg`: the mark for dark backgrounds. Used in the header (`Wordmark`), the report share images and the README (dark mode).
+- `sid-mark-light.svg`: the same mark with darker colours for white backgrounds. README light mode, print and slides.
+- `sid-favicon.svg`: a simplified solid ring and dot on a #0D1217 rounded tile, for tiny sizes. Copied to `src/app/icon.svg`; `src/app/favicon.ico` (16, 32, 48) and `src/app/apple-icon.png` (180) are rendered from it.
+- `sid-lockup.svg`: the mark plus the "Solana Intelligence Desk" wordmark, for external use (decks, social). The site header uses the mark plus live text instead.
+
+Do not recolour or re-space the arcs. Keep clear space of about a quarter of the mark's width. Below about 24 px use the favicon variant.
 
 ## Colour tokens
 
