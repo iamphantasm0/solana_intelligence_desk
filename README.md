@@ -50,19 +50,19 @@ tokens or wallets as safe or unsafe.
 
 ## Screenshots
 
-<!-- screenshots: captured from production after deploy -->
+<!-- screenshots: captured from https://sid.iamphantasm0.xyz on 5 Dec 2026 -->
 
 ![Overview](docs/screenshots/overview.png)
 *Overview: the day's reading of the tracked Solana tokens.*
 
 ![Token page](docs/screenshots/token.png)
-*Token page: the read, indicators, who is trading, and how deep the market is.*
+*Token page (WIF): how deep the market is, model against a Jupiter quote, and who is trading.*
 
 ![Wallet profile](docs/screenshots/wallet.png)
 *Wallet profile: behaviour tags with the transactions behind them.*
 
 ![Research report](docs/screenshots/report.png)
-*Research report: facts and analysis, each with its evidence.*
+*Research report (YZY): facts and analysis, each with its evidence.*
 
 ## How CoinGecko API is used
 
