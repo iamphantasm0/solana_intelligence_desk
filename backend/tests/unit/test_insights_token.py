@@ -1,5 +1,7 @@
 """Token read and context: exact sentences, boundaries and missing inputs."""
 
+import re
+
 import pytest
 
 from app.domain.schemas import (
@@ -158,7 +160,8 @@ def test_context_ranks_exclude_stablecoins() -> None:
     assert ctx.volume_24h is not None
     assert ctx.volume_24h.text == "3rd most traded of 5 tracked tokens"
     assert ctx.dex_volume_24h is not None
-    assert ctx.dex_volume_24h.text == "3rd by DEX volume of 4 tracked tokens"  # BBB has no DEX data
+    # BBB has no DEX data: ranked among the 4 that do, and said so
+    assert ctx.dex_volume_24h.text == "3rd by DEX volume of 4 tracked tokens with Solana DEX data"
 
 
 def strk_pools() -> list[PoolRow]:
@@ -527,3 +530,75 @@ def test_calm_sol_stays_in_the_context_population() -> None:
     rows[0] = core_row(WSOL, "SOL", 0.2, c7=0.5, mcap=9e10, vol=5e9, dex=1e9)  # low volatility
     ctx = jup_context(rows)
     assert ctx.population == 5  # SOL is never a stable-value token
+
+
+def one_population_rows() -> list[TokenRow]:
+    return [
+        core_row(WSOL, "SOL", -8.4, mcap=9e10, vol=5e9, dex=1e9),
+        core_row(JUP, "JUP", -9.0, mcap=7e8, vol=3e7, dex=3e6),
+        core_row(mint(1), "AAA", -12.0, mcap=1e9, vol=1e7, dex=1e6),
+        core_row(mint(2), "BBB", -5.0, mcap=5e8, vol=5e7, dex=2e6),
+        core_row(mint(3), "CCC", 3.0, mcap=1e8, vol=1e6),  # no Solana DEX data
+        core_row(mint(4), "DDD", None, mcap=2e8, vol=2e6, dex=5e6),  # no 24h change
+        core_row(mint(5), "USDC", 0.0, mcap=9e11, vol=9e11, dex=9e11, stable=True),
+    ]
+
+
+def test_every_token_page_rank_quotes_one_population() -> None:
+    """Price, market cap, volume and DEX volume rank against one population: the non-stablecoin
+    tracked tokens (SOL included). A total is that N, N-1 "other" tokens, or a named subset of
+    tokens that have the metric (live: 57, 60, 60 and 58 side by side)."""
+    ctx = jup_context(one_population_rows())
+    n = 6  # SOL, JUP itself, AAA, BBB, CCC, DDD
+    assert ctx.tracked and ctx.population == n
+    lines = {
+        "change": ctx.change_24h,
+        "cap": ctx.market_cap,
+        "vol": ctx.volume_24h,
+        "dex": ctx.dex_volume_24h,
+    }
+    assert all(line is not None for line in lines.values())
+    texts = {k: line.text for k, line in lines.items() if line is not None}
+    # Everyone has a market cap and volume: the plain population, the token itself counted.
+    assert texts["cap"] == "3rd largest of 6 tracked tokens"
+    assert texts["vol"] == "3rd most traded of 6 tracked tokens"
+    # DDD has no 24h change: the "other" count is named as a subset of the 5 others.
+    assert texts["change"] == "Fell more than 3 of 4 other tracked tokens with a 24h change"
+    # CCC has no DEX data: ranked among the 5 that do, and said so.
+    assert texts["dex"] == "3rd by DEX volume of 5 tracked tokens with Solana DEX data"
+    for key, line in lines.items():
+        assert line is not None
+        total = int(re.search(r"of (\d+)", line.text).group(1))  # type: ignore[union-attr]
+        if " with " in line.text:
+            assert total <= n, key  # an explicitly labelled subset
+        elif "other" in line.text:
+            assert total == n - 1, key
+        else:
+            assert total == n and line.of == n, key
+    assert advice_words(texts.values()) == []
+
+
+def test_complete_data_quotes_the_same_n_everywhere() -> None:
+    rows = [r for r in one_population_rows() if r.symbol not in {"CCC", "DDD"}]
+    rows.append(core_row(mint(6), "EEE", 1.0, mcap=3e8, vol=3e6, dex=7e6))
+    ctx = jup_context(rows)
+    assert ctx.population == 5
+    assert ctx.change_24h is not None and ctx.change_24h.text.endswith("of 4 other tracked tokens")
+    for line in (ctx.market_cap, ctx.volume_24h, ctx.dex_volume_24h):
+        assert line is not None and line.text.endswith("of 5 tracked tokens") and line.of == 5
+
+
+def test_stablecoin_page_is_outside_the_population() -> None:
+    """A stablecoin is not in the non-stablecoin population: no rank lines, no crash."""
+    usdc = mint(5)
+    ctx = token_context(
+        mint=usdc,
+        market=quote(0.0, 0.0, mcap=9e11, vol=9e11),
+        onchain=OnchainStats(volume_24h_usd=9e11),
+        liquidity=None,
+        core_rows=one_population_rows(),
+        sol_mint=WSOL,
+    )
+    assert ctx.tracked and ctx.population == 6
+    assert ctx.change_24h is None and ctx.market_cap is None
+    assert ctx.volume_24h is None and ctx.dex_volume_24h is None

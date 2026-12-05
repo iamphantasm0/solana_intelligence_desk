@@ -1,5 +1,7 @@
 """Token page insights: "the read" (four sentences) and the context lines that place the
-token's headline figures among the non-stablecoin tracked tokens. Pure: no I/O.
+token's headline figures among the non-stablecoin tracked tokens (SOL included). Every rank
+quotes that one population N: "of N tracked tokens", "of N-1 other tracked tokens", or a named
+subset when some tokens lack the metric. Pure: no I/O.
 
 SOL's changes and the comparison population come from the same tracked core snapshot that the
 overview uses, so a token page and the overview never quote different SOL figures.
@@ -67,57 +69,74 @@ def vs_sol_both(c24: float, s24: float, c7: float, s7: float) -> str:
 # -- context ---------------------------------------------------------------------------------
 
 
-def _tokens(n: int) -> str:
-    return f"tracked {r.plural(n, 'token', 'tokens')}"
+def _tokens(n: int, subset: str = "") -> str:
+    """ "tracked tokens", or "tracked tokens with Solana DEX data" when the count is a subset."""
+    base = f"tracked {r.plural(n, 'token', 'tokens')}"
+    return f"{base} {subset}" if subset else base
 
 
-def change_line(value: float | None, others: Sequence[float]) -> ContextLine | None:
+def change_line(
+    value: float | None,
+    others: Sequence[float],
+    *,
+    population: int | None = None,
+    subset: str = "",
+) -> ContextLine | None:
+    """Where ``value`` sits among ``others`` (the token excluded). ``population`` is the page's
+    one N; when fewer tokens have the metric, ``subset`` names them ("with a 24h change")."""
     if value is None or not others:
         return None
     n = len(others)
+    of = n + 1
+    sub = subset if population is not None and of != population else ""
     above = sum(1 for v in others if v > value)
     below = sum(1 for v in others if v < value)
+    tail = f" {sub}" if sub else ""
     # Beyond every other token (strictly): "more than 57 of 57" reads as a count, not a rank.
-    every = f"any other tracked token ({n} {r.plural(n, 'other', 'others')})"
+    every = f"any other tracked token{tail} ({n} {r.plural(n, 'other', 'others')})"
     if value < 0:
         if above == n:
             text = f"Fell more than {every}"
         elif below == n:
             text = f"Fell less than {every}"
         else:
-            text = f"Fell more than {above} of {n} other {_tokens(n)}"
+            text = f"Fell more than {above} of {n} other {_tokens(n, sub)}"
     elif value > 0:
         if below == n:
             text = f"Rose more than {every}"
         elif above == n:
             text = f"Rose less than {every}"
         else:
-            text = f"Rose more than {below} of {n} other {_tokens(n)}"
+            text = f"Rose more than {below} of {n} other {_tokens(n, sub)}"
     else:
-        text = f"Unchanged, while {above} of {n} other {_tokens(n)} rose"
-    return ContextLine(text=text, rank=above + 1, of=n + 1)
+        text = f"Unchanged, while {above} of {n} other {_tokens(n, sub)} rose"
+    return ContextLine(text=text, rank=above + 1, of=of)
 
 
 def rank_line(
     value: float | None,
     others: Sequence[float],
-    template: Callable[[str, int], str],
+    template: Callable[[str, int, str], str],
     *,
     first: str,
     last: str,
+    population: int | None = None,
+    subset: str = "",
 ) -> ContextLine | None:
     """Rank of ``value`` (largest first) among ``others`` plus the token itself. At either end
-    ``first``/``last`` replace the ordinal ("Largest of 61", not "1st largest of 61")."""
+    ``first``/``last`` replace the ordinal ("Largest of 61", not "1st largest of 61"). When
+    fewer tokens than ``population`` have the metric, ``subset`` names them."""
     if value is None or not others:
         return None
     rank = sum(1 for v in others if v > value) + 1
     of = len(others) + 1
+    sub = subset if population is not None and of != population else ""
     if rank == 1:
-        text = f"{first} of {of} {_tokens(of)}"
+        text = f"{first} of {of} {_tokens(of, sub)}"
     elif rank == of:
-        text = f"{last} of {of} {_tokens(of)}"
+        text = f"{last} of {of} {_tokens(of, sub)}"
     else:
-        text = template(r.ordinal(rank), of)
+        text = template(r.ordinal(rank), of, _tokens(of, sub))
     return ContextLine(text=text, rank=rank, of=of)
 
 
@@ -177,40 +196,55 @@ def token_context(
     )
     if not any(row.mint == mint for row in core_rows):
         return ctx
-    others = [
+    # One population for every line: the non-stablecoin tracked tokens (SOL included), the
+    # token itself counted. A stablecoin's own page is outside it and gets no rank lines.
+    pool = [
         row
         for row in core_rows
-        if row.mint != mint
-        and row.market is not None
-        and (row.mint == sol_mint or r.stable_kind(row) is None)
+        if row.market is not None and (row.mint == sol_mint or r.stable_kind(row) is None)
     ]
-    m = market
+    own = next(row for row in core_rows if row.mint == mint)
     ctx.tracked = True
-    ctx.population = len(others) + 1
+    if mint != sol_mint and r.stable_kind(own) is not None:
+        ctx.population = len(pool)
+        return ctx
+    others = [row for row in pool if row.mint != mint]
+    n = len(others) + 1
+    ctx.population = n
+    m = market
     ctx.change_24h = change_line(
-        r.ok(m.change_24h_pct) if m else None, _values(others, _m("change_24h_pct"))
+        r.ok(m.change_24h_pct) if m else None,
+        _values(others, _m("change_24h_pct")),
+        population=n,
+        subset="with a 24h change",
     )
     ctx.market_cap = rank_line(
         r.ok(m.market_cap_usd) if m else None,
         _values(others, _m("market_cap_usd")),
-        lambda o, n: f"{o} largest of {n} {_tokens(n)}",
+        lambda o, c, t: f"{o} largest of {c} {t}",
         first="Largest",
         last="Smallest",
+        population=n,
+        subset="with a market cap",
     )
     ctx.volume_24h = rank_line(
         r.ok(m.volume_24h_usd) if m else None,
         _values(others, _m("volume_24h_usd")),
-        lambda o, n: f"{o} most traded of {n} {_tokens(n)}",
+        lambda o, c, t: f"{o} most traded of {c} {t}",
         first="Most traded",
         last="Least traded",
+        population=n,
+        subset="with a 24h volume",
     )
     if not base_asset:
         ctx.dex_volume_24h = rank_line(
             r.ok(onchain.volume_24h_usd) if onchain else None,
             _values(others, _dex_volume),
-            lambda o, n: f"{o} by DEX volume of {n} {_tokens(n)}",
+            lambda o, c, t: f"{o} by DEX volume of {c} {t}",
             first="Highest DEX volume",
             last="Lowest DEX volume",
+            population=n,
+            subset="with Solana DEX data",
         )
     return ctx
 
