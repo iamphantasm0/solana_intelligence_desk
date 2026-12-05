@@ -49,7 +49,7 @@ describe("LiquidityDepthView", () => {
     expect(within(table).getAllByText("+1.2 pts")).toHaveLength(4);
     expect(within(table).getByText("$10K")).toBeInTheDocument();
     expect(screen.getByRole("img", { name: /All-in cost against sell size/ })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Data provided by CoinGecko" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Powered by CoinGecko" })).toBeInTheDocument();
   });
 
   it("ends the cost footnote without a stray space before the full stop", () => {

@@ -75,9 +75,9 @@ stale) and their own rate limiter, and spend none of the CoinGecko budget.
 
 ## Attribution
 
-Every page that shows CoinGecko data carries "Data provided by CoinGecko", linked to
+Every page that shows CoinGecko data carries "Powered by" plus the CoinGecko logo, linked to
 `https://www.coingecko.com`, with the official logo (`frontend/public/brand/coingecko-logo.svg`).
-On-chain pool pages also link GeckoTerminal. The component is
+On-chain sections add "On-chain data by GeckoTerminal" on the same line. The component is
 `frontend/src/components/attribution/CoinGeckoAttribution.tsx`.
 
 # Measured findings (Task 0.1 spike)

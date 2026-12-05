@@ -67,7 +67,7 @@ export function SolSection({
               .{asOf ? ` Snapshot ${formatAsOf(asOf)}.` : ""}
             </span>
             <a href="https://www.coingecko.com" className="link-u text-fg" rel="noopener noreferrer" target="_blank">
-              Data provided by CoinGecko
+              Powered by CoinGecko
             </a>
           </div>
         </div>

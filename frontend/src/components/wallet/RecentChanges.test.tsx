@@ -66,7 +66,7 @@ describe("RecentChanges", () => {
     expect(screen.getByRole("link", { name: "JUP" })).toHaveAttribute("href", `/token/${MINT}`);
     expect(screen.getByText("3 h ago")).toBeInTheDocument();
     expect(screen.getByText(/Alerts cover tokens SID refreshes on a schedule/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Data provided by CoinGecko" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Powered by CoinGecko" })).toBeInTheDocument();
   });
 });
 

@@ -28,7 +28,7 @@ test("token page trader links to a wallet profile with tags and trades", async (
   await expect(trades.locator("tbody tr").first()).toBeVisible();
 
   await expect(page.getByTestId("coverage-note")).toContainText("Coverage and limitations");
-  await expect(page.getByRole("link", { name: "Data provided by CoinGecko" }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Powered by CoinGecko" }).first()).toBeVisible();
 });
 
 test("an invalid wallet address shows the not-found page", async ({ page }) => {

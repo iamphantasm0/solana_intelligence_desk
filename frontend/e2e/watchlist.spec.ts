@@ -81,7 +81,7 @@ test("sign in, star token, see it on /watchlist", async ({ page }) => {
   await expect(tokens.getByRole("link", { name: /JUP/ })).toBeVisible();
   // CoinGecko attribution sits with the price rows, not only in the global footer.
   await expect(
-    page.locator('section[aria-labelledby="wl-tokens"]').getByRole("link", { name: "Data provided by CoinGecko" }),
+    page.locator('section[aria-labelledby="wl-tokens"]').getByRole("link", { name: "Powered by CoinGecko" }),
   ).toBeVisible();
   // "Recent changes" lists the alert seeded by scripts/e2e.sh for JUP.
   const changes = page.locator('section[aria-labelledby="wl-changes"]');

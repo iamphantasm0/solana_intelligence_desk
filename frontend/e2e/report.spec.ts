@@ -18,7 +18,7 @@ test("generate a report, open it in a fresh context, list it", async ({ page, br
     await expect(fresh.locator('[data-kind="analysis"]').first()).toBeVisible();
     await expect(fresh.getByText("Analysis", { exact: true }).first()).toBeVisible();
     await expect(fresh.getByText(/Data as of/).first()).toBeVisible();
-    await expect(fresh.getByRole("link", { name: "Data provided by CoinGecko" }).first()).toBeVisible();
+    await expect(fresh.getByRole("link", { name: "Powered by CoinGecko" }).first()).toBeVisible();
     await expect(fresh.getByRole("link", { name: /Methodology v/ })).toHaveAttribute("href", "/methodology");
     await expect(fresh.getByRole("button", { name: "Copy link" })).toBeVisible();
   } finally {

@@ -7,7 +7,7 @@ async function expectCoinGeckoAttribution(page: Page) {
   await expect(page.locator('a[href="https://www.coingecko.com"]').first()).toBeVisible();
   // One link per attribution block: the logo is decorative inside it.
   await expect(page.locator('a[href="https://www.coingecko.com"]:has(img[src*="coingecko-logo"])').first()).toBeVisible();
-  await expect(page.locator('p[data-variant] a[href="https://www.coingecko.com"]').first()).toHaveAccessibleName("Data provided by CoinGecko");
+  await expect(page.locator('p[data-variant] a[href="https://www.coingecko.com"]').first()).toHaveAccessibleName("Powered by CoinGecko");
 }
 
 test("overview carries the CoinGecko logo and link", async ({ page }) => {
