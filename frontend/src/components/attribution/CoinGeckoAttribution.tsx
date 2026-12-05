@@ -16,38 +16,34 @@ const LOGO_RATIO = 1000 / 219;
 const LOGO_HEIGHT = { inline: 16, footer: 20 } as const;
 
 /**
- * Required next to CoinGecko data: the official logo (white-text lockup for dark backgrounds, unmodified,
- * from brand.coingecko.com) plus the text attribution, both linked to coingecko.com.
+ * Required next to CoinGecko data (brand.coingecko.com attribution guide): "Powered by" beside the official
+ * CoinGecko logo (white-text lockup, unmodified), linked to coingecko.com; on-chain widgets add the
+ * GeckoTerminal source on the same line.
  */
 export function CoinGeckoAttribution({ variant, onchain = false, className }: Props) {
   const height = LOGO_HEIGHT[variant];
   return (
-    <p
-      className={cn("flex flex-wrap items-center gap-x-[22px] gap-y-1.5 text-[12.5px] text-muted", className)}
-      data-variant={variant}
-    >
-      {/* One link: the logo is decorative inside it, so screen readers and keyboard users get a single stop. */}
-      <a
-        href={COINGECKO_URL}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="inline-flex items-center gap-x-[22px] gap-y-1.5"
-      >
+    <p className={cn("flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[12.5px] text-muted", className)} data-variant={variant}>
+      {/* One link: "Powered by" + logo, named "Powered by CoinGecko" for screen readers. */}
+      <a href={COINGECKO_URL} target="_blank" rel="noopener noreferrer" aria-label="Powered by CoinGecko" className="inline-flex items-center gap-2 hover:text-fg">
+        <span>Powered by</span>
         <Image
           src={LOGO_SRC}
-          alt=""
+          alt="CoinGecko"
           width={Math.round(height * LOGO_RATIO)}
           height={height}
           unoptimized
           style={{ height, width: "auto" }}
           className="shrink-0"
         />
-        <span className="link-u">Data provided by CoinGecko</span>
       </a>
       {onchain && (
-        <a href={GECKOTERMINAL_URL} target="_blank" rel="noopener noreferrer" className="link-u">
-          On-chain data provided by GeckoTerminal
-        </a>
+        <>
+          <span aria-hidden="true">·</span>
+          <a href={GECKOTERMINAL_URL} target="_blank" rel="noopener noreferrer" className="hover:text-fg">
+            On-chain data by <span className="font-semibold text-fg">GeckoTerminal</span>
+          </a>
+        </>
       )}
     </p>
   );

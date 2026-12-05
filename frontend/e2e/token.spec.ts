@@ -28,8 +28,8 @@ test("token page shows price, chart, pools, attribution", async ({ page }) => {
   const pools = page.getByRole("table", { name: "Liquidity pools" });
   await expect(pools).toBeVisible();
   await expect(pools.locator("tbody a").first()).toHaveAttribute("href", /^\/pool\//);
-  await expect(page.getByRole("link", { name: "Data provided by CoinGecko" }).first()).toBeVisible();
-  await expect(page.getByRole("link", { name: "On-chain data provided by GeckoTerminal" }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Powered by CoinGecko" }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "On-chain data by GeckoTerminal" }).first()).toBeVisible();
 });
 
 test("onchain-only token renders with notice", async ({ page }) => {
