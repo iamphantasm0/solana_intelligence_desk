@@ -46,3 +46,16 @@ test("methodology page explains alerts, co-trading and depth", async ({ page }) 
     await expect(page.getByRole("heading", { level: 2, name })).toBeVisible();
   }
 });
+
+test("the header shows the SID mark and the app serves its icons", async ({ page, request }) => {
+  await page.goto("/");
+  const mark = page.locator("header").getByTestId("sid-mark");
+  await expect(mark).toBeVisible();
+  await expect.poll(() => mark.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
+  await expect(page.locator('link[rel="icon"][type="image/svg+xml"]')).toHaveAttribute("href", /\/icon\.svg/);
+  const svg = await request.get("/icon.svg");
+  expect(svg.status()).toBe(200);
+  expect(svg.headers()["content-type"]).toContain("image/svg+xml");
+  expect((await request.get("/favicon.ico")).status()).toBe(200);
+  expect((await request.get("/apple-icon.png")).status()).toBe(200);
+});
