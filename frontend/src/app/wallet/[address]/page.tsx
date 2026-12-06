@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Unavailable } from "@/components/data/Unavailable";
 import { CoTraders } from "@/components/profile/CoTraders";
 import { CoverageNote } from "@/components/profile/CoverageNote";
 import { ProfileHeader } from "@/components/profile/ProfileHeader";
@@ -9,6 +8,7 @@ import { RecentTrades } from "@/components/profile/RecentTrades";
 import { TokenActivityTable } from "@/components/profile/TokenActivityTable";
 import { Statement } from "@/components/reports/Statement";
 import { Card } from "@/components/ui/Card";
+import { FetchFailure } from "@/components/ui/FetchFailure";
 import { Message } from "@/components/ui/Message";
 import { apiServer } from "@/lib/api/server";
 import type { WalletProfile } from "@/lib/api/types";
@@ -34,11 +34,7 @@ export default async function WalletPage({ params }: PageProps<"/wallet/[address
         />
       );
     }
-    return (
-      <div className="mx-auto max-w-lg py-16">
-        <Unavailable reason="data_unavailable" />
-      </div>
-    );
+    return <FetchFailure status={res.status} subject="wallet" href={`/wallet/${address}`} />;
   }
 
   const profile = res.data;

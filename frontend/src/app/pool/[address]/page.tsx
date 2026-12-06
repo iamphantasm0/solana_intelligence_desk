@@ -4,10 +4,10 @@ import { notFound } from "next/navigation";
 import { CoinGeckoAttribution } from "@/components/attribution/CoinGeckoAttribution";
 import { AsOfBadge } from "@/components/data/AsOfBadge";
 import { MetricValue } from "@/components/data/MetricValue";
-import { Unavailable } from "@/components/data/Unavailable";
 import { BigFigure } from "@/components/ui/BigFigure";
 import { Card } from "@/components/ui/Card";
 import { PageTitle } from "@/components/ui/Headings";
+import { FetchFailure } from "@/components/ui/FetchFailure";
 import { Message } from "@/components/ui/Message";
 import { BuySellBar } from "@/components/pool/BuySellBar";
 import { SeriesChart } from "@/components/token/SeriesChart";
@@ -35,11 +35,7 @@ export default async function PoolPage({ params }: PageProps<"/pool/[address]">)
     if (res.status === 404 || res.status === 422) {
       return <Message title="Pool not found" body="We could not find a Solana pool with that address." />;
     }
-    return (
-      <div className="mx-auto max-w-lg py-16">
-        <Unavailable reason="data_unavailable" />
-      </div>
-    );
+    return <FetchFailure status={res.status} subject="pool" href={`/pool/${address}`} />;
   }
 
   const p = res.data;

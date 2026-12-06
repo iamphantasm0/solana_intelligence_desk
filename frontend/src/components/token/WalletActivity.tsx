@@ -28,7 +28,7 @@ const columns: Column<TraderRow>[] = [
     header: "Wallet",
     cell: (t) => (
       <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
-        <Link href={`/wallet/${t.address}`} className="num font-medium hover:underline" title={t.address}>
+        <Link href={`/wallet/${t.address}`} prefetch={false} className="num font-medium hover:underline" title={t.address}>
           {shortAddress(t.address)}
         </Link>
         <a
