@@ -67,6 +67,7 @@ log = structlog.get_logger(__name__)
 CONCENTRATION_KIND = "token.wallet_concentration"
 NOT_SUPPORTED = "not_supported_for_token"
 DATA_UNAVAILABLE = "data_unavailable"
+IMPLAUSIBLE_VALUES = "implausible_values"
 # top_traders is refused (not an outage) for SOL, stablecoins and tokens older than Sep 2023.
 _REFUSED_STATUSES = (400, 404, 422)
 _UPSTREAM_ERRORS = (UpstreamUnavailable, UpstreamBudgetExceeded, UpstreamBadRequest)
@@ -273,8 +274,16 @@ def _token_flows(window: list[TradeEvent], symbols: dict[str, str]) -> list[Wall
     return flows[:TOKEN_ROWS_MAX]
 
 
-def _pnl(raw: Any, wanted: list[str]) -> WalletPnl:
-    """CoinGecko's totals as given, plus its stats for the mints in ``wanted``."""
+def _implausible(value: float | None) -> bool:
+    return value is not None and abs(Decimal(str(value))) > rules.PNL_PLAUSIBLE_MAX_USD
+
+
+def _pnl(raw: Any, wanted: list[str]) -> WalletPnl | None:
+    """CoinGecko's totals as given, plus its stats for the mints in ``wanted``.
+
+    None when a total exceeds ``PNL_PLAUSIBLE_MAX_USD`` (program or pooled addresses); a token
+    whose own figures exceed it is dropped.
+    """
     attrs = ((raw or {}).get("data") or {}).get("attributes") or {}
     stats: dict[str, WalletPnlToken] = {}
     for s in attrs.get("token_stats") or []:
@@ -282,7 +291,7 @@ def _pnl(raw: Any, wanted: list[str]) -> WalletPnl:
             continue
         addr = s.get("address")
         if isinstance(addr, str) and addr in wanted:
-            stats[addr] = WalletPnlToken(
+            token = WalletPnlToken(
                 mint=addr,
                 symbol=s.get("symbol"),
                 name=s.get("name"),
@@ -293,9 +302,15 @@ def _pnl(raw: Any, wanted: list[str]) -> WalletPnl:
                 buy_usd=to_float(s.get("total_buy_usd")),
                 sell_usd=to_float(s.get("total_sell_usd")),
             )
+            if not (_implausible(token.realized_pnl_usd) or _implausible(token.unrealized_pnl_usd)):
+                stats[addr] = token
+    realized = to_float(attrs.get("total_realized_pnl_usd"))
+    unrealized = to_float(attrs.get("total_unrealized_pnl_usd"))
+    if _implausible(realized) or _implausible(unrealized):
+        return None
     return WalletPnl(
-        total_realized_usd=to_float(attrs.get("total_realized_pnl_usd")),
-        total_unrealized_usd=to_float(attrs.get("total_unrealized_pnl_usd")),
+        total_realized_usd=realized,
+        total_unrealized_usd=unrealized,
         tokens=[stats[m] for m in wanted if m in stats],
     )
 
@@ -397,6 +412,9 @@ async def get_wallet_profile(
         unavailable["pnl"] = DATA_UNAVAILABLE
     else:
         pnl = _pnl(cg_pnl.data, [f.mint for f in flows])
+        if pnl is None:
+            log.warning("wallet_pnl_implausible")
+            unavailable["pnl"] = IMPLAUSIBLE_VALUES
         as_ofs.append(cg_pnl.as_of)
         stale = stale or cg_pnl.stale
 
