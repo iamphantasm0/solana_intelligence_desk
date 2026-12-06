@@ -66,4 +66,12 @@ describe("CoverageNote", () => {
     expect(screen.getByText("Truncated to the latest 100 trades.")).toBeInTheDocument();
     expect(screen.getByText(/PnL figures are temporarily unavailable/)).toBeInTheDocument();
   });
+
+  it("explains implausible PnL values", () => {
+    const p = { ...profile, unavailable: { pnl: "implausible_values" } } as unknown as WalletProfile;
+    render(<CoverageNote profile={p} />);
+    expect(screen.getByText(/implausibly large \(over \$1B\)/)).toBeInTheDocument();
+    expect(screen.getByText(/program or pooled account/)).toBeInTheDocument();
+    expect(screen.queryByText(/temporarily unavailable/)).not.toBeInTheDocument();
+  });
 });

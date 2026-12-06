@@ -27,7 +27,7 @@ export function CoTraders({ rows, unavailable = false }: { rows: CoTraderRow[]; 
           {rows.map((r) => (
             <li key={r.address} className="rounded-lg border border-line bg-raised px-3 py-2.5">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <Link href={`/wallet/${r.address}`} className="num text-[14px] font-medium hover:underline" title={r.address}>
+                <Link href={`/wallet/${r.address}`} prefetch={false} className="num text-[14px] font-medium hover:underline" title={r.address}>
                   {shortAddress(r.address)}
                 </Link>
                 <a href={r.explorer_url} target="_blank" rel="noopener noreferrer" className="link-u text-xs">

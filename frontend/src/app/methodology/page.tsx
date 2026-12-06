@@ -424,6 +424,11 @@ export default function MethodologyPage() {
             Outside it there is no tag, which does not mean the wallet was not early. CoinGecko PnL is
             not used for tags.
           </p>
+          <p className="text-[13px] leading-relaxed text-muted">
+            CoinGecko PnL totals are shown as given, except when a total is larger than $1 billion. That
+            happens for program, vault and pooled addresses, so SID hides the PnL for that address and
+            says why. A single token&apos;s figures above the same limit are left out of the table.
+          </p>
         </section>
 
         <section id="alerts" className="scroll-mt-24 space-y-3 border-t border-line pt-8">

@@ -231,7 +231,7 @@ export function PoolsSection({ data }: { data: PoolsInsight | null | undefined }
             {rows.map((p) => (
               <tr key={p.address}>
                 <td>
-                  <Link href={`/pool/${p.address}`} className="font-medium hover:underline">
+                  <Link href={`/pool/${p.address}`} prefetch={false} className="font-medium hover:underline">
                     {p.name ?? "Unnamed pool"}
                   </Link>
                   {p.dex && <span className="ml-1.5 text-muted">{formatDex(p.dex)}</span>}

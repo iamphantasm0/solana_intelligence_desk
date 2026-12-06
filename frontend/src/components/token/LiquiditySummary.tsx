@@ -40,7 +40,7 @@ export function LiquiditySummary({
         </Row>
         <Row label="Top pool">
           {top ? (
-            <Link href={`/pool/${top.address}`} className="link-u">
+            <Link href={`/pool/${top.address}`} prefetch={false} className="link-u">
               {top.name ?? "Unnamed pool"}
               {top.dex ? `, ${formatDex(top.dex)}` : ""}
             </Link>

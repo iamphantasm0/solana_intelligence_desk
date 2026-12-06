@@ -310,6 +310,10 @@ wallet not being early. The pool's creation time is the top pool's, which can ch
 **CoinGecko PnL is not used for tags.** Profit and loss figures are not an input to any tag, and
 no tag says a wallet made or lost money.
 
+**Implausible PnL is hidden.** CoinGecko's PnL totals are shown as given, except when a total's size exceeds $1 billion
+(`PNL_PLAUSIBLE_MAX_USD`). That happens for program, vault and pooled addresses, so SID hides the PnL for that address and says
+why. A single token's figures above the same limit are dropped from the table.
+
 Each tag a profile page shows is also stored as an append-only observation
 (`wallet.tag.<name>`) with the methodology version in force; earlier observations and reports are
 never rewritten.

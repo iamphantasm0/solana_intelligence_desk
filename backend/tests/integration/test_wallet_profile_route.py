@@ -162,6 +162,21 @@ async def test_wallet_profile_pnl_unavailable_still_200(env: Env) -> None:
     assert body["recent_trades"][0]["symbol"] == "LONG"
 
 
+async def test_wallet_profile_implausible_pnl_is_hidden_with_reason(env: Env) -> None:
+    rows = [swap(i) for i in range(3)]
+    huge = load_fixture("wallet_pnl_1")
+    huge["data"]["attributes"]["total_realized_pnl_usd"] = "165000000"
+    huge["data"]["attributes"]["total_unrealized_pnl_usd"] = "95470000000"
+    with respx.mock(assert_all_called=False) as router:
+        router.get(TRADES_URL).mock(return_value=Response(200, json=trades_doc(rows)))
+        router.get(PNL_URL).mock(return_value=Response(200, json=huge))
+        r = await env.http.get(f"/api/v1/wallets/{WALLET}")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["pnl"] is None
+    assert body["unavailable"] == {"pnl": "implausible_values"}
+
+
 async def test_wallet_profile_tags_persistence_and_bounded_observations(env: Env) -> None:
     rows = [swap(i) for i in range(4)]  # four $600 buys of one token: net $2,400
     with respx.mock(assert_all_called=False) as router:

@@ -15,6 +15,7 @@ import { StatsGrid } from "@/components/token/StatsGrid";
 import { TheRead } from "@/components/token/TheRead";
 import { TokenHeader } from "@/components/token/TokenHeader";
 import { WalletActivity } from "@/components/token/WalletActivity";
+import { FetchFailure } from "@/components/ui/FetchFailure";
 import { Message } from "@/components/ui/Message";
 import { apiServer } from "@/lib/api/server";
 import type { PoolRow, TokenDetail } from "@/lib/api/types";
@@ -59,11 +60,7 @@ export default async function TokenPage({ params }: PageProps<"/token/[mint]">) 
         />
       );
     }
-    return (
-      <div className="mx-auto max-w-lg py-16">
-        <Unavailable reason="data_unavailable" />
-      </div>
-    );
+    return <FetchFailure status={res.status} subject="token" href={`/token/${mint}`} />;
   }
 
   const detail = res.data;

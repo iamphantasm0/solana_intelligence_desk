@@ -56,6 +56,10 @@ LARGE_TRADE_MEDIAN_USD = Decimal(10000)  # large_trader: median trade >= $10,000
 EARLY_ENTRANT_HOURS = 24  # early_entrant: first buy within 24 h of the top pool's creation
 WALLET_TRADES_PAGE = 100  # CoinGecko wallet trades arrive as one page of at most 100 rows
 TAG_EVIDENCE_MAX = 10  # a tag lists at most 10 transaction hashes (most recent first)
+# CoinGecko's wallet PnL is shown as given, but a total (or a token's figure) beyond $1B in
+# magnitude is not a plausible personal wallet: it appears for program / vault / pooled
+# addresses. Such PnL is hidden (reason 'implausible_values'), not corrected.
+PNL_PLAUSIBLE_MAX_USD = Decimal(1_000_000_000)
 
 BIG_GAIN_PCT = 5.0  # card: tokens that gained more than 5%
 BIG_LOSS_PCT = 10.0  # card: tokens that lost more than 10%
