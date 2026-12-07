@@ -328,7 +328,7 @@ export function LiquidityDepthView({
           {" · "}Quote by Jupiter: an estimate, not a guaranteed fill
         </p>
         <p>
-          {modelLabel(pool)}. Exit cost (all-in cost) is the shortfall against the price before the sale, fees included.
+          {modelLabel(pool)}. Exit cost (all-in cost) is the shortfall against the token&apos;s CoinGecko price before the sale, fees included.
         </p>
       </div>
       {customInput && <div className="mt-4">{customInput}</div>}
