@@ -35,6 +35,10 @@ export function Lede({
   const when = asOfLine(insights?.as_of, onchainAsOf);
   return (
     <section aria-labelledby="page-h" className="mt-8 mb-10 max-w-[1010px] sm:mt-[52px]">
+      <p data-testid="hook" className="mb-3 text-[15px] font-semibold text-accent">
+        What do a Solana token&apos;s numbers actually mean?{" "}
+        <span className="font-normal text-muted">Plain sentences, each with its evidence.</span>
+      </p>
       <h1 id="page-h" className={headline ? "sr-only" : "font-serif text-[34px] leading-[1.08] sm:text-[42px] lg:text-[54px]"}>
         Solana ecosystem overview
       </h1>

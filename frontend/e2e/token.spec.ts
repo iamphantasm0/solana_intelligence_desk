@@ -45,7 +45,7 @@ test("onchain-only token renders with notice", async ({ page }) => {
 
 test("depth section shows the model, the Jupiter route and the labels", async ({ page }) => {
   await page.goto(`/token/${WARREN}`);
-  const depth = page.getByRole("region", { name: "How deep is this market?" });
+  const depth = page.getByRole("region", { name: "What would selling it return?" });
   await expect(depth).toBeVisible();
   await expect(depth.getByText(/Quoted at \d\d:\d\d:\d\d UTC/)).toBeVisible();
   await expect(depth.getByText(/Quote by Jupiter: an estimate, not a guaranteed fill/)).toBeVisible();

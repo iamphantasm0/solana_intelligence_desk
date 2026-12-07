@@ -103,7 +103,7 @@ The links are built from addresses and hashes that CoinGecko returned. Evidence 
 
 ## Jupiter: quote-only market depth
 
-The "How deep is this market?" panel shows what selling $100, $1,000, $10,000 and $50,000 (or a custom
+The "What would selling it return?" panel (exit cost) shows what selling $100, $1,000, $10,000 and $50,000 (or a custom
 size from $10 to $1,000,000) would cost, in two ways: a constant-product pool model from CoinGecko
 reserves, and a Jupiter quote against USDC.
 
@@ -116,4 +116,4 @@ reserves, and a Jupiter quote against USDC.
   Quotes are cached for 60 s (10 min max stale) and rounded to three significant digits so nearby
   prices share a quote. Jupiter calls spend none of the CoinGecko budget.
 - Each part fails alone: a Jupiter failure leaves the pool model and the other sizes in place. The
-  page reports a cost as a number with no verdict. See "Market depth" in [methodology.md](methodology.md).
+  page reports a cost as a number with no verdict. See "Exit cost (market depth)" in [methodology.md](methodology.md).

@@ -11,7 +11,15 @@ import { BandHeader } from "@/components/ui/Headings";
 import { apiServer } from "@/lib/api/server";
 import type { Overview } from "@/lib/api/types";
 
-export const metadata: Metadata = { title: "Solana ecosystem overview" };
+const HOOK = "What do a Solana token's numbers actually mean?";
+const HOOK_DESC =
+  "SID turns CoinGecko market and on-chain data into plain sentences, each with its evidence: volume against normal, who is trading, and what selling would return.";
+
+export const metadata: Metadata = {
+  title: { absolute: `Solana Intelligence Desk: ${HOOK}` },
+  description: HOOK_DESC,
+  openGraph: { title: `Solana Intelligence Desk: ${HOOK}`, description: HOOK_DESC, type: "website", url: "/" },
+};
 
 /*
  * The overview reads top to bottom as the mockup does: the day's headline, "At a glance" tiles,

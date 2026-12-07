@@ -6,6 +6,8 @@
 
 For LLMs and agents: [llms.txt](https://sid.iamphantasm0.xyz/llms.txt) lists the pages, API and docs.
 
+**What do a Solana token's numbers actually mean?**
+
 SID is a research desk for long-tail Solana tokens. It turns CoinGecko market and on-chain data into
 plain sentences, and shows the evidence behind each one.
 
@@ -24,7 +26,7 @@ SID answers four questions for each token, and says what its numbers mean:
   and buy/sell balance, each in a plain sentence.
 - **Who is trading it?** Top traders and holders, with behaviour tags such as `accumulator` or
   `large_trader`. Every tag lists the transactions it rests on.
-- **How deep is the market?** The all-in cost of selling $100 to $50,000, from a pool model and a
+- **What would selling it return?** What a sale of $100 to $50,000 returns now, and its exit cost (the all-in cost), from a pool model and a
   Jupiter quote. This is market-depth research. SID has no swap, no signing and no trade button.
 - **What is the evidence?** Every sentence is either a fact (numbers only) or an analysis that points
   at a fact. Wallets and transactions link to Solscan.
@@ -38,7 +40,7 @@ tokens or wallets as safe or unsafe.
   cards on what stands out today. No sign-in needed.
 - **Discover and search.** Browse the tracked set, sort it, or search by name, symbol or mint.
 - **Token pages.** The read (plain-language summary), price chart, pools, indicators with their
-  methodology, "Who is trading this?", and "How deep is this market?".
+  methodology, "What would selling it return?" (exit cost), and "Who is trading this?".
 - **Wallet profiles.** A wallet's recent activity, behaviour tags with their evidence transactions,
   and "Seen trading alongside" (other wallets that traded the same tokens at nearly the same time).
 - **Research reports.** Generate an evidence-backed report for a token. Reports are stored

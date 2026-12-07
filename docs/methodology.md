@@ -351,10 +351,10 @@ use the same venue or follow the same signal. The list says nothing about who co
 whether wallets are linked. It only covers trades SID has already stored, so a wallet with few stored
 trades shows few pairs. The profile page shows this caveat and a coverage note.
 
-## Market depth
+## Exit cost (market depth)
 
-"How deep is this market?" on a token page asks one question: how much would a sale of a given size
-cost, all in. It is research on a market, not a trading tool. There is no wallet input, no swap and no
+"What would selling it return?" on a token page asks one question: how much would a sale of a given
+size return now, and what would it cost, all in (its exit cost). It is research on a market, not a trading tool. There is no wallet input, no swap and no
 transaction. The standard sizes are $100, $1,000, $10,000 and $50,000, and a custom size between $10
 and $1,000,000.
 

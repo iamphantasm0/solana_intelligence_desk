@@ -33,7 +33,7 @@ test("the demo spine is reachable by keyboard, with a visible focus ring", async
 
   // back to the token, depth control, generate report, report page, then the watchlist link
   await page.goto(`/token/${JUP}`);
-  const depthInput = page.getByRole("region", { name: "How deep is this market?" }).getByLabel(/Add a size to compare/);
+  const depthInput = page.getByRole("region", { name: "What would selling it return?" }).getByLabel(/Add a size to compare/);
   await tabTo(page, depthInput);
 
   const generate = page.getByRole("button", { name: "Generate report" });

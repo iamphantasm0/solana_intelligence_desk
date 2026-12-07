@@ -35,7 +35,7 @@ export const metadata: Metadata = {
     template: "%s · Solana Intelligence Desk",
   },
   description:
-    "Market research for Solana tokens and pools: prices, on-chain liquidity and transparent analysis, powered by CoinGecko data.",
+    "What do a Solana token's numbers actually mean? Plain sentences from CoinGecko data, each with its evidence: volume against normal, who is trading, and what selling would return.",
 };
 
 export const viewport: Viewport = {

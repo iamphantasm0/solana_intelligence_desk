@@ -34,7 +34,7 @@ const withRows = (rows: DepthRow[], over: Partial<TokenDepth> = {}) => base({ ro
 describe("LiquidityDepthView", () => {
   it("shows the read, labels, quoted time, fee and the table", () => {
     render(<LiquidityDepthView data={base()} />);
-    expect(screen.getByRole("heading", { name: "How deep is this market?" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "What would selling it return?" })).toBeInTheDocument();
     expect(screen.getByText(/Selling \$10K at once through the PumpSwap pool alone would cost about 12.6%/)).toBeInTheDocument();
     expect(screen.getByText("Quoted at 10:30:09 UTC")).toBeInTheDocument();
     expect(screen.getByText(/Quote by Jupiter: an estimate, not a guaranteed fill/)).toBeInTheDocument();
@@ -50,6 +50,34 @@ describe("LiquidityDepthView", () => {
     expect(within(table).getByText("$10K")).toBeInTheDocument();
     expect(screen.getByRole("img", { name: /All-in cost against sell size/ })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Powered by CoinGecko" })).toBeInTheDocument();
+  });
+
+  it("leads with what $1K and $10K sales return, from Jupiter's quote", () => {
+    render(<LiquidityDepthView data={base()} />);
+    const figs = screen.getByTestId("exit-figures");
+    expect(within(figs).getByText(/Selling \$1K at once returns about/)).toBeInTheDocument();
+    expect(within(figs).getByText("$995")).toBeInTheDocument();
+    expect(within(figs).getByText(/Selling \$10K at once returns about/)).toBeInTheDocument();
+    expect(within(figs).getByText("$9,590")).toBeInTheDocument();
+    expect(within(figs).getByText("4.1%")).toBeInTheDocument();
+    expect(within(figs).getAllByText(/exit cost · Jupiter quote/)).toHaveLength(2);
+  });
+
+  it("falls back to the pool model when Jupiter has no number, and shows nothing when neither does", () => {
+    const noRoute = (s: number, amm: number): DepthRow => ({
+      ...okRow(s, amm, 0),
+      route: { status: "no_route", output_usd: null, cost_pct: null, hops: null, quoted_at: null },
+      difference_pts: null,
+    });
+    const { unmount } = render(<LiquidityDepthView data={withRows([noRoute(1000, 1.5)])} />);
+    expect(within(screen.getByTestId("exit-figures")).getByText(/exit cost · pool model/)).toBeInTheDocument();
+    unmount();
+    const none: DepthRow = {
+      ...noRoute(1000, 0),
+      amm: { status: "no_reserves", output_usd: null, cost_pct: null },
+    };
+    render(<LiquidityDepthView data={withRows([none])} />);
+    expect(screen.queryByTestId("exit-figures")).toBeNull();
   });
 
   it("ends the cost footnote without a stray space before the full stop", () => {

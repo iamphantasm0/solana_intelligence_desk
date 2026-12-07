@@ -1,6 +1,6 @@
 # Solana Intelligence Desk (SID)
 
-> SID is a research desk for long-tail Solana tokens. It turns CoinGecko market and on-chain data into plain sentences and shows the evidence behind each one: what a token's volume and liquidity mean against its own recent history, who is trading it, how deep its market is, and the transactions behind every claim.
+> SID is a research desk for long-tail Solana tokens. It turns CoinGecko market and on-chain data into plain sentences and shows the evidence behind each one: what a token's volume and liquidity mean against its own recent history, who is trading it, what selling it would return now (its exit cost), and the transactions behind every claim.
 
 Data comes from the CoinGecko API, with attribution on every page. SID is analytics, not advice: it does not say what to buy or sell and it does not rate tokens or wallets. There is no trading and no signing of transactions. Signing in with a Solana wallet is used only for the watchlist and its alerts.
 

@@ -12,7 +12,8 @@ import { apiClient } from "@/lib/api/client";
 import type { DepthPool, DepthRow, TokenDepth } from "@/lib/api/types";
 import { DASH, formatDex, formatPct, formatUsd } from "@/lib/format";
 
-const TITLE = "How deep is this market?";
+export const DEPTH_TITLE = "What would selling it return?";
+const TITLE = DEPTH_TITLE;
 export const MIN_USD = 10;
 export const MAX_USD = 1_000_000;
 const DEBOUNCE_MS = 600;
@@ -180,6 +181,48 @@ export function parseCustomUsd(text: string): number | null {
   return n >= MIN_USD && n <= MAX_USD ? n : null;
 }
 
+/** The figure for one size: Jupiter's quote when it has numbers, else the pool model, else nothing. */
+export function exitFigure(row: DepthRow): { output: number; cost: number; source: string } | null {
+  const r = row.route;
+  if ((r.status === "ok" || r.status === "stale") && r.output_usd != null && r.cost_pct != null) {
+    return { output: r.output_usd, cost: r.cost_pct, source: r.status === "stale" ? "earlier Jupiter quote" : "Jupiter quote" };
+  }
+  const a = row.amm;
+  if (a.status === "ok" && a.output_usd != null && a.cost_pct != null) {
+    return { output: a.output_usd, cost: a.cost_pct, source: "pool model" };
+  }
+  return null;
+}
+
+/** Up to two headline sizes: $1K and $10K when present, else the first two rows with a number. */
+function headlineRows(rows: DepthRow[]): { row: DepthRow; fig: NonNullable<ReturnType<typeof exitFigure>> }[] {
+  const withFig = rows.flatMap((row) => {
+    const fig = exitFigure(row);
+    return fig ? [{ row, fig }] : [];
+  });
+  const preferred = withFig.filter((x) => x.row.size_usd === 1_000 || x.row.size_usd === 10_000);
+  return (preferred.length ? preferred : withFig).slice(0, 2);
+}
+
+/** What a sale of each headline size returns now, and its exit cost. Numbers only, no verdict. */
+function ExitFigures({ rows }: { rows: DepthRow[] }) {
+  const items = headlineRows(rows);
+  if (!items.length) return null;
+  return (
+    <dl data-testid="exit-figures" className="mb-4 grid gap-3 sm:grid-cols-2">
+      {items.map(({ row, fig }) => (
+        <div key={row.size_usd} className="rounded-lg border border-line px-3.5 py-2.5">
+          <dt className="text-[12.5px] text-muted">Selling {sizeLabel(row.size_usd)} at once returns about</dt>
+          <dd className="num mt-0.5 font-serif text-[26px] leading-tight">${Math.round(fig.output).toLocaleString("en-US")}</dd>
+          <dd className="text-[12.5px] text-muted">
+            <span className="num font-semibold text-fg">{formatPct(fig.cost, { digits: 1 })}</span> exit cost · {fig.source}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 /** The section for a response already in hand (the container below fetches it). */
 export function LiquidityDepthView({
   data,
@@ -207,6 +250,7 @@ export function LiquidityDepthView({
         </div>
       }
     >
+      <ExitFigures rows={rows} />
       {data.read.length > 0 && (
         <ul className="mb-4 grid gap-x-8 gap-y-3 md:grid-cols-2">
           {data.read.map((s, i) => (
@@ -248,7 +292,7 @@ export function LiquidityDepthView({
           {" · "}Quote by Jupiter: an estimate, not a guaranteed fill
         </p>
         <p>
-          {modelLabel(pool)}. All-in cost is the shortfall against the price before the sale, fees included.
+          {modelLabel(pool)}. Exit cost (all-in cost) is the shortfall against the price before the sale, fees included.
         </p>
       </div>
       {customInput && <div className="mt-4">{customInput}</div>}
