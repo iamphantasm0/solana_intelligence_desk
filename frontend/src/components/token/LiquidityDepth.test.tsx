@@ -52,32 +52,51 @@ describe("LiquidityDepthView", () => {
     expect(screen.getByRole("link", { name: "Powered by CoinGecko" })).toBeInTheDocument();
   });
 
-  it("leads with what $1K and $10K sales return, from Jupiter's quote", () => {
+  it("leads with the pool model on CoinGecko reserves, with Jupiter's quote as a cross-check", () => {
     render(<LiquidityDepthView data={base()} />);
     const figs = screen.getByTestId("exit-figures");
     expect(within(figs).getByText(/Selling \$1K at once returns about/)).toBeInTheDocument();
-    expect(within(figs).getByText("$995")).toBeInTheDocument();
+    expect(within(figs).getByText("$985")).toBeInTheDocument();
     expect(within(figs).getByText(/Selling \$10K at once returns about/)).toBeInTheDocument();
-    expect(within(figs).getByText("$9,590")).toBeInTheDocument();
-    expect(within(figs).getByText("4.1%")).toBeInTheDocument();
-    expect(within(figs).getAllByText(/exit cost · Jupiter quote/)).toHaveLength(2);
+    expect(within(figs).getByText("$8,740")).toBeInTheDocument();
+    expect(within(figs).getByText("12.6%")).toBeInTheDocument();
+    expect(within(figs).getAllByText(/exit cost · pool model on CoinGecko reserves/)).toHaveLength(2);
+    const checks = within(figs).getAllByTestId("exit-check");
+    expect(checks).toHaveLength(2);
+    expect(checks[1]).toHaveTextContent("Jupiter quote, which can route across venues: $9,590 (4.1%)");
   });
 
-  it("falls back to the pool model when Jupiter has no number, and shows nothing when neither does", () => {
-    const noRoute = (s: number, amm: number): DepthRow => ({
-      ...okRow(s, amm, 0),
-      route: { status: "no_route", output_usd: null, cost_pct: null, hops: null, quoted_at: null },
+  it("falls back to Jupiter's quote, saying why, when the pool can't be modelled; nothing when neither has a number", () => {
+    const unsupported = (s: number, route: number): DepthRow => ({
+      ...okRow(s, 0, route),
+      amm: { status: "unsupported_pool_model", output_usd: null, cost_pct: null },
       difference_pts: null,
     });
-    const { unmount } = render(<LiquidityDepthView data={withRows([noRoute(1000, 1.5)])} />);
-    expect(within(screen.getByTestId("exit-figures")).getByText(/exit cost · pool model/)).toBeInTheDocument();
+    const { unmount } = render(
+      <LiquidityDepthView data={withRows([unsupported(1000, 0.5)], { pool: { address: "P", dex: "orca", model: "unsupported" } })} />,
+    );
+    const figs = screen.getByTestId("exit-figures");
+    expect(within(figs).getByText(/exit cost · Jupiter quote \(pool type not modelled\)/)).toBeInTheDocument();
+    expect(within(figs).queryByTestId("exit-check")).toBeNull();
     unmount();
     const none: DepthRow = {
-      ...noRoute(1000, 0),
-      amm: { status: "no_reserves", output_usd: null, cost_pct: null },
+      ...unsupported(1000, 0),
+      route: { status: "no_route", output_usd: null, cost_pct: null, hops: null, quoted_at: null },
     };
     render(<LiquidityDepthView data={withRows([none])} />);
     expect(screen.queryByTestId("exit-figures")).toBeNull();
+  });
+
+  it("shows the pool model without a cross-check when Jupiter has no number", () => {
+    const row: DepthRow = {
+      ...okRow(1000, 1.5, 0),
+      route: { status: "unavailable", output_usd: null, cost_pct: null, hops: null, quoted_at: null },
+      difference_pts: null,
+    };
+    render(<LiquidityDepthView data={withRows([row])} />);
+    const figs = screen.getByTestId("exit-figures");
+    expect(within(figs).getByText(/pool model on CoinGecko reserves/)).toBeInTheDocument();
+    expect(within(figs).queryByTestId("exit-check")).toBeNull();
   });
 
   it("ends the cost footnote without a stray space before the full stop", () => {

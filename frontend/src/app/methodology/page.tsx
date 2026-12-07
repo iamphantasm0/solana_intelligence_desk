@@ -484,6 +484,7 @@ export default function MethodologyPage() {
           <ul className="list-disc space-y-1.5 pl-5 text-[13px] leading-relaxed">
             <li><b>Pool model</b>: for the largest pool on a constant-product DEX (Raydium, PumpSwap) the sale is computed with x &times; y = k, with the fee taken from the input first. Other DEXes show &ldquo;Pool type not modelled&rdquo; rather than a guess.</li>
             <li><b>Jupiter quote</b>: Jupiter is asked for a price quote only, against USDC, for the same sizes. It is labelled &ldquo;Quote by Jupiter&rdquo; and is an estimate, not a guaranteed fill. It can differ from the pool model because Jupiter may route through several venues.</li>
+            <li><b>Headline figures</b>: the $1K and $10K cards lead with the pool model on CoinGecko reserves, with Jupiter&apos;s quote beside it as a cross-check. Where the pool type is not modelled or has no reserve data, Jupiter&apos;s quote stands in and the card says why.</li>
             <li><b>Exit cost (all-in cost)</b>: the shortfall of what a sale returns against the price before the sale, including curve slippage and fees. It is a number, not a rating.</li>
           </ul>
           <p className="text-[13px] leading-relaxed text-muted">

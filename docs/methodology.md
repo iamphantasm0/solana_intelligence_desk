@@ -366,7 +366,10 @@ and $1,000,000.
 - **Jupiter route.** Jupiter is asked for a price quote only, for the same sizes against USDC. The
   quote is labelled "Quote by Jupiter" and is an estimate, not a guaranteed fill. It can differ from
   the pool model because Jupiter may route through several venues.
-- **All-in cost.** The cost is the shortfall of what the sale returns against the price before the
+- **Headline figures.** The cards at the top of the panel ($1K and $10K) lead with the pool model on
+  CoinGecko reserves, with Jupiter's quote beside it as a cross-check. Where the pool type is not
+  modelled or has no reserve data, Jupiter's quote stands in and the card says why.
+- **Exit cost (all-in cost).** The cost is the shortfall of what the sale returns against the price before the
   sale. It includes curve slippage and fees. It is a number, not a rating: the page gives no verdict
   such as "safe" or "risky" and no advice.
 
