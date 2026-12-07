@@ -177,7 +177,7 @@ class ExitRoute(BaseModel):
     """Jupiter's quote for selling the whole estimated holding in one go, against USDC (cross-check)."""
     status: Literal["ok", "stale", "no_route", "unavailable", "not_needed"]
     exit_usd: float | None = None      # USDC out (outAmount / 1e6)
-    cost_pct: float | None = None      # all-in: (inUsdValue - outUsdValue) / inUsdValue * 100
+    cost_pct: float | None = None      # all-in vs CoinGecko price: 1 - USDC out / (amount x price), as depth.py since f41a75c
     hops: int | None = None
     quoted_at: datetime | None = None
 
@@ -277,7 +277,7 @@ Behaviour the tests pin down:
 - **Jupiter cross-check (optional):** run **sequentially** (the pacer allows 1 a second on the free key). Raw amount = `sig3(amount × 10**decimals)`. When `jup.available` is False, every route is `unavailable` and `unavailable["cross_check"] = "unavailable"`, and modelled rows still have headlines.
 - **Headline choice:** `model.status == "ok"` → `source = "pool_model"`, with `exit_usd`/`cost_pct` from the model. Otherwise, if the route has numbers → `source = "jupiter_fallback"`. Otherwise → `source = "none"`, with no numbers. USDC → `"not_needed"`.
 - Route mapping mirrors `_route_from_quote`, except that `exit_usd` comes from `outAmount / 1e6`. `UpstreamBadRequest` with status 400, 404 or 422 → `no_route`; any other failure → `unavailable`.
-- Totals cover only rows with `source != "none"` and add up **headline** figures. `total_cost_pct = (Σvalue − Σexit) / Σvalue × 100`, computed in Decimal. `value_usd` is the **current CoinGecko price × amount**, the same price the pool model is sized with, so model rows are consistent. Jupiter fallback rows use Jupiter's own `inUsdValue` for their `cost_pct`, so they can differ slightly. The methodology says so.
+- Totals cover only rows with `source != "none"` and add up **headline** figures. `total_cost_pct = (Σvalue − Σexit) / Σvalue × 100`, computed in Decimal. `value_usd` is the **current CoinGecko price × amount**, the same price the pool model is sized with, so model rows are consistent. Jupiter rows use the same basis (shortfall against amount × CoinGecko price, `_route_from_quote` since `f41a75c`), so every row satisfies exit = value × (1 − cost).
 - `as_of = min(pnl.as_of, multi.as_of, quote times)`. `stale` is the OR of every part's `stale`.
 
 - [ ] **Step 1: Write the failing tests.**
@@ -349,7 +349,7 @@ Methodology content (the facts that must appear):
 - Ranking: current CoinGecko on-chain price × amount. Take the top 5 at $5 or more.
 - Return and exit cost: SID's constant-product model of the token's largest supported pool (Raydium, PumpSwap) on CoinGecko reserves, for the whole holding sold in one go. This is the same model as the token page's exit-cost cards.
 - Cross-check: one Jupiter quote per holding against USDC, for the whole amount, rounded to 3 significant digits for caching. It stands in as the headline only where the pool type is not modelled or has no reserve data, and is labelled so.
-- Totals add up headline figures over rows that have one. Fallback rows' cost uses Jupiter's own USD in, so it can differ slightly from CoinGecko's price.
+- Totals add up headline figures over rows that have one. Every cost, model or Jupiter, is the shortfall against the holding's value at CoinGecko's price, so exit = value × (1 − cost) on every row.
 - "Unrealized PnL" is CoinGecko's figure, passed through. "After exit" = that figure minus the headline exit cost in dollars (only if the column ships).
 - No ratings, no advice, and no transaction is ever prepared.
 
