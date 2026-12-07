@@ -7,7 +7,7 @@ import { Panel, PanelSkeleton } from "@/components/overview/Panel";
 import { SectionBoundary } from "@/components/overview/SectionBoundary";
 import { Description } from "@/components/token/Description";
 import { IndicatorsPanel } from "@/components/token/IndicatorsPanel";
-import { LiquidityDepth } from "@/components/token/LiquidityDepth";
+import { DEPTH_TITLE, LiquidityDepth } from "@/components/token/LiquidityDepth";
 import { LiquiditySummary } from "@/components/token/LiquiditySummary";
 import { PoolsTable } from "@/components/token/PoolsTable";
 import { PriceChart } from "@/components/token/PriceChart";
@@ -81,6 +81,13 @@ export default async function TokenPage({ params }: PageProps<"/token/[mint]">) 
         }}
       />
       <PriceChart mint={mint} />
+      <div className="mt-3">
+        <SectionBoundary title={DEPTH_TITLE}>
+          <Suspense fallback={<PanelSkeleton title={DEPTH_TITLE} rows={4} />}>
+            <LiquidityDepth mint={mint} />
+          </Suspense>
+        </SectionBoundary>
+      </div>
       <IndicatorsPanel indicators={detail.indicators} detail={detail} />
       <div className="mt-3 grid items-start gap-3 lg:grid-cols-[320px_minmax(0,1fr)]">
         <SectionBoundary title="On-chain liquidity">
@@ -89,13 +96,6 @@ export default async function TokenPage({ params }: PageProps<"/token/[mint]">) 
         <SectionBoundary title="Pools by liquidity">
           <Suspense fallback={<PanelSkeleton title="Pools by liquidity" rows={4} />}>
             <PoolsSection mint={mint} promise={poolsPromise} />
-          </Suspense>
-        </SectionBoundary>
-      </div>
-      <div className="mt-3">
-        <SectionBoundary title="How deep is this market?">
-          <Suspense fallback={<PanelSkeleton title="How deep is this market?" rows={4} />}>
-            <LiquidityDepth mint={mint} />
           </Suspense>
         </SectionBoundary>
       </div>

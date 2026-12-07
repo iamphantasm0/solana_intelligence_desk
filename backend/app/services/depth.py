@@ -28,10 +28,9 @@ from app.domain.schemas import (
     PoolRow,
     RouteDepth,
     TokenDepth,
-    to_float,
 )
 from app.insights.depth import HEADLINE_USD, depth_read
-from app.intelligence.depth import all_in_cost, cp_sell_output, pool_fee, pool_model
+from app.intelligence.depth import cp_sell_output, pool_fee, pool_model
 from app.jupiter import USDC_MINT, JupiterClient
 from app.services.tokens import fetch_token_pools
 
@@ -102,13 +101,17 @@ def _orient(attrs: dict[str, Any], base_is_token: bool, fee: Decimal) -> _Reserv
 def _amm_row(res: _Reserves | None, size_usd: float, price_usd: Decimal | None) -> AmmDepth:
     if res is None or price_usd is None or price_usd <= 0:
         return _AMM_EMPTY
-    amount_in = Decimal(str(size_usd)) / price_usd
-    out = cp_sell_output(res.reserve_in, res.reserve_out, amount_in, res.fee)
-    cost = all_in_cost(res.reserve_in, res.reserve_out, amount_in, res.fee)
+    size = Decimal(str(size_usd))
+    amount_in = size / price_usd
+    out_tokens = cp_sell_output(res.reserve_in, res.reserve_out, amount_in, res.fee)
+    out_usd = out_tokens * res.out_price_usd
+    # The cost is the shortfall of what comes out against the size at the token's CoinGecko
+    # price, the same basis as output_usd, so output = size x (1 - cost). It includes
+    # slippage, the fee and any gap between this pool's price and CoinGecko's.
     return AmmDepth(
         status="ok",
-        output_usd=float(out * res.out_price_usd),
-        cost_pct=float(cost * 100),
+        output_usd=float(out_usd),
+        cost_pct=float((1 - out_usd / size) * 100),
     )
 
 
@@ -120,19 +123,22 @@ def _best_supported_pool(pools: list[PoolRow]) -> PoolRow | None:
     )
 
 
-def _route_from_quote(data: Any, quoted_at: datetime, stale: bool) -> RouteDepth:
+def _route_from_quote(
+    data: Any, quoted_at: datetime, stale: bool, size_usd: float, in_value_usd: Decimal
+) -> RouteDepth:
+    """Jupiter's quote on the same basis as the model. The quoted amount is rounded (``_sig3``)
+    for caching, so its value at CoinGecko's price (``in_value_usd``) is not exactly the size:
+    the cost is the shortfall against that value, and the output is scaled to the size, so
+    output = size x (1 - cost). Jupiter's own ``inUsdValue`` is not used."""
     out_raw = _dec(data.get("outAmount")) if isinstance(data, dict) else None
-    if out_raw is None or out_raw <= 0:
+    if out_raw is None or out_raw <= 0 or in_value_usd <= 0:
         return RouteDepth(status="no_route")
-    in_usd, out_usd = to_float(data.get("inUsdValue")), to_float(data.get("outUsdValue"))
-    cost = (
-        (in_usd - out_usd) / in_usd * 100 if in_usd and out_usd is not None and in_usd > 0 else None
-    )
+    received = 1 - (out_raw / Decimal(10**USDC_DECIMALS)) / in_value_usd  # shortfall fraction
     plan = data.get("routePlan")
     return RouteDepth(
         status="stale" if stale else "ok",
-        output_usd=float(out_raw / Decimal(10**USDC_DECIMALS)),
-        cost_pct=cost,
+        output_usd=float(Decimal(str(size_usd)) * (1 - received)),
+        cost_pct=float(received * 100),
         hops=len(plan) if isinstance(plan, list) else None,
         quoted_at=quoted_at,
     )
@@ -164,12 +170,14 @@ async def _quote_row(
     except (UpstreamUnavailable, UpstreamBudgetExceeded) as exc:
         log.warning("depth_route_failed", error=type(exc).__name__)
         return _ROUTE_UNAVAILABLE, None, False
-    return _route_from_quote(cached.data, cached.as_of, cached.stale), cached.as_of, cached.stale
+    in_value = Decimal(raw) / Decimal(10) ** decimals * price_usd
+    route = _route_from_quote(cached.data, cached.as_of, cached.stale, size_usd, in_value)
+    return route, cached.as_of, cached.stale
 
 
 def _difference(amm: AmmDepth, route: RouteDepth) -> float | None:
-    """Route cost minus model cost, in percentage points (both are all-in costs on their own
-    basis, so no USD price conversion enters the comparison)."""
+    """Route cost minus model cost, in percentage points. Both are all-in costs against the
+    token's CoinGecko price, so they compare directly."""
     if amm.cost_pct is None or route.cost_pct is None or route.status not in ("ok", "stale"):
         return None
     return route.cost_pct - amm.cost_pct

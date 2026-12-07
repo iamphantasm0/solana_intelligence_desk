@@ -42,7 +42,7 @@ test("llms.txt is served as plain text", async ({ request }) => {
 
 test("methodology page explains alerts, co-trading and depth", async ({ page }) => {
   await page.goto("/methodology");
-  for (const name of ["Watchlist alerts", "Seen trading alongside (co-trading)", "Market depth"]) {
+  for (const name of ["Watchlist alerts", "Seen trading alongside (co-trading)", "Exit cost (market depth)"]) {
     await expect(page.getByRole("heading", { level: 2, name })).toBeVisible();
   }
 });

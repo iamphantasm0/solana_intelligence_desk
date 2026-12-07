@@ -158,8 +158,10 @@ async def test_depth_shape_and_values(env: Env) -> None:
         for x in rows:
             assert x["route"]["status"] == "ok"
             assert x["route"]["hops"] == 1
-            assert x["route"]["output_usd"] == pytest.approx(964.019293)
-            assert x["route"]["cost_pct"] == pytest.approx(0.4297, abs=1e-3)
+            # One fixed fixture answers every size, so only the shared basis is checked here
+            # (values: test_depth_output_and_cost_describe_the_same_sale).
+            out, cost = x["route"]["output_usd"], x["route"]["cost_pct"]
+            assert out == pytest.approx(x["size_usd"] * (1 - cost / 100), rel=1e-6)
             assert x["route"]["quoted_at"] is not None
             assert x["difference_pts"] is not None
             assert x["difference_pts"] == pytest.approx(
@@ -317,6 +319,39 @@ async def test_depth_reads_pool_fee_when_present(env: Env) -> None:
         r = await env.http.get(f"/api/v1/tokens/{WARREN}/depth")
     assert r.json()["pool"]["fee"] == pytest.approx(0.003)
     assert r.json()["pool"]["fee_source"] == "pool"
+
+
+async def test_depth_output_and_cost_describe_the_same_sale(env: Env) -> None:
+    """For every row with numbers, output = size x (1 - cost): both are measured against the
+    token's CoinGecko price before the sale. (Before, the model's cost used the pool's own spot
+    price and Jupiter's used its own USD value of a rounded amount, so "$1K returns $994"
+    could sit beside "0.3% cost".)"""
+    price = Decimal("0.05934966177")  # onchain_token_onchain_only price_usd, decimals 6
+
+    def answer(request: httpx.Request) -> Response:
+        raw = int(request.url.params["amount"])
+        in_usd = Decimal(raw) / Decimal(10**6) * price
+        doc = copy.deepcopy(jup_fixture("quote_v2_order_jup"))
+        # Jupiter returns 99% of the input's CoinGecko value, but values the input its own way.
+        doc["outAmount"] = str(int(in_usd * Decimal("0.99") * Decimal(10**6)))
+        doc["inUsdValue"] = float(in_usd * Decimal("1.004"))
+        doc["outUsdValue"] = float(in_usd * Decimal("0.99"))
+        return Response(200, json=doc)
+
+    with respx.mock(assert_all_called=False) as router:
+        mock_cg(router)
+        mock_jup(router, side_effect=answer)
+        body = (await env.http.get(f"/api/v1/tokens/{WARREN}/depth")).json()
+    for x in body["rows"]:
+        size = x["size_usd"]
+        for part in ("amm", "route"):
+            out, cost = x[part]["output_usd"], x[part]["cost_pct"]
+            assert out is not None and cost is not None, (part, size)
+            assert out == pytest.approx(size * (1 - cost / 100), rel=1e-6), (part, size)
+        # Jupiter's quote, on CoinGecko's price, is a 1% shortfall at every size.
+        assert x["route"]["cost_pct"] == pytest.approx(1.0, abs=1e-3)
+        assert x["route"]["output_usd"] == pytest.approx(size * 0.99, rel=1e-6)
+        assert x["difference_pts"] == pytest.approx(x["route"]["cost_pct"] - x["amm"]["cost_pct"])
 
 
 async def test_depth_serves_stale_quote_with_original_time(env: Env) -> None:

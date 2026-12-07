@@ -12,7 +12,8 @@ import { apiClient } from "@/lib/api/client";
 import type { DepthPool, DepthRow, TokenDepth } from "@/lib/api/types";
 import { DASH, formatDex, formatPct, formatUsd } from "@/lib/format";
 
-const TITLE = "How deep is this market?";
+export const DEPTH_TITLE = "What would selling it return?";
+const TITLE = DEPTH_TITLE;
 export const MIN_USD = 10;
 export const MAX_USD = 1_000_000;
 const DEBOUNCE_MS = 600;
@@ -180,6 +181,84 @@ export function parseCustomUsd(text: string): number | null {
   return n >= MIN_USD && n <= MAX_USD ? n : null;
 }
 
+type Figure = { output: number; cost: number };
+export type ExitFigure = {
+  /** The headline: the pool model on CoinGecko reserves when it has numbers, else Jupiter's quote. */
+  main: Figure & { source: string };
+  /** Jupiter's quote beside the pool model, as a cross-check. Null when Jupiter is the headline or has no number. */
+  check: (Figure & { stale: boolean }) | null;
+};
+
+function routeFigure(row: DepthRow): (Figure & { stale: boolean }) | null {
+  const r = row.route;
+  if ((r.status === "ok" || r.status === "stale") && r.output_usd != null && r.cost_pct != null) {
+    return { output: r.output_usd, cost: r.cost_pct, stale: r.status === "stale" };
+  }
+  return null;
+}
+
+const AMM_GAP: Record<DepthRow["amm"]["status"], string> = {
+  ok: "",
+  unsupported_pool_model: "pool type not modelled",
+  no_reserves: "no reserve data",
+};
+
+/**
+ * The figure for one size. SID's own pool model on CoinGecko reserves leads, with Jupiter's quote as
+ * a cross-check. Where the pool can't be modelled, Jupiter's quote stands in and says why. Neither: null.
+ */
+export function exitFigure(row: DepthRow): ExitFigure | null {
+  const a = row.amm;
+  const route = routeFigure(row);
+  if (a.status === "ok" && a.output_usd != null && a.cost_pct != null) {
+    return { main: { output: a.output_usd, cost: a.cost_pct, source: "pool model on CoinGecko reserves" }, check: route };
+  }
+  if (route) {
+    const quote = route.stale ? "earlier Jupiter quote" : "Jupiter quote";
+    const gap = AMM_GAP[a.status] || "pool model unavailable";
+    return { main: { output: route.output, cost: route.cost, source: `${quote} (${gap})` }, check: null };
+  }
+  return null;
+}
+
+/** Up to two headline sizes: $1K and $10K when present, else the first two rows with a number. */
+function headlineRows(rows: DepthRow[]): { row: DepthRow; fig: ExitFigure }[] {
+  const withFig = rows.flatMap((row) => {
+    const fig = exitFigure(row);
+    return fig ? [{ row, fig }] : [];
+  });
+  const preferred = withFig.filter((x) => x.row.size_usd === 1_000 || x.row.size_usd === 10_000);
+  return (preferred.length ? preferred : withFig).slice(0, 2);
+}
+
+const dollars = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
+
+/** What a sale of each headline size returns now, and its exit cost. Numbers only, no verdict. */
+function ExitFigures({ rows }: { rows: DepthRow[] }) {
+  const items = headlineRows(rows);
+  if (!items.length) return null;
+  return (
+    <dl data-testid="exit-figures" className="mb-4 grid gap-3 sm:grid-cols-2">
+      {items.map(({ row, fig }) => (
+        <div key={row.size_usd} className="rounded-lg border border-line px-3.5 py-2.5">
+          <dt className="text-[12.5px] text-muted">Selling {sizeLabel(row.size_usd)} at once returns about</dt>
+          <dd className="num mt-0.5 font-serif text-[26px] leading-tight">{dollars(fig.main.output)}</dd>
+          <dd className="text-[12.5px] text-muted">
+            <span className="num font-semibold text-fg">{formatPct(fig.main.cost, { digits: 1 })}</span> exit cost ·{" "}
+            {fig.main.source}
+          </dd>
+          {fig.check && (
+            <dd data-testid="exit-check" className="mt-1 text-[12px] text-muted">
+              {fig.check.stale ? "Earlier Jupiter quote" : "Jupiter quote"}, which can route across venues:{" "}
+              <span className="num">{dollars(fig.check.output)}</span> ({formatPct(fig.check.cost, { digits: 1 })})
+            </dd>
+          )}
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 /** The section for a response already in hand (the container below fetches it). */
 export function LiquidityDepthView({
   data,
@@ -207,6 +286,7 @@ export function LiquidityDepthView({
         </div>
       }
     >
+      <ExitFigures rows={rows} />
       {data.read.length > 0 && (
         <ul className="mb-4 grid gap-x-8 gap-y-3 md:grid-cols-2">
           {data.read.map((s, i) => (
@@ -248,7 +328,7 @@ export function LiquidityDepthView({
           {" · "}Quote by Jupiter: an estimate, not a guaranteed fill
         </p>
         <p>
-          {modelLabel(pool)}. All-in cost is the shortfall against the price before the sale, fees included.
+          {modelLabel(pool)}. Exit cost (all-in cost) is the shortfall against the token&apos;s CoinGecko price before the sale, fees included.
         </p>
       </div>
       {customInput && <div className="mt-4">{customInput}</div>}
