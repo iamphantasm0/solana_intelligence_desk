@@ -4,6 +4,8 @@
 
 **Live site: https://sid.iamphantasm0.xyz**
 
+**Demo video (under 3 min): https://youtu.be/CUtBloaA2Pg**
+
 For LLMs and agents: [llms.txt](https://sid.iamphantasm0.xyz/llms.txt) lists the pages, API and docs.
 
 **What do a Solana token's numbers actually mean?**
@@ -117,9 +119,8 @@ Details: [docs/solana-integration.md](docs/solana-integration.md).
 
 ## Built during the hackathon
 
-Built during the hackathon: first commit 2 Dec 2026. The history runs from `c2e160c` (2 Dec 2026)
-to `8453f99` (4 Dec 2026): 125 commits, `c2e160c` to `8453f99` inclusive. Check it with
-`git log --reverse --format='%h %ad' --date=short`.
+Built during the hackathon: the first commit, `c2e160c`, is dated 2 Dec 2026. Check the whole
+history with `git log --reverse --format='%h %ad' --date=short`.
 
 ## Run it yourself
 
